@@ -64,6 +64,7 @@
 | `tools/test-pets.mjs` | 밥·목욕·놀이·꾸미기·재우기 |
 | `tools/test-home.mjs` `test-rest.mjs` | 방 드나들기, 잔치, 마을, 추억 방, 보호자 방, 내보내고 가져오기 |
 | `tools/test-garden.mjs` `test-art.mjs` `test-name.mjs` `test-deco.mjs` | 정원 가꾸기, 그림과 구슬, 목소리 이름표(가짜 마이크), 동물 방 꾸미기 |
+| `tools/test-dash.mjs` | 방을 아주 빠르게 쉰 번 드나들어도 멀쩡한지 |
 | `tools/test-save.mjs` | 첫 판 저장이 지금 판에서 열리는지, 인터넷 없이 열리는지 (빌드 뒤에) |
 | `tools/weight.mjs` | 장면 무게. 움직이지 않는 살림은 `core/still.tsx`가 한 덩어리로 합쳐 그린다. 첫 화면 그리기 부르기 533 → 180 |
 

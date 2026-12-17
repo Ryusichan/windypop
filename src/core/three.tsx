@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, type ThreeEvent, events as touches } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Doll } from './types'
 import { dollTexture, paperTexture, paper } from '../doll/paper'
 import type { Mood } from '../doll/Doll'
 
+/** 준비가 끝나기 전에 방을 떠나면 이어 붙일 자리가 이미 없다. 그때는 그냥 넘어간다 */
+const safe = (store: Parameters<typeof touches>[0]) => { const e = touches(store); return { ...e, connect: (t: HTMLElement) => { if (t) e.connect?.(t) } } }
+
 /** 모든 3D 방이 쓰는 캔버스. 휴대폰에서 뜨거워지지 않게 해상도를 묶어 둔다 */
 export function Stage3D({ children, fov = 34, at = [0, 5, 12] as [number, number, number] }: { children: ReactNode; fov?: number; at?: [number, number, number] }) {
-  return <Canvas shadows="soft" dpr={[1, 1.6]} camera={{ fov, position: at, near: 0.1, far: 160 }} gl={{ antialias: true, powerPreference: 'low-power' }} onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping }}>{children}</Canvas>
+  return <Canvas events={safe} shadows="soft" dpr={[1, 1.6]} camera={{ fov, position: at, near: 0.1, far: 160 }} gl={{ antialias: true, powerPreference: 'low-power' }} onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping }}>{children}</Canvas>
 }
 /** 따뜻하고 부드러운 빛 */
 export function Light({ size = 14, warm = '#fff3e2', sky = '#ffffff', ground = '#ffd9c9', shadow = 1024 }: { size?: number; warm?: string; sky?: string; ground?: string; shadow?: number }) {
