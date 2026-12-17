@@ -6,6 +6,7 @@ import type { Save } from '../core/types'
 import { Ball, Box, Cyl, Frame } from '../core/kit'
 import { hex } from '../core/colors'
 import { Stage3D } from '../core/three'
+import { LIVE, Still } from '../core/still'
 import { Btn, Cloud, Hand } from '../core/ui'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { again, say } from '../core/voice'
@@ -53,8 +54,8 @@ export default function Home() {
   }
   const doll = s.dolls.find((d) => d.id === s.doll) ?? s.dolls[0]
   return <div className="room full home"><div className="stage"><Touch view={view} eye={eye} onTap={tap}><Stage3D fov={34} at={[0, 4, 18]}><Rig view={view} eye={eye} speed={5} /><CalmShadows /><color attach="background" args={['#cfeafc']} /><hemisphereLight args={['#ffffff', '#ffe3d6', 2.1]} /><directionalLight position={[3.5, 7, 15]} intensity={1.45} color="#fff3e2" castShadow shadow-mapSize={[1536, 1536]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-6} shadow-camera-far={40} />
-      {list.map((k, i) => { const [x, y] = at(i); return <group key={k} position={[x, y, 0]}><Cell k={k} p={{ s, doll }} /></group> })}
-      <Shell s={s} W={W} H={H} cols={cols} rows={rows} /><Yard s={s} W={W} land={land} />
+      <Still key={String(land)}>{list.map((k, i) => { const [x, y] = at(i); return <group key={k} position={[x, y, 0]}><Cell k={k} p={{ s, doll }} /></group> })}
+      <Shell s={s} W={W} H={H} cols={cols} rows={rows} /><Yard s={s} W={W} land={land} /></Still>
     </Stage3D></Touch></div>
     <div className="bar"><Btn label="보호자 방" className="small gear" onTap={() => go('parent')}><svg viewBox="0 0 64 64"><path d="M32 6l5 8 9-2 2 9 9 5-5 8 2 10-9 2-4 8-9-3-9 3-4-8-9-2 2-10-5-8 9-5 2-9 9 2z" fill="#d8c8be" stroke="#d8c8be" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="32" r="9" fill="#fffdf8" /></svg></Btn><div className="bar-mid" /><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
     {hint && !into && !Object.keys(s.stickers).length && <svg className="homehand" viewBox="-60 -20 120 130"><Hand x={0} y={0} /></svg>}
@@ -109,7 +110,7 @@ function CalmShadows() {
 function Smoke() {
   const g = useRef<THREE.Group>(null)
   useFrame(({ clock }) => g.current?.children.forEach((m, i) => { const u = (clock.elapsedTime * 0.16 + i / 3) % 1; m.position.set(Math.sin(u * 5 + i) * 0.2, 0.8 + u * 1.7, 0); m.scale.setScalar(Math.sin(u * Math.PI) * 0.26 + 0.001) }))
-  return <group ref={g}>{[0, 1, 2].map((i) => <mesh key={i}><sphereGeometry args={[1, 14, 10]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.85} /></mesh>)}</group>
+  return <group ref={g} userData={LIVE}>{[0, 1, 2].map((i) => <mesh key={i}><sphereGeometry args={[1, 14, 10]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.85} /></mesh>)}</group>
 }
 /** 풀밭·언덕·구름 (마을도 같이 쓴다) */
 export const Outdoors = ({ far = 1 }: { far?: number }) => <>

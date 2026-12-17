@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Block } from '../core/types'
 import { hex } from '../core/colors'
 import { ease } from '../core/three'
+import { LIVE } from '../core/still'
 import { geo, SHAPES, tintMat, VMAT } from './shapes'
 import { centre, foot } from './grid'
 import { scenery, THEMES } from './plans'
@@ -56,7 +57,7 @@ function Moving({ b, near }: { b: Block; near?: Walker }) {
       if (mv.kind === 'door') o.rotation.y = -open.current * 1.5; else o.position.y = mv.at[1] + open.current * 1.55
     }
   })
-  return <group position={[x, y, z]} rotation-y={(b.r * Math.PI) / 2}><group ref={r} position={mv.at}>{g.moveTint && <mesh geometry={g.moveTint} material={tintMat(hex(b.c))} castShadow dispose={null} />}{g.moveFixed && <mesh geometry={g.moveFixed} material={VMAT} castShadow dispose={null} />}</group></group>
+  return <group position={[x, y, z]} rotation-y={(b.r * Math.PI) / 2}><group ref={r} position={mv.at} userData={LIVE}>{g.moveTint && <mesh geometry={g.moveTint} material={tintMat(hex(b.c))} castShadow dispose={null} />}{g.moveFixed && <mesh geometry={g.moveFixed} material={VMAT} castShadow dispose={null} />}</group></group>
 }
 export const Blocks = memo(function Blocks({ list, pop, near, shadow = true }: { list: Block[]; pop?: MutableRefObject<{ b: Block | null; t: number }>; near?: Walker; shadow?: boolean }) {
   const by = useMemo(() => { const m: Record<string, Block[]> = {}; for (const b of list) if (SHAPES[b.k]) (m[b.k] ??= []).push(b); return m }, [list])

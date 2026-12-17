@@ -5,6 +5,7 @@ import type * as THREE from 'three'
 import type { Block, Dish, Doll, Pet, Save } from '../core/types'
 import { Ball, Box, Cyl, Flat, Frame, Lathe } from '../core/kit'
 import { PaperArt, PaperDoll, mat } from '../core/three'
+import { LIVE, Still } from '../core/still'
 import { DishArt } from '../cook/food'
 import { Blocks } from '../blocks/World'
 import { PLANS } from '../blocks/plans'
@@ -16,13 +17,13 @@ type V3 = [number, number, number]
 export function Bob({ children, by = 0.05, at = 0 }: { children: ReactNode; by?: number; at?: number }) {
   const g = useRef<THREE.Group>(null)
   useFrame(({ clock }) => { const e = clock.elapsedTime, t = Math.max(0, Math.sin(e * 1.1 + at)) * Math.abs(Math.sin(e * 4.4 + at)); if (g.current) { g.current.position.y = t * by; g.current.scale.y = 1 + t * 0.03 } })
-  return <group ref={g}>{children}</group>
+  return <group ref={g} userData={LIVE}><Still>{children}</Still></group>
 }
 /** 둥실둥실 */
 export function Float({ children, at = 0 }: { children: ReactNode; at?: number }) {
   const g = useRef<THREE.Group>(null)
   useFrame(({ clock }) => { if (g.current) { g.current.position.y = Math.sin(clock.elapsedTime * 1.1 + at * 2) * 0.07; g.current.position.x = Math.sin(clock.elapsedTime * 0.7 + at) * 0.04 } })
-  return <group ref={g}>{children}</group>
+  return <group ref={g} userData={LIVE}><Still>{children}</Still></group>
 }
 export function Friend({ pet, pose = 'sit', size = 0.6, p, r = 0, hat }: { pet: Pet; pose?: Act['pose']; size?: number; p: V3; r?: number; hat?: string }) {
   const act = useRef<Act>({ ...newAct(pose), wag: 0.6 }); act.current.pose = pose

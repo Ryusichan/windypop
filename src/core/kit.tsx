@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import * as db from './db'
 import { SPHERE, mat, usePhoto } from './three'
 import type { V3 } from './mover'
+import { LIVE } from './still'
 
 const boxes = new Map<string, THREE.BufferGeometry>()
 const roundBox = (s: V3, r: number) => { const k = s.join() + r; let g = boxes.get(k); if (!g) { g = new RoundedBoxGeometry(...s, 2, Math.min(r, ...s.map((n) => n / 2.01))); boxes.set(k, g) } return g }
@@ -32,7 +33,7 @@ export function Frame({ id, k: at = 0, p, w = 0.6, h = 0.7, c = '#ffffff', tilt 
     const k = img.width / img.height, t = (w - 0.1) / (h - 0.1)
     if (k > t) { tex.repeat.set(t / k, 1); tex.offset.set((1 - t / k) / 2, 0) } else { tex.repeat.set(1, k / t); tex.offset.set(0, (1 - k / t) / 2) }
   }
-  return <group position={p} rotation-z={tilt}><Box p={[0, 0, 0]} s={[w, h, 0.05]} c={c} e={0.03} />
+  return <group position={p} rotation-z={tilt} userData={LIVE}><Box p={[0, 0, 0]} s={[w, h, 0.05]} c={c} e={0.03} />
     <mesh position-z={0.031}><planeGeometry args={[w - 0.1, h - 0.1]} />{tex ? <meshBasicMaterial key="t" map={tex} /> : <meshBasicMaterial key="e" color={empty} />}</mesh>
     {!tex && <><Flat p={[0, -h * 0.2, 0.034]} w={w - 0.1} h={h * 0.28} c="#bfe6a6" /><Flat p={[w * 0.16, h * 0.16, 0.036]} w={w * 0.22} h={0} c="#fff3b8" round /></>}</group>
 }

@@ -10,6 +10,7 @@ import { Mover, type V3 } from '../core/mover'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { say, named, hey } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { Still } from '../core/still'
 import { sayName } from '../core/record'
 import type { Mood } from '../doll/Doll'
 import { Blocks } from '../blocks/World'
@@ -47,9 +48,9 @@ export default function Village() {
     if (b) { say('놀러 가자!', "Let's visit!"); go('blocks', 'play:' + b.id) } else { say('여기에 무엇을 지어 볼까?', "Let's build here!"); go('blocks') }
   }
   return <div className="room full village"><div className="stage"><Touch view={view} eye={eye} onTap={tap}><Stage3D fov={34} at={[0, 14, 22]}><Rig view={view} eye={eye} speed={5} /><color attach="background" args={['#cfeafc']} /><fog attach="fog" args={['#cfeafc', 34, 70]} /><Light size={13} />
-      <group position-y={-0.02}><Outdoors far={1.5} /></group><Paths land={land} />
-      {spots.map(([x, z], i) => <group key={i} position={[x, 0, z]}><Plot b={here[i]} pet={s.pets.find((p) => p.id === here[i]?.pet)} /></group>)}
-      <Trees land={land} /><Walkers who={who as MutableRefObject<Who[]>} net={net} dolls={s.dolls} pets={s.pets} /><group position={puff.at}><Puff k={puff.k} at={[0, 0, 0]} /></group>
+      <group position-y={-0.02}><Outdoors far={1.5} /></group><Still><Paths land={land} /><Trees land={land} /></Still>
+      {spots.map(([x, z], i) => <group key={i + (here[i]?.id ?? '')} position={[x, 0, z]}><Still><Plot b={here[i]} pet={s.pets.find((p) => p.id === here[i]?.pet)} /></Still></group>)}
+      <Walkers who={who as MutableRefObject<Who[]>} net={net} dolls={s.dolls} pets={s.pets} /><group position={puff.at}><Puff k={puff.k} at={[0, 0, 0]} /></group>
     </Stage3D></Touch></div><RoomBar />
     {pages > 1 && <div className="foot"><Btn label="앞 동네" className={page ? 'go' : 'off'} onTap={() => setPage(page - 1)}><span style={{ display: 'block', transform: 'scaleX(-1)' }}><NextIcon /></span></Btn><Btn label="다음 동네" className={page < pages - 1 ? 'go' : 'off'} onTap={() => setPage(page + 1)}><NextIcon /></Btn></div>}
   </div>

@@ -10,6 +10,7 @@ import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, RoomBar } from '../core
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { Still } from '../core/still'
 import type { V3 } from '../core/mover'
 import { DishSvg } from '../cook/food'
 import { PLANS } from '../blocks/plans'
@@ -71,9 +72,9 @@ export default function Party() {
   const guests = s.dolls.slice(0, 4), joy = step === 'fun' || step === 'sing'
   return <div className="room full party" style={{ background: dark ? '#5d5580' : '#cfeafc' }}>
     <div className="stage"><Touch view={view} eye={eye} {...touch}><Stage3D fov={34} at={[0, 3, 10]}><Rig view={view} eye={eye} speed={3.5} /><Mood dark={dark} />
-      <group position-y={-0.01}><Outdoors /></group><group position={[0, 0, -5.4]} rotation-y={-0.25}><Mini blocks={newest(s) ?? PLANS.castle.blocks} k={0.4} /></group>
+      <Still><group position-y={-0.01}><Outdoors /></group><group position={[0, 0, -5.4]} rotation-y={-0.25}><Mini blocks={newest(s) ?? PLANS.castle.blocks} k={0.4} /></group>
       <group position={[0, 0.95, 0]}><Bunting w={6.4} y={2.35} z={-0.9} n={17} /></group>{[-3.25, 3.25].map((x) => <Cyl key={x} p={[x, 1.65, -0.9]} a={0.05} b={0.06} h={3.3} c="#ffffff" n={10} />)}
-      <Box p={[0, 0.47, 0]} s={[3, 0.92, 1.1]} c="#fffaf3" e={0.12} /><Box p={[0, 0.89, 0]} s={[3.12, 0.18, 1.22]} c="#ff9fbc" e={0.08} />{Array.from({ length: 9 }, (_, i) => <Ball key={i} p={[-1.4 + i * 0.35, 0.78, 0.58]} s={[0.17, 0.12, 0.05]} c="#ffc2d1" />)}
+      <Box p={[0, 0.47, 0]} s={[3, 0.92, 1.1]} c="#fffaf3" e={0.12} /><Box p={[0, 0.89, 0]} s={[3.12, 0.18, 1.22]} c="#ff9fbc" e={0.08} />{Array.from({ length: 9 }, (_, i) => <Ball key={i} p={[-1.4 + i * 0.35, 0.78, 0.58]} s={[0.17, 0.12, 0.05]} c="#ffc2d1" />)}</Still>
       <group position={CAKE}><DishStand d={dish} w={CW} /></group>{lit.map((v, i) => <Candle key={i} p={spot(i, lit.length)} c={FIVE[i % 5]} on={v && step !== 'candle'} />)}
       {guests.map((d, i) => { const n = guests.length, x = [-1.75, 1.75, -2.75, 2.75][i]; return <group key={d.id} position={[x, 0, i > 1 || n < 3 ? 0.1 : 0.15]}><Bob by={joy ? 0.18 : 0.04} at={i * 1.3}><PaperDoll d={d} h={1.75} mood={joy ? 'joy' : 'open'} /></Bob></group> })}
       {s.pets.map((p, i) => <Friend key={p.id} pet={p} p={[-1.35 + i * 0.9, 0, 1.25 + (i % 2) * 0.1]} r={(1.5 - i) * 0.16} size={0.62} pose={step === 'fun' ? 'happy' : 'sit'} hat={['pink', 'sky', 'butter', 'mint'][i]} />)}

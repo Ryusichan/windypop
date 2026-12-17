@@ -63,7 +63,7 @@
 | `tools/test-pets.mjs` | 밥·목욕·놀이·꾸미기·재우기 |
 | `tools/test-home.mjs` `test-rest.mjs` | 방 드나들기, 잔치, 마을, 추억 방, 보호자 방, 내보내고 가져오기 |
 | `tools/test-garden.mjs` `test-art.mjs` `test-name.mjs` | 정원 가꾸기, 그림과 구슬, 목소리 이름표(가짜 마이크) |
-| `tools/weight.mjs` | 장면 무게. 첫 화면이 가장 무겁다(그리기 부르기 약 480) |
+| `tools/weight.mjs` | 장면 무게. 움직이지 않는 살림은 `core/still.tsx`가 한 덩어리로 합쳐 그린다. 첫 화면 그리기 부르기 533 → 180 |
 
 빌드한 것을 한 번 연 뒤 서버를 꺼도 다시 열리고 방에 들어가진다.
 

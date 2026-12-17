@@ -1,5 +1,6 @@
 import { useMemo, useRef, type MutableRefObject, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { LIVE, Still } from '../core/still'
 import * as THREE from 'three'
 import type { Pet } from '../core/types'
 import { hex, shade } from '../core/colors'
@@ -76,23 +77,25 @@ export function PetModel({ kind, act, wear, size = 1, foam = 0 }: { kind: string
     if (tongue.current) { const on = !k.cat && (a.pose === 'happy' || a.pose === 'run' || s.pat > 0.5); tongue.current.visible = on; tongue.current.scale.y = 0.055 + Math.sin(t * 9) * 0.008 }
   })
 
+  // 옷이 바뀔 때만 다시 합친다
+  const look = kind + JSON.stringify(wear ?? {})
   const puff = useMemo(() => Array.from({ length: 20 }, (_, i) => { const a = i * 2.4, h = (i / 20) * 2 - 1, r = Math.sqrt(1 - h * h); return [Math.cos(a) * r * 0.31, h * 0.27, Math.sin(a) * r * 0.4] as [number, number, number] }), [])
   const suds = useMemo(() => Array.from({ length: 46 }, (_, i) => { const a = i * 2.4, h = (i / 46) * 1.5 - 0.5, r = Math.sqrt(Math.max(0, 1 - h * h * 0.9)), top = i % 3 === 0; return { p: top ? [Math.cos(a) * 0.3, 0.86 + (i % 5) * 0.05, 0.34 + Math.sin(a) * 0.28] : [Math.cos(a) * r * 0.36, 0.44 + h * 0.28, Math.sin(a) * r * 0.46], s: 0.06 + (i % 4) * 0.024 } }), [])
-  return <group scale={size}><Blob r={0.42} />
+  return <group scale={size} userData={LIVE}><Blob r={0.42} />
     <group ref={root}>
-      <group ref={body}>
+      <group ref={body}><Still k={look}>
         <Ball c={k.fur} s={[0.3, 0.27, 0.42]} /><Ball c={k.soft} p={[0, -0.05, 0.1]} s={[0.24, 0.23, 0.35]} shadow={false} />
         {k.fluffy && puff.map((p, i) => <Ball key={i} c={i % 3 ? k.fur : k.dark} p={p} s={0.115 + (i % 3) * 0.02} shadow={false} />)}
         {k.stripes && [-0.24, -0.08, 0.08].map((z) => <mesh key={z} position={[0, 0.02, z]} rotation-y={0} material={mat(k.dark)}><torusGeometry args={[0.283 - Math.abs(z + 0.04) * 0.2, 0.026, 8, 22, Math.PI]} /></mesh>)}
         {wear?.body && <BodyWear w={wear.body} />}
         {wear?.neck && <group position={[0, 0.13, 0.27]} rotation-x={0.5}><NeckWear w={wear.neck} /></group>}
-        <group ref={tail} position={[0, 0.1, -0.38]}>
+        </Still><group ref={tail} position={[0, 0.1, -0.38]}>
           {k.fluffy ? <Ball c={k.fur} p={[0, 0.16, 0]} s={[0.15, 0.19, 0.15]} /> : <mesh geometry={TAIL} material={mat(k.fur)} position-y={0.12} castShadow />}
           <group ref={tip} position-y={0.24}>{!k.fluffy && <mesh geometry={TAIL} material={mat(k.cat ? k.dark : k.soft)} position-y={k.cat ? 0.12 : 0.04} scale={k.cat ? 1 : [0.95, 0.6, 0.95]} castShadow />}</group>
         </group>
       </group>
       {[0, 1, 2, 3].map((i) => <group key={i} ref={(e) => { legs.current[i] = e }}><mesh geometry={LEG} material={mat(k.fur)} position-y={-0.08} castShadow /><Ball c={k.sock || k.soft === '#fbe6cf' ? k.soft : k.fur} p={[0, -0.185, 0.03]} s={[0.098, 0.062, 0.12]} /></group>)}
-      <group ref={head}>
+      <group ref={head}><Still k={look}>
         <Ball c={k.fur} s={[0.37, 0.325, 0.33]} />
         {k.fluffy && [[-0.28, 0.02, 0], [0.28, 0.02, 0], [-0.22, -0.18, 0.04], [0.22, -0.18, 0.04], [0, 0.29, 0.02], [-0.16, 0.26, 0], [0.16, 0.26, 0], [0, -0.24, 0.04], [0, 0.05, -0.26]].map((p, i) => <Ball key={i} c={k.fur} p={p as [number, number, number]} s={0.14} shadow={false} />)}
         {k.mask && <Ball c={k.soft} p={[0, -0.09, 0.085]} s={[0.27, 0.22, 0.262]} shadow={false} />}
@@ -102,17 +105,17 @@ export function PetModel({ kind, act, wear, size = 1, foam = 0 }: { kind: string
         <Ball c={k.soft} p={[0, -0.105, 0.265]} s={k.cat ? [0.12, 0.08, 0.09] : [0.145, 0.105, 0.14]} shadow={false} />
         <Ball c={k.cat ? '#f08a9c' : '#4a3430'} p={[0, k.cat ? -0.068 : -0.055, k.cat ? 0.352 : 0.398]} s={k.cat ? [0.028, 0.02, 0.02] : [0.046, 0.034, 0.03]} shadow={false} />
         {[-1, 1].map((x) => <mesh key={x} geometry={MOUTH} material={mat('#6b4a3a')} position={[x * 0.034, k.cat ? -0.098 : -0.12, k.cat ? 0.347 : 0.393]} rotation-z={Math.PI} scale={k.cat ? 0.75 : 0.95} />)}
-        <mesh ref={jaw} geometry={SPHERE} material={mat('#c9525f')} position={[0, -0.165, k.cat ? 0.325 : 0.36]} scale={0.001} />
-        <mesh ref={tongue} geometry={SPHERE} material={mat('#ff8fa3')} position={[0, -0.185, 0.375]} scale={[0.036, 0.055, 0.016]} visible={false} />
+        <mesh ref={jaw} userData={LIVE} geometry={SPHERE} material={mat('#c9525f')} position={[0, -0.165, k.cat ? 0.325 : 0.36]} scale={0.001} />
+        <mesh ref={tongue} userData={LIVE} geometry={SPHERE} material={mat('#ff8fa3')} position={[0, -0.185, 0.375]} scale={[0.036, 0.055, 0.016]} visible={false} />
         {k.cat && [-1, 1].map((x) => [0.06, -0.02].map((y) => <mesh key={x + '.' + y} position={[x * 0.22, -0.1 + y, 0.28]} rotation={[0, 0, Math.PI / 2 + x * y * 2.4]} material={mat('#ffffff')}><capsuleGeometry args={[0.0055, 0.15, 3, 6]} /></mesh>))}
         {[-1, 1].map((x, i) => <group key={x} position={[x * 0.145, 0.0, 0.272]} rotation-y={x * 0.36}>
-          <group ref={(e) => { eyes.current[i] = e }}><Ball c={k.eye} s={[0.06, 0.072, 0.03]} shadow={false} /><Ball c="#2e2226" p={[0, 0, 0.012]} s={[0.044, 0.056, 0.026]} shadow={false} /><mesh geometry={SPHERE} position={[0.02, 0.026, 0.036]} scale={[0.018, 0.02, 0.008]}><meshBasicMaterial color="#fff" /></mesh><mesh geometry={SPHERE} position={[-0.018, -0.024, 0.037]} scale={0.0085}><meshBasicMaterial color="#fff" /></mesh></group>
-          <mesh ref={(e) => { lids.current[i] = e }} geometry={LID} material={mat('#5b3d33')} position={[0, 0.02, 0.026]} visible={false} />
+          <group ref={(e) => { eyes.current[i] = e }} userData={LIVE}><Ball c={k.eye} s={[0.06, 0.072, 0.03]} shadow={false} /><Ball c="#2e2226" p={[0, 0, 0.012]} s={[0.044, 0.056, 0.026]} shadow={false} /><mesh geometry={SPHERE} position={[0.02, 0.026, 0.036]} scale={[0.018, 0.02, 0.008]}><meshBasicMaterial color="#fff" /></mesh><mesh geometry={SPHERE} position={[-0.018, -0.024, 0.037]} scale={0.0085}><meshBasicMaterial color="#fff" /></mesh></group>
+          <mesh ref={(e) => { lids.current[i] = e }} userData={LIVE} geometry={LID} material={mat('#5b3d33')} position={[0, 0.02, 0.026]} visible={false} />
           <Ball c="#ff9fa6" p={[x * 0.085, -0.095, -0.03]} s={[0.05, 0.03, 0.014]} shadow={false} /></group>)}
-        {[-1, 1].map((x, i) => <group key={x} ref={(e) => { ears.current[i] = e }} position={k.ear === 'flop' ? [x * 0.3, 0.16, 0] : [x * 0.2, 0.25, 0.0]}>
+        {[-1, 1].map((x, i) => <group key={x} userData={LIVE} ref={(e) => { ears.current[i] = e }} position={k.ear === 'flop' ? [x * 0.3, 0.16, 0] : [x * 0.2, 0.25, 0.0]}>
           {k.ear === 'flop' ? <mesh geometry={EAR_FLOP} material={mat(k.dark)} position={[x * 0.03, -0.13, 0.02]} scale={[1, 1.1, 0.55]} castShadow />
             : <><mesh geometry={CONE} material={mat(k.ear === 'cat' ? k.fur : k.fur)} position-y={0.06} scale={k.ear === 'cat' ? [1.05, 1, 0.5] : [0.85, 0.8, 0.6]} castShadow /><mesh geometry={CONE} material={mat('#ffb9c4')} position={[0, 0.045, 0.034]} scale={k.ear === 'cat' ? [0.66, 0.7, 0.32] : [0.5, 0.55, 0.36]} /></>}</group>)}
-        {wear?.hat && <group position={[0, 0.29, 0.02]}><HatWear w={wear.hat} /></group>}
+        {wear?.hat && <group position={[0, 0.29, 0.02]}><HatWear w={wear.hat} /></group>}</Still>
       </group>
       {foam > 0 && suds.slice(0, Math.ceil(suds.length * foam)).map((b, i) => <Ball key={i} c={i % 4 ? '#ffffff' : '#e3f3ff'} p={b.p as [number, number, number]} s={b.s} shadow={false} />)}
     </group></group>
