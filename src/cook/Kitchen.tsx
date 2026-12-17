@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { award, edit, go, uid, upsert, useGame } from '../core/store'
+import type { Dish } from '../core/types'
+import { Btn, Confetti, RoomBar, Hand, HomeIcon } from '../core/ui'
+import { say } from '../core/voice'
+import { sfx } from '../core/sfx'
+import { DollArt, type Mood } from '../doll/Doll'
+import { DishArt, DishSvg } from './food'
+import { RECIPES } from './recipes'
+import { STEPS, WITH_TRAY, type StepProps } from './steps'
+import type { Step } from './recipes'
+
+const at = (list: [string, number, number, string?][]) => list.map(([k, x, y, c]) => ({ k, x, y, c }))
+/** 메뉴판에 보여 줄 본보기 (이대로 만들 필요는 없다) */
+const SAMPLE: Record<string, Partial<Dish>> = {
+  cake: { colors: { cream: 'pink' }, toppings: at([['berry', 130, 160], ['berry', 200, 146], ['berry', 270, 160], ['berry', 165, 184], ['berry', 235, 184]]) },
+  rainbow: { colors: { cream: 'white' }, toppings: at([['star', 140, 164, 'butter'], ['heart', 200, 150, 'pink'], ['star', 260, 164, 'sky'], ['sprinkle', 200, 184]]) },
+  cupcake: { colors: { cream: 'lavender' }, toppings: at([['berry', 200, 94], ['sprinkle', 180, 160], ['sprinkle', 226, 190]]) },
+  cookie: { layers: ['bear', 'cat', 'bunny', 'star', 'heart'], colors: {}, toppings: at([['eye', 96, 190], ['eye', 124, 190], ['eye', 186, 170], ['eye', 214, 170], ['eye', 277, 196], ['eye', 303, 196]]) },
+  pizza: { colors: { sauce: 'red', melt: '1' }, toppings: at([['tomato', 140, 180], ['mushroom', 220, 170], ['ham', 270, 230], ['corn', 180, 240], ['onion', 130, 250], ['tomato', 225, 282]]) },
+  burger: { layers: ['patty', 'cheese', 'tomato', 'lettuce'] }, sandwich: { layers: ['ham', 'cheese', 'cucumber', 'lettuce', 'eggy'] }, gimbap: { layers: ['carrot', 'cucumber', 'ham', 'eggy'] },
+  riceball: { toppings: at([['eye', 174, 190], ['eye', 226, 190], ['smile', 200, 208]]) }, tteok: { colors: { soup: 'red' }, toppings: at([['eggy', 150, 196], ['onion', 240, 206]]) }, eggroll: { toppings: at([['onion', 200, 276]]) },
+  juice: { colors: { juice: 'peach' }, toppings: at([['straw', 236, 70, 'pink'], ['orange', 136, 94]]) }, parfait: { colors: { cream: 'pink' }, toppings: at([['berry', 200, 52], ['sprinkle', 156, 110]]) },
+  free: { toppings: at([['fish', 160, 210], ['candy', 240, 190, 'mint'], ['star', 200, 260, 'butter'], ['eggy', 250, 250]]) },
+}
+const blank = (recipe: string): Dish => ({ id: uid(), recipe: RECIPES[recipe].art, colors: { ...RECIPES[recipe].start }, layers: [], toppings: [], lines: [], at: Date.now() })
+const sample = (r: string): Dish => ({ ...blank(r), ...SAMPLE[r] })
+
+const Wall = () => <svg className="bgart" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice"><rect x="-600" y="-600" width="2200" height="1800" fill="#fff0dc" />{Array.from({ length: 30 }, (_, i) => Array.from({ length: 8 }, (_, j) => <rect key={i + '.' + j} x={-600 + i * 76} y={-160 + j * 62} width="70" height="56" rx="10" fill={(i + j) % 2 ? '#ffe6cf' : '#ffebd6'} />))}<rect x="-600" y="330" width="2200" height="900" fill="#ffd2ab" /><rect x="-600" y="330" width="2200" height="20" fill="#f5be92" /></svg>
+
+/** 단계 그림 표시 (글자 없이 몇 단계 남았는지) */
+const Dots = ({ n, i }: { n: number; i: number }) => <div className="prog" aria-label={`${n}단계 중 ${i + 1}`}>{Array.from({ length: n }, (_, k) => <i key={k} className={k < i ? 'ok' : k === i ? 'now' : ''} />)}</div>
+
+export default function Kitchen() {
+  const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
+  const [pick, setPick] = useState<string | null>(null), [i, setI] = useState(0), [dish, setDish] = useState<Dish | null>(null)
+  const [served, setServed] = useState<Dish | null>(() => s.dishes.find((d) => d.id === arg) ?? null), [party, setParty] = useState(0)
+  useEffect(() => { if (!served) say('무엇을 만들어 볼까? 골라 봐!', 'What shall we cook?') }, [])
+
+  if (served) return <Serve dish={served} again={() => { setServed(null); setPick(null); setDish(null); say('또 무엇을 만들까?', 'What next?') }} k={party} />
+  if (!pick || !dish) return <div className="room full"><Wall /><RoomBar />
+    <div className="menu">{Object.entries(RECIPES).map(([k, r]) => <button key={k} className="card" aria-label={r.name[0]} onClick={() => { sfx.pop(); say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
+
+  const steps = RECIPES[pick].steps, step = steps[i], S = STEPS[step.t] as unknown as ComponentType<StepProps<Step['t']>>
+  const done = () => {
+    if (i + 1 < steps.length) return setI(i + 1)
+    const d = { ...dish, at: Date.now() }
+    edit((g) => { g.dishes = upsert(g.dishes, d) })
+    const n = useGame.getState().s.dishes.length
+    setParty((x) => x + 1); setServed(d); sfx.yay(); say(`우와! ${RECIPES[pick].name[0]} 완성! 같이 먹어 볼까?`, "Yummy! Let's eat!")
+    setTimeout(() => award(n >= 5 ? 'chef' : 'cake'), 2600)
+  }
+  return <div data-step={step.t} data-i={i} className={`room ${WITH_TRAY.has(step.t) ? "" : "full"}`}>
+    <Wall />
+    <RoomBar back={() => { setPick(null); setDish(null) }}><Dots n={steps.length} i={i} /></RoomBar>
+    <S key={i} step={step} dish={dish} set={(f) => setDish((d) => d && f(d))} done={done} />
+  </div>
+}
+
+// ---------------------------------------------------------------- 같이 먹기
+const BITES = [[300, 150, 62], [96, 190, 60], [210, 300, 70], [250, 210, 80], [130, 260, 90], [200, 160, 130]]
+function Serve({ dish, again, k }: { dish: Dish; again: () => void; k: number }) {
+  const s = useGame((g) => g.s), [who, setWho] = useState(s.doll), [n, setN] = useState(0), [mood, setMood] = useState<Mood>('open'), t = useRef(0)
+  const d = s.dolls.find((x) => x.id === who) ?? s.dolls[0]
+  useEffect(() => () => clearTimeout(t.current), [])
+  const eat = () => {
+    if (n >= BITES.length) return
+    setN(n + 1); setMood('eat'); sfx.munch(); clearTimeout(t.current)
+    t.current = window.setTimeout(() => { setMood('joy'); if (n + 1 === BITES.length) { sfx.yay(); say('냠냠, 정말 맛있었어! 고마워!', 'Thank you! It was delicious!') } else if (n === 0) say('음! 맛있다!', 'Yum!') }, 900)
+  }
+  const next = () => { const i = s.dolls.findIndex((x) => x.id === d.id); const x = s.dolls[(i + 1) % s.dolls.length]; setWho(x.id); setN(0); setMood('open'); sfx.pop(); say(x.name ? `${x.name}도 먹고 싶대!` : '나도 먹을래!', 'Me too!') }
+  return <div className="room full"><Confetti k={k} />
+    <svg className="serve" viewBox={innerWidth > innerHeight ? '0 160 1000 460' : '230 60 540 570'} preserveAspectRatio="xMidYMax meet">
+      <rect x="-600" y="-600" width="2200" height="1800" fill="#ffe9c9" />{Array.from({ length: 24 }, (_, i) => <circle key={i} cx={-560 + i * 92} cy={60 + (i % 3) * 110} r="12" fill="#ffdba8" />)}
+      <path d="M-600 40Q-300 140 0 40 250 130 500 40 750 130 1000 40 1300 140 1600 40" fill="none" stroke="#fff" strokeWidth="5" />{Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${-560 + i * 84} ${62 + Math.abs(Math.sin(i * 1.05)) * 24}h40l-20 46z`} fill={['#ff9fbc', '#9fd6f7', '#ffdf7e', '#9fe0c4'][i % 4]} />)}
+      <g onClick={next} transform="translate(330 186) scale(.85)"><DollArt d={{ ...d, pose: mood === 'joy' && n >= BITES.length ? 'hooray' : 'stand' }} mood={mood} /></g>
+      <path d="M-600 440H1600V1200H-600Z" fill="#fff" /><path d="M-600 440H1600V476H-600Z" fill="#ffd0dc" />{Array.from({ length: 20 }, (_, i) => <path key={i} d={`M${-600 + i * 120} 476h120q-60 60-120 0z`} fill="#ffd0dc" />)}
+      <g transform="translate(330 296) scale(.850)" onClick={eat} style={{ cursor: 'pointer' }}><defs><mask id="bites"><rect width="400" height="420" fill="#fff" />{BITES.slice(0, n).map(([x, y, r]) => <circle key={x + '.' + y} cx={x} cy={y} r={r} fill="#000" />)}</mask></defs>
+        <ellipse cx="200" cy="300" rx="170" ry="50" fill="#f2e9e2" /><g mask="url(#bites)"><DishArt d={dish} /></g><rect x="20" y="60" width="360" height="300" fill="#fff" opacity="0" /></g>
+      {n === 0 && <Hand x={510} y={470} d="tap" />}
+    </svg>
+    <RoomBar />
+    <div className="side"><Btn label="잔치 열기" className="big" onTap={() => go('party', dish.id)}><PartyIcon /></Btn><Btn label="또 만들기" className="big" onTap={again}><PotIcon /></Btn><Btn label="집에 가기" className="big" onTap={() => go('home')}><HomeIcon /></Btn></div>
+  </div>
+}
+export const PartyIcon = () => <svg viewBox="0 0 64 64"><path d="M14 56 26 22 44 42Z" fill="#ffc94d" stroke="#ffc94d" strokeWidth="5" strokeLinejoin="round" /><path d="M20 40 34 50M24 29 42 45" stroke="#ff9fbc" strokeWidth="5" /><circle cx="46" cy="16" r="5" fill="#9fd6f7" /><circle cx="54" cy="30" r="4" fill="#ff9fbc" /><circle cx="34" cy="10" r="4" fill="#9fe0c4" /><path d="M36 22q8-4 6-12M44 30q8 0 12-8" stroke="#c9b3f2" strokeWidth="4" fill="none" strokeLinecap="round" /></svg>
+const PotIcon = () => <svg viewBox="0 0 64 64"><path d="M12 28H52V44Q52 56 40 56H24Q12 56 12 44Z" fill="#ff9d94" /><rect x="4" y="32" width="12" height="7" rx="3.500" fill="#f27a70" /><rect x="48" y="32" width="12" height="7" rx="3.500" fill="#f27a70" /><rect x="9" y="20" width="46" height="9" rx="4.500" fill="#ffc5be" /><circle cx="32" cy="15" r="5" fill="#f27a70" /></svg>

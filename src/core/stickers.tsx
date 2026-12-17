@@ -1,0 +1,33 @@
+import { useEffect } from 'react'
+import { useGame } from './store'
+import { Deco } from '../doll/deco'
+import { say } from './voice'
+import { sfx } from './sfx'
+
+/** 처음 해 본 일의 기념 스티커. 뽑기가 아니라 한 일에 정해져 있다 */
+export const STICKERS: Record<string, { k: string; c: string; bg: string; say: string }> = {
+  style: { k: 'bow', c: 'pink', bg: '#fff0f4', say: '새로운 멋을 만들었어! 리본 스티커야.' },
+  makeup: { k: 'heart', c: 'red', bg: '#ffeef0', say: '화장을 해 봤구나! 하트 스티커야.' },
+  nail: { k: 'gem', c: 'sky', bg: '#eef8ff', say: '손톱이 반짝반짝! 보석 스티커야.' },
+  photo: { k: 'star', c: 'butter', bg: '#fff8e2', say: '찰칵! 별 스티커야.' },
+  cake: { k: 'berry', c: 'red', bg: '#fff0ee', say: '첫 요리를 만들었어! 딸기 스티커야.' },
+  chef: { k: 'sparkle', c: 'peach', bg: '#fff3ea', say: '요리를 다섯 가지나 만들었네! 반짝 스티커야.' },
+  castle: { k: 'crown', c: 'butter', bg: '#fff8e2', say: '멋진 걸 지었어! 왕관 스티커야.' },
+  explore: { k: 'rainbow', c: 'pink', bg: '#f1faff', say: '내가 지은 곳에 들어가 봤어! 무지개 스티커야.' },
+  ball: { k: 'paw', c: 'brown', bg: '#fdf2e6', say: '공놀이 최고! 발바닥 스티커야.' },
+  bath: { k: 'butterfly', c: 'sky', bg: '#eef8ff', say: '깨끗해졌다! 나비 스티커야.' },
+  friend: { k: 'cat', c: 'peach', bg: '#fff3ea', say: '동물 친구랑 아주 친해졌어! 고양이 스티커야.' },
+  party: { k: 'flower', c: 'lavender', bg: '#f5f0ff', say: '즐거운 잔치였어! 꽃 스티커야.' },
+  home: { k: 'moon', c: 'lavender', bg: '#f5f0ff', say: '동물 친구 집이 생겼어! 달 스티커야.' },
+}
+export const StickerArt = ({ id }: { id: string }) => {
+  const s = STICKERS[id]
+  return <svg viewBox="-18 -18 36 36"><circle r="16.500" fill="#fff" /><circle r="14.500" fill={s.bg} /><Deco k={s.k} c={s.c} /></svg>
+}
+
+/** 스티커를 받았을 때 화면 위로 폴짝 */
+export function StickerToast() {
+  const got = useGame((s) => s.got)
+  useEffect(() => { if (got) { sfx.twinkle(); say(STICKERS[got].say) } }, [got])
+  return got ? <div className="got" key={got}><StickerArt id={got} /></div> : null
+}
