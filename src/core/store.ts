@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 1
+const VERSION = 2
+/** 정원 자리 수 */
+export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
 const doll = (id: string, name: string, o: Partial<Doll>): Doll => ({
@@ -21,8 +23,8 @@ const fresh = (): Save => ({
   ],
   dishes: [], builds: [],
   pets: [pet('choco', '초코'), pet('gureum', '구름'), pet('nabi', '나비'), pet('hodu', '호두')],
-  photos: [], stickers: {}, diary: [[]], trash: [], doll: 'd1', pet: 'choco',
-  set: { voice: true, sound: true, music: true, english: false },
+  photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [], doll: 'd1', pet: 'choco',
+  set: { voice: true, sound: true, music: true, english: false, mic: true },
 })
 
 /** 지난 판 저장을 지금 꼴로. 없는 칸은 새 것으로 채우고, 있는 것은 절대 버리지 않는다 */
@@ -31,7 +33,7 @@ function migrate(s: Partial<Save>): Save {
   return { ...f, ...s, set: { ...f.set, ...s.set }, v: VERSION }
 }
 
-export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent'
+export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art'
 
 interface Game {
   s: Save
@@ -95,6 +97,9 @@ export async function keepPhoto(kind: PhotoKind, jpeg: Blob, of?: string) {
   return p
 }
 
+/** 정원 바구니에 넣고(+) 꺼낸다(-) */
+export const basket = (k: string, n: number) => edit((s) => { const left = (s.basket[k] ?? 0) + n, b = { ...s.basket }; if (left > 0) b[k] = left; else delete b[k]; s.basket = b })
+
 // ---- 저절로 저장 ----
 let timer = 0, dirty = false, writing: Promise<unknown> = Promise.resolve()
 function write() {
@@ -116,7 +121,8 @@ export async function loadSave() {
     if (s?.dolls?.length) {
       const m = migrate(s), old = m.trash.filter((t) => Date.now() - t.at >= KEEP)
       m.trash = m.trash.filter((t) => Date.now() - t.at < KEEP)
-      for (const t of old) if (t.kind === 'photo') void db.del('photo', t.item.id)
+      for (const t of old) if (t.kind === 'doll' || t.kind === 'build') void db.del('photo', 'v:' + t.item.id)
+      for (const t of old) if (t.kind === 'photo') for (const k of ['', ':f', ':p']) void db.del('photo', t.item.id + k)
       useGame.setState({ s: m })
     }
     for (const k of days.slice(0, -7)) void db.del('save', k)
@@ -138,6 +144,6 @@ export async function exportFile() {
 export async function importFile(f: File) {
   const d = JSON.parse(await f.text()) as { app?: string; save?: Save; photos?: Record<string, string> }
   if (d.app !== 'lwh' || !d.save?.dolls?.length) throw new Error('이 놀이의 파일이 아니에요')
-  for (const [k, u] of Object.entries(d.photos ?? {})) if (u.startsWith('data:image/')) await db.put('photo', k, await (await fetch(u)).blob())
+  for (const [k, u] of Object.entries(d.photos ?? {})) if (u.startsWith('data:image/') || u.startsWith('data:audio/')) await db.put('photo', k, await (await fetch(u)).blob())
   useGame.setState({ s: migrate(d.save) })
 }

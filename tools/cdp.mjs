@@ -8,10 +8,10 @@ import { join } from 'node:path'
 const EDGE = process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export async function open(url, { w = 1024, h = 700, out = '.', safe } = {}) {
+export async function open(url, { w = 1024, h = 700, out = '.', safe, args = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'lwh-')), port = 9400 + Math.floor(Math.random() * 500)
   mkdirSync(out, { recursive: true })
-  const proc = spawn(EDGE, ['--headless=new', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
+  const proc = spawn(EDGE, ['--headless=new', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
   // 도중에 멈춰도 내가 띄운 창은 꼭 닫는다
   process.on('exit', () => { try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } })
   let t

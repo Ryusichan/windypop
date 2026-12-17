@@ -7,6 +7,7 @@ import { Btn, CameraIcon, CheckIcon, Confetti, CopyIcon, DragCard, GiftIcon, Han
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { say, named } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { sayName } from '../core/record'
 import { DollSvg, faceBox } from '../doll/Doll'
 import { PetFace } from '../pets/PetFace'
 import { GROUPS, GROUP_NAMES, SHAPES } from './shapes'
@@ -118,7 +119,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot) }, [shot])
   const enter = (how: 'play' | 'gift') => {
     setSel(null); setGhost(null); setPeek(false); setMode(how); view.current = { ...view.current, dist: 9, pitch: 0.5, yaw: 0.35, min: 5, max: 20, lo: 0.25, hi: 1.2, roam: 0 }
-    if (how === 'play') say('내가 지은 곳에 들어왔어! 가고 싶은 곳을 눌러 봐.', "Let's look around!")
+    if (how === 'play') sayName(born.current, '여기는', '내가 지은 곳에 들어왔어! 가고 싶은 곳을 눌러 봐.', "Let's look around!")
     setTimeout(() => award(how === 'gift' ? 'home' : 'explore'), how === 'gift' ? 7000 : 5000)
   }
   const leave = () => { setMode('build'); view.current = { ...view.current, dist: 25, pitch: 0.78, at: [0, 0.5, 0], min: 8, max: 40, lo: 0.2, hi: 1.45, roam: 8 }; say('더 지어 볼까?', 'Keep building!') }
@@ -141,7 +142,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
         {sel ? <div className="foot"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
           : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
       </> : <>
-        <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); say(d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${named(p.name)}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
+        <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); sayName(d, '', d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${named(p.name)}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
       </>}
       {flash > 0 && <div className="flash" key={flash} />}
       {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}

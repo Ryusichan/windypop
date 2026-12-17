@@ -5,6 +5,7 @@ import { WEAR, WearIcon } from './doll/wardrobe'
 import { DECO, DecoIcon } from './doll/deco'
 import { newDoll } from './core/store'
 import { useRef } from 'react'
+import { PAGES, PageArt } from './art/pages'
 import { SHAPES } from './blocks/shapes'
 import { MORE } from './blocks/more'
 import { PLANTS } from './blocks/plants'
@@ -31,6 +32,7 @@ export default function Gallery() {
   const look = (wear: Record<string, string>, i: number) => newDoll({ skin: SKINS[i % 6], eyes: i % 3, hair: { id: hairs[i % 10], c: hc[(i * 3) % 10] }, wear: Object.fromEntries(Object.entries(wear).map(([k, id]) => [k, { id, c: WEAR[id].c }])) })
   const of = (slot: string) => Object.keys(WEAR).filter((k) => WEAR[k].slot === slot)
   return <div style={{ overflow: 'auto', height: '100%', background: '#fff6ea' }}>
+    {at === '-pages' && Object.keys(PAGES).map((k) => <svg key={k} viewBox="0 0 800 600" width="296" style={{ margin: 3, background: '#fff', display: 'inline-block' }}><PageArt k={k} /></svg>)}
     {at === '-more' && Object.keys(MORE).map((k) => <Shape1 key={k} k={k} />)}{at === '-plants' && Object.keys(PLANTS).map((k) => <Shape1 key={k} k={k} />)}
     {at === '-pets' && <Pets />}
     {at === '' && hairs.map((h, i) => <span key={h} style={cell}><DollSvg d={newDoll({ hair: { id: h, c: hc[i] }, skin: SKINS[i % 6], eyes: i % 3 })} /></span>)}

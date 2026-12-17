@@ -1,5 +1,5 @@
 // 놀이 소리 모음. 소리 파일 없이 만든다. 거슬리는 소리(틀림, 경고)는 일부러 없다.
-import { tone, puff, splash, blub, setMuted, ac } from './audio'
+import { tone, puff, splash, blub, setMuted, ac, hold } from './audio'
 import { useGame } from './store'
 
 const N = (n: number) => 440 * 2 ** ((n - 69) / 12)
@@ -34,7 +34,7 @@ let timer = 0, beat = 0
 const ROOT = [60, 57, 65, 67], SCALE = [0, 2, 4, 7, 9, 12, 14, 16]
 function tick() {
   const s = useGame.getState().s.set
-  if (s.music && s.sound && !document.hidden && ac()?.state === 'running') {
+  if (s.music && s.sound && !hold.music && !document.hidden && ac()?.state === 'running') {
     const bar = Math.floor(beat / 8) % 4, root = ROOT[bar], b = beat % 8
     if (b === 0) { tone(N(root - 12), N(root - 12), 1.8, 'sine', 0.028); tone(N(root - 5), N(root - 5), 1.6, 'sine', 0.016) }
     if (b % 2 === 0 ? Math.random() < 0.8 : Math.random() < 0.25) {

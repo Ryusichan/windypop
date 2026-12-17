@@ -22,12 +22,14 @@ export interface Doll {
   nails: { c?: string; k?: string }[]
   pose: string
   at: number
+  /** 목소리 이름표를 녹음한 때 (소리는 사진 칸의 "v:이름표") */
+  rec?: number
 }
 
 export interface Dish { id: string; recipe: string; colors: Record<string, string>; /** 쌓은 속재료, 찍은 쿠키 모양 */ layers?: string[]; toppings: Placed[]; lines: Stroke[]; at: number }
 
 export interface Block { k: string; x: number; y: number; z: number; r: number; c: string }
-export interface Build { id: string; name: string; theme: string; blocks: Block[]; at: number; /** 이 집에 사는 동물 */ pet?: string; /** 따라 짓는 본보기 */ plan?: string }
+export interface Build { id: string; name: string; theme: string; blocks: Block[]; at: number; /** 이 집에 사는 동물 */ pet?: string; /** 따라 짓는 본보기 */ plan?: string; /** 목소리 이름표 */ rec?: number }
 
 export interface Pet {
   id: string
@@ -42,7 +44,12 @@ export interface Pet {
   seen: number
 }
 
-export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party'
+/** 정원의 한 자리. g 는 자란 만큼 (0 씨앗, 1 새싹, 2 봉오리·어린잎, 3 다 자람) */
+export interface Bed { k: string; c: string; g: number; at: number }
+/** 실에 꿴 구슬. list 는 "모양:색" */
+export interface Beads { id: string; list: string[]; at: number }
+
+export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party' | 'art' | 'garden'
 export interface Photo { id: string; kind: PhotoKind; at: number; of?: string }
 
 export interface Trash { at: number; kind: 'doll' | 'dish' | 'build' | 'photo'; item: Doll | Dish | Build | Photo }
@@ -58,8 +65,12 @@ export interface Save {
   stickers: Record<string, number>
   diary: Placed[][]
   trash: Trash[]
+  garden: (Bed | null)[]
+  /** 정원에서 딴 것: 이름(꽃은 "이름:색") → 개수 */
+  basket: Record<string, number>
+  beads: Beads[]
   /** 지금 데리고 노는 인형·동물 */
   doll: string
   pet: string
-  set: { voice: boolean; sound: boolean; music: boolean; english: boolean }
+  set: { voice: boolean; sound: boolean; music: boolean; english: boolean; /** 목소리 이름표 녹음 */ mic: boolean }
 }

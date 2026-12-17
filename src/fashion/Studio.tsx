@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE, type Re
 import { useGame, edit, upsert, newDoll, award, keepPhoto } from '../core/store'
 import type { Doll, Slot, Stroke, Worn } from '../core/types'
 import { COLORS, COLOR_NAMES } from '../core/colors'
-import { say } from '../core/voice'
+import { named, say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Btn, CameraIcon, Hand, RoomBar, UndoIcon, PlusIcon, svgPoint, CheckIcon } from '../core/ui'
 import { DollArt, DollSvg, EYE_COLORS, POSES, SKINS, faceBox, line, toFace } from '../doll/Doll'
+import { NameTag } from '../core/NameTag'
+import { sayName } from '../core/record'
 import { HAIR, HAIR_COLORS, HAIR_COLOR_NAMES } from '../doll/hair'
 import { WEAR, WearIcon, bySlot } from '../doll/wardrobe'
 import { DECO, DECO_NAMES, Deco, DecoIcon } from '../doll/deco'
@@ -51,7 +53,7 @@ export default function Studio() {
     const w = WEAR[id]
     change((x) => {
       const on = { ...x.wear }
-      if (!c && on[w.slot]?.id === id) delete on[w.slot]
+      if (on[w.slot]?.id === id && (!c || (id === 'beads' && on[w.slot]?.c === c))) delete on[w.slot]
       else {
         on[w.slot] = { id, c: c ?? w.c }
         // 원피스와 윗옷·아래옷은 함께 입지 않는다
@@ -82,11 +84,12 @@ export default function Studio() {
 
       {tab === 'doll' && <>
         <div className="cards">
-          {s.dolls.map((x) => <button key={x.id} className={`card ${x.id === d.id ? 'on' : ''}`} aria-label={x.name || '내 인형'} onClick={() => { sfx.pop(); pickDoll(x.id); say(x.name ? `안녕! 나는 ${x.name}야!` : '안녕! 반가워!', 'Hello!') }}><DollSvg d={x} box={faceBox} /></button>)}
+          {s.dolls.map((x) => <button key={x.id} className={`card ${x.id === d.id ? 'on' : ''}`} aria-label={x.name || '내 인형'} onClick={() => { sfx.pop(); pickDoll(x.id); sayName(x, '안녕! 나는', x.name ? `안녕! 나는 ${named(x.name)}야!` : '안녕! 반가워!', 'Hello!') }}><DollSvg d={x} box={faceBox} /></button>)}
           <button className="card" aria-label="새 인형" onClick={() => {
             const i = s.dolls.length, n = newDoll({ skin: SKINS[(i * 2 + 1) % 6], eyes: i % 3, eyeColor: EYE_COLORS[i % 6], hair: { id: Object.keys(HAIR)[(i * 3) % 10], c: Object.keys(HAIR_COLORS)[(i * 7) % 10] } })
             edit((g) => { g.dolls = [...g.dolls, n] }); pickDoll(n.id); sfx.twinkle(); say('새 친구가 왔어! 예쁘게 꾸며 줘.', 'A new friend!')
           }}><PlusIcon /></button>
+          <NameTag key={'n' + d.id} id={d.id} rec={d.rec} set={(at) => edit((g) => { g.dolls = g.dolls.map((x) => (x.id === d.id ? { ...x, rec: at } : x)) })}><DollSvg d={d} /></NameTag>
           {[0, 1, 2].map((e) => <button key={'e' + e} className={`card tool ${d.eyes === e ? 'on' : ''}`} aria-label={`눈 모양 ${e + 1}`} onClick={() => { sfx.pop(); change((x) => ({ ...x, eyes: e })) }}><DollSvg d={{ ...d, eyes: e, stickers: [], makeup: [] }} box="112 96 176 130" /></button>)}
         </div>
         <div><Dots list={SKINS} at={d.skin} name="피부색" pick={(c) => change((x) => ({ ...x, skin: c }))} /><Dots list={EYE_COLORS} at={d.eyeColor} name="눈 색" pick={(c) => change((x) => ({ ...x, eyeColor: c }))} /></div>
@@ -135,7 +138,7 @@ const NailIcon = () => <svg viewBox="0 0 64 64"><rect x="18" y="26" width="28" h
 // ---------------------------------------------------------------- 옷장
 function Closet({ slots, d, wear }: { slots: Slot[]; d: Doll; wear: (id: string, c?: string) => void }) {
   const [slot, setSlot] = useState<Slot>(slots[0])
-  const on: Worn | undefined = d.wear[slot]
+  const on: Worn | undefined = d.wear[slot], beads = useGame((g) => g.s.beads)
   // 끌어다 입히기: 판 밖으로 끌면 옷이 손가락을 따라온다
   const [fly, setFly] = useState<{ id: string; x: number; y: number } | null>(null)
   const grab = useRef<{ id: string; x: number; y: number; go: boolean } | null>(null), skip = useRef(false)
@@ -155,6 +158,7 @@ function Closet({ slots, d, wear }: { slots: Slot[]; d: Doll; wear: (id: string,
   return <>
     <div className="cards">
       <div className="slots">{slots.map((k) => <button key={k} className={`chip ${slot === k ? 'on' : ''}`} aria-label={WEAR[FACE_OF[k]].name[0] + ' 종류'} onClick={() => { sfx.tap(); setSlot(k) }}><WearIcon id={FACE_OF[k]} /></button>)}</div>
+      {slot === 'neck' && [...beads].reverse().map((b) => { const c = b.list.join(), me = on?.id === 'beads' && on.c === c; return <button key={b.id} className={`card ${me ? 'on' : ''}`} aria-label="내가 만든 목걸이" onClick={() => wear('beads', c)}><WearIcon id="beads" c={c} /></button> })}
       {bySlot(slot).map((id) => <button key={id} className={`card ${on?.id === id ? 'on' : ''}`} aria-label={WEAR[id].name[0]}
         onPointerDown={(e) => { grab.current = { id, x: e.clientX, y: e.clientY, go: false } }} onPointerMove={move} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}
         onClick={() => { if (!skip.current) wear(id) }}><WearIcon id={id} c={on?.id === id ? on.c : undefined} /></button>)}

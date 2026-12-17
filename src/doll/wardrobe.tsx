@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { shade, hex } from '../core/colors'
 import type { Slot } from '../core/types'
 import { Deco } from './deco'
+import { Necklace } from './beads'
 
 /**
  * 옷장. 모든 옷은 같은 몸(400×640, 어깨 y=270, 허리 y=338, 발 y=600) 위에 그린다.
@@ -112,6 +113,8 @@ export const WEAR: Record<string, Wear> = {
   bunnyears: { slot: 'hat', name: ['토끼 귀', 'Bunny ears'], c: 'white', draw: (c) => <><path d="M116 120Q200 50 284 120" fill="none" stroke={D(c)} strokeWidth="8" strokeLinecap="round" />{[-1, 1].map((s) => <g key={s} transform={`rotate(${s * 12} 200 120)`}><ellipse cx={200 + s * 34} cy="30" rx="19" ry="52" fill={H(c)} /><ellipse cx={200 + s * 34} cy="34" rx="9" ry="36" fill="#ffc2d1" /></g>)}</> },
   // ---- 목걸이·귀걸이 ----
   pearls: { slot: 'neck', name: ['진주 목걸이', 'A pearl necklace'], c: 'white', draw: (c) => <>{[-28, -20, -11, 0, 11, 20, 28].map((x) => <circle key={x} cx={200 + x} cy={284 - (x * x) / 62} r="5.5" fill={H(c)} stroke={D(c)} strokeWidth="1" />)}</> },
+  /** 다락에서 꿴 목걸이. 색 자리에 구슬 목록이 들어간다 */
+  beads: { slot: 'neck', name: ['내가 만든 목걸이', 'My own necklace'], c: 'round:pink,heart:red,round:sky', fixed: true, draw: (c) => <Necklace c={c} /> },
   locket: { slot: 'neck', name: ['하트 목걸이', 'A heart necklace'], c: 'red', draw: (c) => <><path d="M174 264Q200 306 226 264" fill="none" stroke={GOLD} strokeWidth="3.5" /><Deco k="heart" x={200} y={292} c={c} s={1.2} /></> },
   scarf: { slot: 'neck', name: ['목도리', 'A scarf'], c: 'red', draw: (c) => <><path d="M212 270 226 340 206 344 198 276Z" fill={D(c)} /><path d="M160 256Q200 288 240 256L244 276Q200 308 156 276Z" fill={H(c)} /><path d="M206 338 226 334 228 346 207 350Z" fill={L(c)} /></> },
   drops: { slot: 'ear', name: ['방울 귀걸이', 'Drop earrings'], c: 'sky', draw: (c) => <>{[114, 286].map((x) => <g key={x}><circle cx={x} cy="198" r="4" fill={GOLD} /><circle cx={x} cy="212" r="9" fill={H(c)} /><circle cx={x - 3} cy="209" r="2.5" fill="#fff" /></g>)}</> },
@@ -131,7 +134,7 @@ export const WEAR: Record<string, Wear> = {
   basket: { slot: 'bag', name: ['바구니', 'A basket'], c: 'butter', draw: (c) => <><path d="M-30 32C-30-12 30-12 30 32" fill="none" stroke="#b98a5c" strokeWidth="6" /><Deco k="flower" x={-14} y={26} c={c} s={1.4} /><Deco k="berry" x={14} y={24} s={1.4} /><path d="M-36 30H36L28 64Q0 72-28 64Z" fill="#dca76e" /><path d="M-33 42H33M-30 54H30" stroke="#b98a5c" strokeWidth="4" /></> },
 }
 
-export const bySlot = (s: Slot) => Object.keys(WEAR).filter((k) => WEAR[k].slot === s)
+export const bySlot = (s: Slot) => Object.keys(WEAR).filter((k) => WEAR[k].slot === s && k !== 'beads')
 /** 옷 고르는 판의 그림. 작은 귀걸이도 큰 드레스도 칸에 꽉 차게 맞춘다 */
 export function WearIcon({ id, c }: { id: string; c?: string }) {
   const w = WEAR[id], k = c ?? w.c, svg = useRef<SVGSVGElement>(null), g = useRef<SVGGElement>(null)

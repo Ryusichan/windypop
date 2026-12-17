@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react'
 import { discard, edit, go, useGame } from '../core/store'
 import type { Photo, Placed } from '../core/types'
-import { usePhotoBlob } from '../core/kit'
+import { Pic } from './Pic'
 import { Btn, DragCard, HoldBtn, NextIcon, PlusIcon, RoomBar, TrashIcon, TurnIcon, svgPoint } from '../core/ui'
 import { STICKERS, StickerArt } from '../core/stickers'
 import { say, named } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { NameTag } from '../core/NameTag'
+import { sayName } from '../core/record'
 import { DollSvg } from '../doll/Doll'
 import { DECO, DECO_NAMES, Deco, DecoIcon } from '../doll/deco'
 import { DishSvg } from '../cook/food'
@@ -26,7 +28,6 @@ const TABS: [Tab, string, string, ReactNode][] = [
   ['pets', '동물 수첩', 'Our pets', I(<><circle cx="32" cy="40" r="14" fill="#c99468" />{[[14, 26], [25, 14], [39, 14], [50, 26]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="6.500" ry="8" fill="#c99468" />)}</>)],
   ['diary', '스티커 일기장', 'Sticker diary', I(<><rect x="10" y="8" width="44" height="48" rx="8" fill="#c9b3f2" /><rect x="10" y="8" width="10" height="48" rx="5" fill="#a07fd6" /><path d="m37 18 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff3b8" stroke="#fff3b8" strokeWidth="3" strokeLinejoin="round" /></>)],
 ]
-const Pic = ({ id }: { id: string }) => { const b = usePhotoBlob(id), [u, setU] = useState(''); useEffect(() => { if (!b) return; const x = URL.createObjectURL(b); setU(x); return () => URL.revokeObjectURL(x) }, [b]); return u ? <img src={u} alt="사진" draggable={false} /> : null }
 
 export default function Album() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg) as Tab | undefined, [tab, setTab] = useState<Tab>(arg ?? 'photos'), [big, setBig] = useState<Photo | null>(null)
@@ -34,18 +35,19 @@ export default function Album() {
   const date = (t: number) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일` }
   return <div className="room full album"><div className="stage">
     {tab === 'diary' ? <Diary /> : <div className="shelf" key={tab}>
-      {tab === 'photos' && (s.photos.length ? s.photos.map((p, i) => <button key={p.id} className="snapcard" style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)` }} aria-label="사진" onClick={() => { setBig(p); sfx.pop(); say(`${date(p.at)}에 찍은 사진이야!`) }}><Pic id={p.id} /></button>) : <Empty to="fashion" line="아직 사진이 없네. 예쁜이 방에서 찰칵 찍어 볼까?">{TABS[0][3]}</Empty>)}
-      {tab === 'dolls' && s.dolls.map((d) => <button key={d.id} className={`card tall ${d.id === s.doll ? 'on' : ''}`} aria-label={d.name || '인형'} onClick={() => { edit((g) => { g.doll = d.id }); sfx.twinkle(); say(d.name ? `${named(d.name)}랑 놀래!` : '이 친구랑 놀래!'); setTimeout(() => go('fashion'), 500) }}><DollSvg d={d} /></button>)}
-      {tab === 'builds' && (s.builds.length ? [...s.builds].sort((a, b) => b.at - a.at).map((b) => <div key={b.id} className="cell"><button className="card wide" style={{ background: THEMES[b.theme]?.sky }} aria-label="내가 지은 것" onClick={() => { sfx.twinkle(); go('blocks', 'play:' + b.id) }}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button><Bin onDone={() => discard('build', b.id)} /></div>) : <Empty to="blocks" line="아직 지은 게 없네. 블록 왕국에서 지어 볼까?">{TABS[2][3]}</Empty>)}
+      {tab === 'photos' && (s.photos.length ? s.photos.map((p, i) => <button key={p.id} className="snapcard" style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)` }} aria-label="사진" onClick={() => { setBig(p); sfx.pop(); say(p.kind === 'art' ? `${date(p.at)}에 그린 그림이야!` : `${date(p.at)}에 찍은 사진이야!`) }}><Pic id={p.id} k={p.at} /></button>) : <Empty to="fashion" line="아직 사진이 없네. 예쁜이 방에서 찰칵 찍어 볼까?">{TABS[0][3]}</Empty>)}
+      {tab === 'dolls' && s.dolls.map((d) => <div key={d.id} className="cell"><button className={`card tall ${d.id === s.doll ? 'on' : ''}`} aria-label={d.name || '인형'} onClick={() => { edit((g) => { g.doll = d.id }); sfx.twinkle(); sayName(d, '안녕! 나는', d.name ? `${named(d.name)}랑 놀래!` : '이 친구랑 놀래!'); setTimeout(() => go('fashion'), 500) }}><DollSvg d={d} /></button><NameTag id={d.id} rec={d.rec} set={(at) => edit((g) => { g.dolls = g.dolls.map((x) => (x.id === d.id ? { ...x, rec: at } : x)) })}><DollSvg d={d} /></NameTag></div>)}
+      {tab === 'builds' && (s.builds.length ? [...s.builds].sort((a, b) => b.at - a.at).map((b) => <div key={b.id} className="cell"><button className="card wide" style={{ background: THEMES[b.theme]?.sky }} aria-label="내가 지은 것" onClick={() => { sfx.twinkle(); go('blocks', 'play:' + b.id) }}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button><NameTag id={b.id} rec={b.rec} set={(at) => edit((g) => { g.builds = g.builds.map((x) => (x.id === b.id ? { ...x, rec: at } : x)) })}><BuildPic id={buildKey(b)} blocks={b.blocks} /></NameTag><Bin onDone={() => discard('build', b.id)} /></div>) : <Empty to="blocks" line="아직 지은 게 없네. 블록 왕국에서 지어 볼까?">{TABS[2][3]}</Empty>)}
       {tab === 'dishes' && <>{[...s.dishes].reverse().map((d) => <div key={d.id} className="cell"><button className="card wide" aria-label="내가 만든 요리" onClick={() => { sfx.twinkle(); go('cook', d.id) }}><DishSvg d={d} /></button><Bin onDone={() => discard('dish', d.id)} /></div>)}{!s.dishes.length && <Empty to="cook" line="아직 요리가 없네. 부엌에서 만들어 볼까?">{TABS[3][3]}</Empty>}
         {s.dishes.length > 0 && <div className="book">{Object.entries(RECIPES).map(([k, r]) => { const made = s.dishes.some((d) => d.recipe === r.art); return <i key={k} className={made ? 'ok' : ''} title={r.name[0]}><DishSvg d={{ id: k, recipe: r.art, colors: { ...r.start }, layers: [], toppings: [], lines: [], at: 0 }} /></i> })}</div>}</>}
       {tab === 'pets' && s.pets.map((p) => <button key={p.id} className="card petcard" aria-label={p.name} onClick={() => { edit((g) => { g.pet = p.id }); KINDS[p.id]?.cat ? sfx.meow() : sfx.bark(); say(`${named(p.name)}가 놀자고 하네!`); setTimeout(() => go('pets'), 600) }}><PetFace id={p.id} /><b className="hearts" aria-label={`친한 정도 ${p.love}`}>{[5, 15, 30, 50, 80].map((n) => <svg key={n} viewBox="0 0 24 22"><path d="M12 20C-4 9 4 -2 12 5 20 -2 28 9 12 20Z" fill={p.love >= n ? '#ff7f9c' : '#f3e2d6'} /></svg>)}</b></button>)}
     </div>}
     </div>
     <RoomBar><div className="albumtabs">{TABS.map(([k, n, en, art]) => <Btn key={k} label={n} on={tab === k} onTap={() => { setTab(k); say(n, en) }}>{art}</Btn>)}</div></RoomBar>
-    {big && <div className="shot" onClick={() => setBig(null)}><figure className="bigpic"><Pic id={big.id} /></figure><div className="row" onClick={(e) => e.stopPropagation()}><HoldBtn label="사진 치우기" onDone={() => { discard('photo', big.id); setBig(null) }}><TrashIcon /></HoldBtn><Btn label="다음 사진" className="go" onTap={() => { const i = s.photos.findIndex((p) => p.id === big.id); setBig(s.photos[(i + 1) % s.photos.length]) }}><NextIcon /></Btn></div></div>}
+    {big && <div className="shot" onClick={() => setBig(null)}><figure className="bigpic"><Pic id={big.id} k={big.at} /></figure><div className="row" onClick={(e) => e.stopPropagation()}><HoldBtn label="사진 치우기" onDone={() => { discard('photo', big.id); setBig(null) }}><TrashIcon /></HoldBtn>{big.kind === 'art' && <Btn label="이어서 그리기" onTap={() => go('art', big.id)}><PenIcon /></Btn>}<Btn label="다음 사진" className="go" onTap={() => { const i = s.photos.findIndex((p) => p.id === big.id); setBig(s.photos[(i + 1) % s.photos.length]) }}><NextIcon /></Btn></div></div>}
   </div>
 }
+const PenIcon = () => <svg viewBox="0 0 64 64"><g transform="rotate(35 32 32)"><path d="M22 18 32 2 42 18V58Q42 62 38 62H26Q22 62 22 58Z" fill="#ff9fbc" /><path d="M22 24H42V48H22Z" fill="#fff" opacity=".75" /></g></svg>
 const Bin = ({ onDone }: { onDone: () => void }) => <HoldBtn label="치우기" className="bin" onDone={() => { onDone(); say('휴지통에 넣었어. 보호자 방에서 되살릴 수 있어.') }}><TrashIcon /></HoldBtn>
 const Empty = ({ to, line, children }: { to: 'fashion' | 'blocks' | 'cook'; line: string; children: ReactNode }) => { useEffect(() => { say(line) }, []); return <div className="empty"><Btn label={line} className="big call" onTap={() => go(to)}>{children}</Btn></div> }
 

@@ -250,3 +250,47 @@ g.plop[transform] { animation: none; }
 .pill { min-height: 56px; padding: 0 22px; border-radius: 99px; background: #66b884; color: #fff; font-size: 18px; background: #3f8f61; } .pill.light { background: #efe4da; color: var(--ink); } .pill:disabled { opacity: .5; }
 .warn { background: #fff1dc; border-radius: 20px; padding: 14px; margin-top: 12px; } .note { margin-top: 12px !important; color: #3f7a57; }
 .bins { display: flex; flex-wrap: wrap; gap: 14px; } .bins .btn { width: 84px; height: 84px; padding: 12px; } .bins img { width: 100%; } .bins span { font-size: 14px; }
+
+/* ---- 정원 ---- */
+.garden { background: #cfeafc; }
+.side.low.up { bottom: calc(112px + var(--sb)); }
+.side.low.up.tall { margin-bottom: 62px; }
+.garden .side.low { gap: 12px; align-items: center; }
+.tip.can { margin: -86px 0 0 -8px; }
+.tip.can svg { transform: rotate(-24deg); }
+.garden .mini .card { width: 84px; height: 84px; background: #fffdf8; }
+.many { position: absolute; right: -2px; bottom: -2px; min-width: 40px; height: 40px; padding: 0 8px; display: grid; place-items: center; border-radius: 99px; background: #ff9db5; color: #fff; font-weight: 400; font-size: 24px; }
+.faces.items { max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: 12px; }
+.faces.items .card { width: min(26vmin, 140px); height: min(26vmin, 140px); overflow: visible; }
+@media (orientation: landscape) and (max-height: 480px) { .garden .mini .card { width: 66px; height: 66px; } .side.low.up { bottom: calc(96px + var(--sb)); } .garden .side.low .btn.big { width: 64px; height: 64px; } }
+
+/* ---- 다락 그림방 ---- */
+.artmenu, .art { background: #fdf3e4; }
+.artmenu .card { background: #fffdf8; padding: 10px; }
+.artmenu .menu .card svg { aspect-ratio: 4 / 3; border-radius: 18px; }
+.artmenu .card.mine { background: #ffe7c9; } .artmenu .card.mine img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
+.artmenu .cell .card { width: 100%; }
+.desk { display: grid; place-items: center; container-type: size; }
+.easel { position: relative; width: min(100cqw - 30px, (100cqh - 30px) * 1.3333); aspect-ratio: 4 / 3; }
+.easel canvas { width: 100%; height: 100%; display: block; border-radius: 22px; background: #fff; box-shadow: 0 0 0 10px #f0d1a6, 0 12px 26px #a8604033; touch-action: none; }
+.deskhand { position: absolute; left: 40%; top: 40%; width: 24%; pointer-events: none; }
+.beads .stage > svg { inset: 0; }
+@media (orientation: landscape) {
+  .art { --tw: clamp(250px, 32vw, 420px); }
+  .art .desk { padding: 0 0 0 calc(var(--b) + 18px + var(--sl)); }
+  .art:not(.beads) .bar { right: auto; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+  .art:not(.beads) .bar .cloud { order: 2; } .art:not(.beads) .bar .bar-mid { order: 3; flex: none; flex-direction: column; gap: 10px; }
+}
+@media (orientation: portrait) {
+  .art .desk { padding: calc(var(--b) + 22px + var(--st)) 0 0; }
+}
+
+/* ---- 목소리 이름표 ---- */
+.cell .nametag { position: absolute; left: -6px; bottom: -6px; width: 56px; height: 56px; padding: 11px; z-index: 2; }
+.cards > .nametag { width: 100%; height: auto; aspect-ratio: 1; border-radius: 26px; padding: 16%; }
+.nameboard { grid-auto-flow: row; gap: 14px; align-content: center; justify-items: center; cursor: default; background: #fff0f4f7; }
+.nameboard .who { height: min(34vh, 260px); } .nameboard .who > * { height: 100%; width: auto; max-width: 70vw; }
+.bigmic { position: relative; width: min(30vmin, 150px); height: min(30vmin, 150px); padding: 5vmin; border-radius: 50%; background: #fff; box-shadow: 0 0 0 calc(var(--v) * 34px) #ffb3c766, 0 6px 0 #f0d9cf, 0 10px 22px #a8604026; }
+.bigmic::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: conic-gradient(#f4697b calc(var(--k) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); pointer-events: none; }
+.bigmic svg { width: 100%; height: 100%; }
+@media (orientation: landscape) and (max-height: 480px) { .nameboard { grid-template-columns: auto auto; column-gap: 8vw; } .nameboard .who { grid-row: span 2; height: 74vh; align-self: center; } }

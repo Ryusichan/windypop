@@ -10,6 +10,7 @@ import { Mover, type V3 } from '../core/mover'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { say, named, hey } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { sayName } from '../core/record'
 import type { Mood } from '../doll/Doll'
 import { Blocks } from '../blocks/World'
 import { THEMES } from '../blocks/plans'
@@ -35,7 +36,7 @@ export default function Village() {
     const p = new THREE.Vector3()
     for (const w of who.current!) if (r.distanceToPoint(p.set(w.m.p[0], 0.6, w.m.p[2])) < 0.6) {
       w.joy = 1.8; setPuff((x) => ({ k: x.k + 1, at: [w.m.p[0], 1.1, w.m.p[2]] })); const pet = s.pets.find((x) => x.id === w.id), d = s.dolls.find((x) => x.id === w.id)
-      if (pet) { KINDS[pet.id]?.cat ? sfx.meow() : sfx.bark(); say(`${hey(pet.name)}, 안녕!`, 'Hello!') } else { sfx.twinkle(); say(d?.name ? `안녕! 나는 ${named(d.name)}야!` : '안녕! 만나서 반가워!', 'Hi there!') }
+      if (pet) { KINDS[pet.id]?.cat ? sfx.meow() : sfx.bark(); say(`${hey(pet.name)}, 안녕!`, 'Hello!') } else { sfx.twinkle(); sayName(d, '안녕! 나는', d?.name ? `안녕! 나는 ${named(d.name)}야!` : '안녕! 만나서 반가워!', 'Hi there!') }
       return
     }
     // 집은 키가 있으니 상자로 맞힌다

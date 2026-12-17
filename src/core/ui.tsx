@@ -90,7 +90,13 @@ export function DragCard({ label, on, art, onTap, onDrop, onMove, className = ''
     if (!was) return
     // 끌고 난 바로 뒤의 톡 누르기는 브라우저가 click 으로 알려 주지 않을 때가 있다. 손을 뗄 때 바로 센다
     skip.current = true; setTimeout(() => { skip.current = false }, 400)
-    if (!was.go) { if (ok) onTap(); return }
+    if (!was.go) {
+      if (!ok) return
+      // 누른 순간 판의 모양이 바뀌면, 뒤따라오는 click 이 그 자리에 새로 나타난 단추를 눌러 버린다. 그 한 번만 막는다
+      const me = e.currentTarget, stop = (c: MouseEvent) => { if (!me.contains(c.target as Node)) { c.stopPropagation(); c.preventDefault() } }
+      addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 120)
+      onTap(); return
+    }
     if (was.go === 'pan') {
       const box = e.currentTarget.closest('.cards') as HTMLElement, tall = box.scrollHeight > box.clientHeight + 4; let v = was.v
       const f = () => { v *= 0.93; if (Math.abs(v) < 0.4) return; if (tall) box.scrollTop += v; else box.scrollLeft += v; requestAnimationFrame(f) }; f(); return

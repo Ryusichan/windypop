@@ -16,6 +16,8 @@ const ROOMS = {
   album: lazy(() => import('./album/Album')),
   village: lazy(() => import('./village/Village')),
   party: lazy(() => import('./party/Party')),
+  garden: lazy(() => import('./garden/Garden')),
+  art: lazy(() => import('./art/Art')),
   parent: lazy(() => import('./album/Parent')),
 }
 const Gallery = import.meta.env.DEV ? lazy(() => import('./Gallery')) : null

@@ -8,6 +8,7 @@ import { ToolIcon } from '../fashion/art'
 import { line } from '../doll/Doll'
 import { COOKIES, DishArt, FILL, FOOD, Food, LAYERS, RAINBOW, TOP, TopIcon } from './food'
 import type { Step } from './recipes'
+import { take } from '../garden/food'
 
 export interface StepProps<T extends Step['t']> { step: Extract<Step, { t: T }>; dish: Dish; set: (f: (d: Dish) => Dish) => void; done: () => void }
 type P = { x: number; y: number }
@@ -24,6 +25,14 @@ function Table({ children, down, move, up }: { children: ReactNode; down?: (p: P
   return <svg ref={svg} className="table" viewBox="0 0 1000 620" onPointerDown={(e) => { if (last.current) return; svg.current!.setPointerCapture(e.pointerId); last.current = at(e); down?.(last.current) }}
     onPointerMove={(e) => { const q = last.current; if (!q) return; const p = at(e); last.current = p; move?.(p, q) }} onPointerUp={end} onPointerCancel={end}>{children}</svg>
 }
+/** 정원에서 딴 재료면 하나 꺼내 쓰고 자랑한다. 없으면 평소처럼 */
+function useHarvest(foods: string[], ko: string, en: string) {
+  const [mine, setMine] = useState<string[]>([]), did = useRef(false)
+  useEffect(() => { if (did.current) return; did.current = true; const got = take([...new Set(foods)]); setMine(got); say(got.length ? `우리 정원에서 딴 ${FOOD[got[0]].name[0]}네! ${ko}` : ko, en) }, [])
+  return mine
+}
+/** 정원에서 왔다는 표시: 작은 바구니 */
+const FromGarden = ({ x, y }: { x: number; y: number }) => <g transform={`translate(${x} ${y})`} className="plop"><circle r="34" fill="#fffdf8" /><path d="M-14-2Q-14-20 0-20T14-2" fill="none" stroke="#c99468" strokeWidth="5" /><path d="M-20-4H20L16 18Q15 21 11 21H-11Q-15 21-16 18Z" fill="#e3b98a" /><path d="M-4-6Q-16-14-14-22 0-20 1-6ZM3-6Q14-12 13-19 3-18 1-6Z" fill="#7cc47f" /></g>
 /** 한 번만 끝내기 */
 const useOnce = (done: () => void) => { const r = useRef(false); return (ms = 900) => { if (r.current) return; r.current = true; sfx.twinkle(); setTimeout(done, ms) } }
 const beat = { t: 0 }
@@ -45,7 +54,7 @@ function Gather({ step, done }: StepProps<'gather'>) {
   const home = (i: number) => ({ x: 500 + (i - (n - 1) / 2) * Math.min(230, 860 / n), y: 130 + (i % 2) * 30 })
   const [inn, setIn] = useState<boolean[]>(() => step.items.map(() => false)), [held, setHeld] = useState<{ i: number } & P | null>(null)
   const start = useRef<P>({ x: 0, y: 0 })
-  useEffect(() => { say('재료를 그릇에 쏙쏙 담아 볼까?', "Let's put everything in the bowl!") }, [])
+  const mine = useHarvest(step.items, '재료를 그릇에 쏙쏙 담아 볼까?', "Let's put everything in the bowl!")
   const add = (i: number) => {
     const next = inn.map((v, k) => v || k === i), k = next.filter(Boolean).length
     setIn(next); sfx.put(); const f = FOOD[step.items[i]]; say(`${f.name[0]} 퐁당!`, `${f.name[1]}!`)
@@ -56,7 +65,7 @@ function Gather({ step, done }: StepProps<'gather'>) {
     up={(p) => { const h = held; setHeld(null); if (!h) return; const tap = Math.hypot(p.x - start.current.x, p.y - start.current.y) < 24; if (tap || (p.y > 230 && Math.abs(p.x - 500) < 320)) add(h.i) }}>
     <rect x="40" y="206" width="920" height="22" rx="11" fill="#e3b98a" />
     <Bowl c="#fffaf0" level={inn.some(Boolean) ? 0.5 : 0}>{step.items.map((k, i) => inn[i] && <g key={i} className="plop"><Food k={k} x={500 + (i - (n - 1) / 2) * 74} y={310 + (i % 2) * 16} s={1.15} r={(i % 3 - 1) * 14} /></g>)}</Bowl>
-    {step.items.map((k, i) => { if (inn[i]) return null; const on = held?.i === i, h = home(i); return <Food key={i} k={k} x={on ? held!.x : h.x} y={on ? held!.y - 20 : h.y} s={on ? 2 : 1.75} /> })}
+    {step.items.map((k, i) => { if (inn[i]) return null; const on = held?.i === i, h = home(i); return <g key={i}><Food k={k} x={on ? held!.x : h.x} y={on ? held!.y - 20 : h.y} s={on ? 2 : 1.75} />{!on && mine.includes(k) && <FromGarden x={h.x + 56} y={h.y - 46} />}</g> })}
     {!inn.some(Boolean) && !held && <Hand x={home(0).x + 20} y={250} d="down" />}
   </Table>
 }
@@ -65,7 +74,7 @@ function Gather({ step, done }: StepProps<'gather'>) {
 function Wash({ step, done }: StepProps<'wash'>) {
   const fin = useOnce(done), n = step.items.length, at = (i: number) => 500 + (i - (n - 1) / 2) * 230
   const [v, setV] = useState<number[]>(() => step.items.map(() => 0)), cur = useRef(v), [touch, setTouch] = useState(false)
-  useEffect(() => { say('뽀득뽀득 문질러서 씻어 줘!', "Let's wash them!") }, [])
+  const mine = useHarvest(step.items, '뽀득뽀득 문질러서 씻어 줘!', "Let's wash them!")
   const rub = (p: P, q: P) => {
     const i = step.items.findIndex((_, k) => Math.abs(at(k) - p.x) < 115)
     if (i < 0 || cur.current[i] >= 1) return
@@ -77,7 +86,7 @@ function Wash({ step, done }: StepProps<'wash'>) {
     <path d="M470 0V70Q470 100 500 100" fill="none" stroke="#b8c6d3" strokeWidth="34" strokeLinecap="round" /><ellipse cx="500" cy="106" rx="30" ry="12" fill="#a3b3c2" />
     <rect x="90" y="300" width="820" height="250" rx="60" fill="#dfe9f2" /><rect x="120" y="322" width="760" height="200" rx="46" fill="#b9e2f8" />
     <g className="flow"><rect x="482" y="108" width="36" height="260" rx="18" fill="#bfe8fb" opacity=".85" /></g>
-    {step.items.map((k, i) => <g key={i}><Food k={k} x={at(i)} y={400} s={2.3} />
+    {step.items.map((k, i) => <g key={i}><Food k={k} x={at(i)} y={400} s={2.3} />{mine.includes(k) && <FromGarden x={at(i) - 76} y={322} />}
       {v[i] < 1 && [[-40, -20], [30, 10], [-10, 40], [44, -40]].map(([x, y], j) => <ellipse key={j} cx={at(i) + x} cy={400 + y} rx="15" ry="11" fill="#b98f6a" opacity={Math.max(0, 0.6 - v[i] * 0.7)} />)}
       {v[i] > 0.05 && v[i] < 1 && Array.from({ length: 9 }, (_, j) => <circle key={j} cx={at(i) + Math.cos(j * 2.4) * (30 + j * 8)} cy={400 + Math.sin(j * 2.4) * (24 + j * 6)} r={9 + (j % 3) * 6} fill="#fff" opacity=".85" />)}
       {v[i] >= 1 && <g transform={`translate(${at(i) + 60} 330) scale(3)`} className="plop"><path d="M0-10Q1.500-1.500 10 0 1.500 1.500 0 10-1.500 1.500-10 0-1.500-1.500 0-10Z" fill="#fff6c9" /></g>}</g>)}
@@ -90,7 +99,7 @@ function Cut({ step, done }: StepProps<'cut'>) {
   const fin = useOnce(done), n = step.n, S = 4.4, half = 200
   const lines = useMemo(() => Array.from({ length: n }, (_, i) => 500 - half + ((i + 1) * half * 2) / (n + 1)), [n])
   const [cut, setCut] = useState<boolean[]>(() => lines.map(() => false)), c = useRef(cut), run = useRef<Record<number, number>>({}), [knife, setKnife] = useState<P | null>(null)
-  useEffect(() => { say(`점선을 따라 ${obj(FOOD[step.item].name[0])} 쓱싹 잘라 봐!`, 'Cut, cut, cut!') }, [step.item])
+  const mine = useHarvest([step.item], `점선을 따라 ${obj(FOOD[step.item].name[0])} 쓱싹 잘라 봐!`, 'Cut, cut, cut!')
   const slice = (p: P, q: P) => {
     setKnife(p)
     // 가장 가까운 점선 하나에 위아래 움직임을 모은다
@@ -107,6 +116,7 @@ function Cut({ step, done }: StepProps<'cut'>) {
     <defs>{Array.from({ length: n + 1 }, (_, i) => <clipPath key={i} id={'cut' + i}><rect x={i ? lines[i - 1] : 0} width={(lines[i] ?? 1000) - (i ? lines[i - 1] : 0)} y="0" height="620" /></clipPath>)}</defs>
     {Array.from({ length: n + 1 }, (_, i) => { const left = cut.slice(0, i).filter(Boolean).length, all = cut.filter(Boolean).length; return <g key={i} style={{ transform: `translateX(${(left - all / 2) * 34}px)`, transition: 'transform .25s' }}><g clipPath={`url(#cut${i})`}><Food k={step.item} x={500} y={335} s={S} /></g></g> })}
     {lines.map((x, i) => !cut[i] && <path key={x} d={`M${x} 150V520`} stroke="#fff" strokeWidth="8" strokeDasharray="18 16" strokeLinecap="round" />)}
+    {mine.length > 0 && <FromGarden x={216} y={186} />}
     {knife && <g transform={`translate(${knife.x} ${knife.y})`} pointerEvents="none"><path d="M-8-150H16Q26-70 4 10L-8 10Z" fill="#dfe7ee" /><rect x="-10" y="-250" width="28" height="104" rx="13" fill="#ff9fbc" /></g>}
     {!cut.some(Boolean) && !knife && <Hand x={lines[0] + 8} y={300} d="down" />}
   </Table>

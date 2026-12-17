@@ -7,6 +7,9 @@ let muted = false
 /** 소리 끄기/켜기. 게임을 나갈 때는 켜 둔다 (다른 게임에는 끄는 단추가 없다) */
 export function setMuted(on: boolean) { muted = on; if (ctx) void (on ? ctx.suspend() : ctx.resume()) }
 
+/** 녹음하는 동안 음악을 멈춘다 */
+export const hold = { music: false }
+
 /** 소리를 낼 준비. 화면을 처음 누를 때 불러야 브라우저가 소리를 허락한다 */
 export function ac() {
   if (muted || typeof window === 'undefined' || !('AudioContext' in window)) return null

@@ -19,14 +19,14 @@ export const Lathe = ({ p, c, seg = 28 }: { p: [number, number][]; c: string; se
 /** 그림자 없는 납작한 색판 */
 export const Flat = ({ p, w, h, c, r, round }: { p: V3; w: number; h: number; c: string; r?: V3; round?: boolean }) => <mesh position={p} rotation={r}>{round ? <circleGeometry args={[w / 2, 32]} /> : <planeGeometry args={[w, h]} />}<meshBasicMaterial color={c} /></mesh>
 /** 저장된 사진 하나 */
-export function usePhotoBlob(id?: string) {
+export function usePhotoBlob(id?: string, k = 0) {
   const [b, setB] = useState<Blob>()
-  useEffect(() => { let ok = true; setB(undefined); if (id) void db.get<Blob>('photo', id).then((x) => ok && setB(x)); return () => { ok = false } }, [id])
+  useEffect(() => { let ok = true; setB(undefined); if (id) void db.get<Blob>('photo', id).then((x) => ok && setB(x)); return () => { ok = false } }, [id, k])
   return b
 }
 /** 사진 액자. 사진이 없으면 작은 그림을 건다 */
-export function Frame({ id, p, w = 0.6, h = 0.7, c = '#ffffff', tilt = 0, empty = '#cfeafc' }: { id?: string; p: V3; w?: number; h?: number; c?: string; tilt?: number; empty?: string }) {
-  const tex = usePhoto(usePhotoBlob(id)), img = tex?.image as { width: number; height: number } | undefined
+export function Frame({ id, k: at = 0, p, w = 0.6, h = 0.7, c = '#ffffff', tilt = 0, empty = '#cfeafc' }: { id?: string; /** 고쳐 그린 때 */ k?: number; p: V3; w?: number; h?: number; c?: string; tilt?: number; empty?: string }) {
+  const tex = usePhoto(usePhotoBlob(id, at)), img = tex?.image as { width: number; height: number } | undefined
   if (tex && img) {
     // 가운데를 잘라 액자에 꽉 채운다
     const k = img.width / img.height, t = (w - 0.1) / (h - 0.1)

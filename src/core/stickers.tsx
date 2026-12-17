@@ -18,6 +18,10 @@ export const STICKERS: Record<string, { k: string; c: string; bg: string; say: s
   bath: { k: 'butterfly', c: 'sky', bg: '#eef8ff', say: '깨끗해졌다! 나비 스티커야.' },
   friend: { k: 'cat', c: 'peach', bg: '#fff3ea', say: '동물 친구랑 아주 친해졌어! 고양이 스티커야.' },
   party: { k: 'flower', c: 'lavender', bg: '#f5f0ff', say: '즐거운 잔치였어! 꽃 스티커야.' },
+  bloom: { k: 'flower', c: 'pink', bg: '#fff0f4', say: '내가 키운 꽃이 피었어! 꽃 스티커야.' },
+  harvest: { k: 'sparkle', c: 'mint', bg: '#eefaf1', say: '정원에서 처음 땄어! 초록 반짝이 스티커야.' },
+  paint: { k: 'star', c: 'sky', bg: '#eef8ff', say: '멋진 그림을 그렸어! 파란 별 스티커야.' },
+  beads: { k: 'gem', c: 'pink', bg: '#fff0f4', say: '예쁜 목걸이를 만들었어! 분홍 보석 스티커야.' },
   home: { k: 'moon', c: 'lavender', bg: '#f5f0ff', say: '동물 친구 집이 생겼어! 달 스티커야.' },
 }
 export const StickerArt = ({ id }: { id: string }) => {

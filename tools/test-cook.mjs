@@ -2,7 +2,7 @@
 import { open } from './cdp.mjs'
 const [out, w = 844, h = 390, ...only] = process.argv.slice(2)
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out, safe: +w > +h ? { left: 47, right: 47, top: 0, bottom: 21 } : { left: 0, right: 0, top: 47, bottom: 34 } })
-await p.until('!!window.game && game.getState().ready'); await p.js("game.getState().go('cook')"); await p.until("!!document.querySelector('.menu .card')"); await p.sleep(700); await p.shot(`${w}_menu`)
+await p.until('!!window.game && game.getState().ready'); await p.js("game.getState().edit(s=>{s.basket={strawberry:30,carrot:30,tomato:30,corn:30}});game.getState().go('cook')"); await p.until("!!document.querySelector('.menu .card')"); await p.sleep(700); await p.shot(`${w}_menu`)
 const T = (x, y) => p.js(`(()=>{const q=new DOMPoint(${x},${y}).matrixTransform(document.querySelector('.table').getScreenCTM());return [q.x,q.y]})()`)
 const D = (x, y) => p.js(`(()=>{const q=new DOMPoint(${x},${y}).matrixTransform(document.querySelector('.cookstage > svg').getScreenCTM());return [q.x,q.y]})()`)
 const st = () => p.js("(()=>{const r=document.querySelector('[data-step]');return r?r.dataset.step+r.dataset.i:'end'})()")
@@ -52,4 +52,5 @@ for (const name of only.length ? only : all) {
   if (end === 'end') { await p.sleep(500); const i = all.indexOf(name); if (i < 2) { for (let j = 0; j < 3; j++) await p.tap([+w / 2, +h * 0.74]); await p.shot(`${w}_serve${i}`) } await p.tap('[aria-label="또 만들기"]') } else await p.js("game.getState().go('home')").then(() => p.sleep(300)).then(() => p.js("game.getState().go('cook')"))
   await p.sleep(300)
 }
+const left = await p.js('game.getState().s.basket'); console.log(Object.values(left).some((n) => n < 30) ? '✓' : '✗', '정원 재료 쓰기', JSON.stringify(left))
 console.log('요리책', await p.js('game.getState().s.dishes.length')); await p.close()
