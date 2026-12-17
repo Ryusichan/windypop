@@ -1,0 +1,241 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import type { Pet } from '../core/types'
+import { award, edit, keepPhoto, useGame } from '../core/store'
+import { COLORS, COLOR_NAMES, hex, shade } from '../core/colors'
+import { Blob, Puff, SPHERE, Stage3D, ease, mat } from '../core/three'
+import { Btn, CameraIcon, CheckIcon, DragCard, RoomBar } from '../core/ui'
+import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
+import { say, named, hey } from '../core/voice'
+import { sfx } from '../core/sfx'
+import type { V3 } from '../core/mover'
+import { ToolIcon } from '../fashion/art'
+import { Ball, Box, Lathe } from '../core/kit'
+import { PetFace } from './PetFace'
+import { KINDS, PET_WEAR, PetModel } from './PetModel'
+import { BED, BOWL, Brain, HIDES, TUB, type Mode, type Say } from './brain'
+
+// ---------------------------------------------------------------- 그림
+const I = (c: ReactNode, box = '0 0 64 64') => <svg viewBox={box}>{c}</svg>
+const ART: Record<string, ReactNode> = {
+  feed: I(<><path d="M8 34H56L50 52Q49 56 44 56H20Q15 56 14 52Z" fill="#ff9db5" /><ellipse cx="32" cy="33" rx="25" ry="9" fill="#ffc2d1" /><ellipse cx="32" cy="31" rx="20" ry="7" fill="#b07a56" />{[22, 30, 38, 34, 26].map((x, i) => <circle key={i} cx={x} cy={26 + (i % 3) * 3} r="5" fill={i % 2 ? '#c99468' : '#a06a48'} />)}<path d="M25 46h14M22 43a3 3 0 1 0 2 5M42 43a3 3 0 1 1-2 5" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" /></>),
+  bath: I(<><path d="M6 34H58V40Q58 54 44 54H20Q6 54 6 40Z" fill="#9fd6f7" /><rect x="4" y="30" width="56" height="8" rx="4" fill="#d8effc" />{[[16, 24, 8], [28, 20, 10], [42, 23, 9], [51, 26, 5]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#fff" stroke="#cfe9f8" strokeWidth="2" />)}<circle cx="46" cy="9" r="5" fill="#d8effc" /></>),
+  play: I(<><circle cx="32" cy="32" r="23" fill="#ff8f8f" /><path d="M11 24Q32 34 53 24M11 42Q32 32 53 42" stroke="#fff" strokeWidth="6" fill="none" /><circle cx="24" cy="18" r="4" fill="#fff" opacity=".7" /></>),
+  sleep: I(<><path d="M44 42A22 22 0 1 1 28 9 17 17 0 0 0 44 42Z" fill="#c9b3f2" /><path d="M42 12h12L42 26h12" stroke="#a07fd6" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></>),
+  dress: I(<><path d="M10 48V22L22 34 32 14 42 34 54 22V48Z" fill="#ffd166" stroke="#ffd166" strokeWidth="5" strokeLinejoin="round" /><circle cx="32" cy="42" r="4" fill="#ff8fb0" /><circle cx="19" cy="42" r="3" fill="#9fd6f7" /><circle cx="45" cy="42" r="3" fill="#9fd6f7" /></>),
+  hide: I(<><path d="M10 30H54V54Q54 58 50 58H14Q10 58 10 54Z" fill="#e0b184" /><path d="M10 30 4 20M54 30 60 20" stroke="#c99468" strokeWidth="6" strokeLinecap="round" /><path d="M18 30Q18 14 32 14T46 30Z" fill="#f9c07e" /><path d="M20 20 18 8 28 14M44 20 46 8 36 14" fill="#f9c07e" /><circle cx="26" cy="23" r="3" fill="#4a3430" /><circle cx="38" cy="23" r="3" fill="#4a3430" /></>),
+  wand: I(<><path d="M8 56 34 26" stroke="#c99468" strokeWidth="5" strokeLinecap="round" /><path d="M34 26Q32 8 54 6 58 26 34 26Z" fill="#c9b3f2" /><path d="M36 24Q42 14 52 9" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" /><path d="M34 26Q46 30 46 42 32 40 34 26Z" fill="#ff9fbc" /></>),
+  bubble: I(<>{[[26, 36, 18], [48, 18, 10], [50, 46, 8]].map(([x, y, r]) => <g key={x}><circle cx={x} cy={y} r={r} fill="#d8f1fd" stroke="#a6dbf5" strokeWidth="3" /><path d={`M${x - r * 0.5} ${y - r * 0.2}a${r * 0.6} ${r * 0.6} 0 0 1 ${r * 0.5} ${-r * 0.4}`} stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" /></g>)}</>),
+  dance: I(<><path d="M24 46V14L50 8V40" stroke="#a07fd6" strokeWidth="6" fill="none" strokeLinejoin="round" strokeLinecap="round" /><ellipse cx="17" cy="47" rx="9" ry="7" fill="#c9b3f2" /><ellipse cx="43" cy="41" rx="9" ry="7" fill="#c9b3f2" /></>),
+  kibble: I(<>{[[20, 24], [40, 20], [30, 36], [46, 40], [18, 44], [33, 52]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill={i % 2 ? '#c99468' : '#b07a56'} />)}</>),
+  fish: I(<><path d="M6 32Q22 10 44 28L58 18V46L44 36Q22 54 6 32Z" fill="#8fc7ee" stroke="#8fc7ee" strokeWidth="4" strokeLinejoin="round" /><circle cx="19" cy="29" r="3" fill="#4a3430" /><path d="M30 24q5 8 0 16" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" /></>),
+  meat: I(<><path d="M36 34 52 50" stroke="#fff5e6" strokeWidth="9" strokeLinecap="round" /><circle cx="54" cy="47" r="6" fill="#fff5e6" /><circle cx="48" cy="54" r="6" fill="#fff5e6" /><ellipse cx="26" cy="25" rx="20" ry="17" fill="#d98a5f" transform="rotate(40 26 25)" /><path d="M15 20q3-8 11-8" stroke="#f0b48f" strokeWidth="5" fill="none" strokeLinecap="round" /></>),
+  milk: I(<><path d="M18 22H46L50 32V54Q50 58 46 58H18Q14 58 14 54V32Z" fill="#fff" stroke="#d6e9f6" strokeWidth="3" /><path d="M18 22 22 10H42L46 22Z" fill="#9fd6f7" /><path d="M14 38H50V50H14Z" fill="#9fd6f7" /><circle cx="32" cy="44" r="4" fill="#fff" /></>),
+  treat: I(<path d="M16 24a8 8 0 1 0-3 11 8 8 0 1 0 12 7L42 25a8 8 0 1 0 7-12 8 8 0 1 0-12 7L22 33Q20 26 16 24Z" fill="#f3c98f" stroke="#e2ad6b" strokeWidth="2.500" />),
+  blanket: I(<><rect x="8" y="12" width="48" height="42" rx="10" fill="#c9b3f2" /><rect x="8" y="12" width="48" height="13" rx="6.500" fill="#fff" />{[[20, 34], [36, 32], [46, 44], [26, 46]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.500" fill="#ffdf7e" />)}</>),
+  towel: I(<><rect x="14" y="8" width="36" height="48" rx="9" fill="#ffc2d1" /><path d="M14 44H50M14 38H50" stroke="#fff" strokeWidth="4" /><path d="M24 22q8-6 16 0" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" /></>),
+}
+/** 동물 옷 그림 */
+const WearArt = ({ id, c }: { id: string; c: string }) => {
+  const a = hex(c), d = shade(c, -0.18), l = shade(c, 0.5)
+  const bow = (x: number, y: number, s: number) => <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 0-24-14Q-30 0-24 14ZM0 0 24-14Q30 0 24 14Z" fill={a} stroke={a} strokeWidth="5" strokeLinejoin="round" /><circle r="7" fill={d} /></g>
+  const art: Record<string, ReactNode> = {
+    crown: <g transform="translate(0 2)"><path d="M10 48V22L22 34 32 14 42 34 54 22V48Z" fill={a} stroke={a} strokeWidth="5" strokeLinejoin="round" /><circle cx="32" cy="41" r="4" fill="#ff8fb0" /></g>, bow: bow(32, 32, 1), party: <><path d="M32 10 50 52H14Z" fill={a} stroke={a} strokeWidth="5" strokeLinejoin="round" /><circle cx="32" cy="10" r="6" fill="#ff9fbc" /><circle cx="28" cy="32" r="3" fill="#fff" /><circle cx="38" cy="42" r="3" fill="#fff" /><circle cx="25" cy="46" r="3" fill="#fff" /></>,
+    flower: <>{[0, 72, 144, 216, 288].map((r) => <circle key={r} cx={32 + 14 * Math.cos((r * Math.PI) / 180)} cy={32 + 14 * Math.sin((r * Math.PI) / 180)} r="11" fill={a} />)}<circle cx="32" cy="32" r="8" fill="#ffdf7e" /></>, beanie: <><path d="M12 44Q12 16 32 16T52 44Z" fill={a} /><rect x="8" y="40" width="48" height="12" rx="6" fill={l} /><circle cx="32" cy="14" r="7" fill={l} /></>,
+    ribbon: <><path d="M8 18Q32 34 56 18" stroke={d} strokeWidth="7" fill="none" strokeLinecap="round" />{bow(32, 36, 0.8)}</>, bell: <><path d="M8 18Q32 40 56 18" stroke={a} strokeWidth="8" fill="none" strokeLinecap="round" /><circle cx="32" cy="40" r="12" fill="#ffd166" /><circle cx="32" cy="46" r="3" fill="#a8783a" /></>,
+    scarf: <><path d="M8 20Q32 40 56 20" stroke={a} strokeWidth="14" fill="none" strokeLinecap="round" /><path d="M42 32V54" stroke={d} strokeWidth="13" strokeLinecap="round" /></>, pearl: <>{[0, 1, 2, 3, 4, 5, 6].map((i) => <circle key={i} cx={8 + i * 8} cy={20 + Math.sin((i / 6) * Math.PI) * 22} r="6" fill={a} stroke="#e8d8cf" strokeWidth="1.500" />)}</>,
+    knit: <><path d="M16 14H48L58 34 48 38V54H16V38L6 34Z" fill={a} stroke={a} strokeWidth="4" strokeLinejoin="round" /><path d="M16 42H48M16 32H48" stroke={l} strokeWidth="5" /></>, cape: <><path d="M20 12H44L56 54Q32 62 8 54Z" fill={a} stroke={a} strokeWidth="4" strokeLinejoin="round" /><path d="M18 14H46" stroke={l} strokeWidth="8" strokeLinecap="round" /></>,
+    wings: <>{[0, 1].map((i) => <g key={i} transform={i ? 'matrix(-1 0 0 1 64 0)' : undefined}><path d="M30 34Q8 6 4 24 6 42 30 40 14 44 18 54 28 56 31 42Z" fill={a} stroke="#e8d8cf" strokeWidth="2" /></g>)}</>, tutu: <><path d="M20 20H44L60 46Q50 54 42 47 32 56 22 47 14 54 4 46Z" fill={a} /><rect x="18" y="14" width="28" height="9" rx="4.500" fill={d} /></>,
+  }
+  return I(art[id])
+}
+
+// ---------------------------------------------------------------- 놀이 목록
+/** 친해지면 저절로 생긴다 (뽑기 아님) */
+const TOYS: [Mode, string, string, number][] = [['ball', '공놀이! 던질 곳을 눌러 봐.', "Let's play ball!", 0], ['hide', '숨바꼭질! 눈 감고, 하나, 둘, 셋!', 'Hide and seek!', 0], ['wand', '깃털을 살랑살랑 움직여 봐.', 'Catch the feather!', 0], ['bubble', '비눗방울이야! 여기저기 눌러 봐.', 'Bubbles!', 8], ['dance', '같이 춤추자! 랄랄라!', "Let's dance!", 20]]
+const FOODS: [string, string][] = [['kibble', '밥'], ['fish', '생선'], ['meat', '고기'], ['milk', '우유'], ['treat', '간식']]
+const WASH = [['sponge', '거품을 내자! 문질문질!', 'Bubbles, bubbles!'], ['shower', '물로 깨끗이 헹구자! 쏴아!', 'Rinse, rinse!'], ['towel', '수건으로 보송보송 닦아 줘.', 'Dry, dry!']] as const
+
+/** 세로 화면에서는 더 다가간다 */
+const NEAR = innerWidth < innerHeight ? 0.7 : 1
+export default function PetRoom() {
+  const s = useGame((g) => g.s), pet = s.pets.find((p) => p.id === s.pet) ?? s.pets[0]
+  return <Room key={pet.id} pet={pet} />
+}
+function Room({ pet }: { pet: Pet }) {
+  const s = useGame((g) => g.s), [mode, setMode] = useState<Mode>('idle'), [toys, setToys] = useState(false), [wash, setWash] = useState(0), [suds, setSuds] = useState(0), [puff, setPuff] = useState({ k: 0, at: [0, 1, 0] as V3, c: '#ff8fb0', heart: true }), [tip, setTip] = useState<{ x: number; y: number } | null>(null), [cover, setCover] = useState(false), [ready, setReady] = useState(false), [wear, setWear] = useState<string | null>(null), [eyes, setEyes] = useState(false), [shot, setShot] = useState<string | null>(null), [flash, setFlash] = useState(0)
+  const view = useRef<View>({ yaw: 0, pitch: 0.3, dist: 8.6 * NEAR, at: [0, 0.75, 0], min: 4, max: 12, lo: 0.12, hi: 0.9, roam: 1.5, swing: 0.6 }), eye = useRef<Eye | null>(null), name = pet.name, rubbed = useRef(0), last = useRef({ x: 0, y: 0 }), beat = useRef(0), seen = useRef(pet.seen)
+  const me = () => useGame.getState().s.pets.find((p) => p.id === pet.id)!
+  const give = (f: Partial<Record<'food' | 'clean' | 'joy' | 'love', number>>) => {
+    const was = me().love
+    edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + (f.food ?? 0)), clean: Math.min(100, p.clean + (f.clean ?? 0)), joy: Math.min(100, p.joy + (f.joy ?? 0)), love: p.love + (f.love ?? 0), seen: Date.now() } : p)) })
+    const now = me().love, toy = TOYS.find((t) => t[3] > was && t[3] <= now)
+    if (toy) setTimeout(() => { sfx.yay(); say(`${named(name)}랑 더 친해졌어! 새 놀이가 생겼네!`, 'A new game!') }, 2500)
+    if (now >= 15) award('friend')
+  }
+  const love = (c = '#ff8fb0', heart = true) => setPuff((p) => ({ k: p.k + 1, at: [brain.m.p[0], brain.m.p[1] + 0.9, brain.m.p[2]], c, heart }))
+  const voice = () => (KINDS[pet.id].cat ? sfx.meow() : sfx.bark())
+  const heard = useRef<(e: Say) => void>(() => {}), brain = useMemo(() => new Brain(pet.id, (e) => heard.current(e)), [])
+  heard.current = (e) => {
+    switch (e) {
+      case 'hello': { voice(); love(); const h = (Date.now() - seen.current) / 36e5; say(h > 20 ? `${named(name)}가 정말 보고 싶었대! 와 줘서 고마워!` : `안녕! ${named(name)}야. 나랑 놀자!`, 'Hello! Play with me!'); break }
+      case 'came': voice(); love(); break
+      case 'ate': give({ food: 34, love: 1 }); love(); sfx.yay(); say('냠냠! 배가 볼록해졌어!', 'Yummy! Thank you!'); break
+      case 'fetched': give({ joy: 12, love: 1 }); love(); voice(); say('물어 왔어! 또 던져 줘!', 'Again, again!'); award('ball'); break
+      case 'hidden': setEyes(false); sfx.ding(); say(`${named(name)}가 어디 숨었을까? 찾아봐!`, 'Where am I?'); break
+      case 'nothere': sfx.pop(); say(['여기는 꽃이 있네!', '여기엔 없네. 다른 데도 볼까?'][Math.floor(Math.random() * 2)], 'Not here!'); break
+      case 'found': give({ joy: 14, love: 1 }); sfx.yay(); love(); say(`찾았다! ${name} 여기 있었네!`, 'You found me!'); setTimeout(() => { if (brain.mode === 'hide') setEyes(true) }, 2700); break
+      case 'pounce': give({ joy: 3 }); sfx.pop(); if (Math.random() < 0.3) { love(); voice() } break
+      case 'pop': give({ joy: 2 }); sfx.pop(); break
+      case 'inbed': setReady(true); say(`${named(name)}가 졸린가 봐. 이불을 덮어 줄까?`, 'So sleepy…'); break
+      case 'asleep': give({ joy: 12, love: 1 }); sfx.ding(); sfx.purr(); say(`쉿, ${named(name)}가 코 잠들었어.`, 'Good night.'); break
+      case 'woke': setMode('idle'); setCover(false); setReady(false); voice(); say('잘 잤다! 기지개 쭉!', 'Good morning!'); break
+      case 'shaken': say(WASH[2][1], WASH[2][2]); setWash(2); break
+      case 'danced': give({ joy: 12, love: 1 }); love(); setMode('idle'); say('신나게 춤췄다!', 'That was fun!')
+    }
+  }
+  const go = (m: Mode, ko = '', en?: string) => { setToys(false); setMode(m); setCover(false); setReady(false); setWash(0); setSuds(0); setTip(null); setEyes(m === 'hide'); brain.set(m); if (m === 'idle') brain.step = 1; if (ko) say(ko, en); const [dist, at]: [number, V3] = m === 'bath' ? [6.2, [0, 0.55, 0.4]] : m === 'dress' ? [6.8, [0, 0.05, 0.9]] : m === 'sleep' ? [6.4, [2, 0.3, -0.4]] : m === 'feed' ? [6.8, [-1, 0.05, 0.5]] : m === 'hide' ? [8.6 / NEAR ** 1.4, [0, 0.75, 0]] : [8.6, [0, 0.75, 0]]; view.current = { ...view.current, yaw: 0, pitch: 0.3, dist: dist * NEAR, at } }
+
+  useEffect(() => {
+    // 오래 안 왔어도 조금 출출할 뿐이다 (20 아래로는 안 내려간다)
+    const h = (Date.now() - pet.seen) / 36e5, dn = (v: number) => Math.round(Math.max(Math.min(v, 20), v - h * 2))
+    edit((g) => { g.pet = pet.id; g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: dn(p.food), clean: dn(p.clean), joy: dn(p.joy), seen: Date.now() } : p)) })
+    if (import.meta.env.DEV) (window as unknown as { brain: unknown }).brain = brain
+  }, [])
+  useEffect(() => { if (mode === 'dance') { const t = setInterval(() => [0, 1, 2].forEach((i) => setTimeout(() => sfx.pop(), i * 220)), 900); return () => clearInterval(t) } }, [mode])
+  useEffect(() => () => { if (shot) URL.revokeObjectURL(shot) }, [shot])
+
+  // ---- 손가락
+  const floor = (e: { clientX: number; clientY: number }): V3 | null => { const r = rayAt(eye.current, e); if (!r) return null; const o = r.ray.origin, d = r.ray.direction; if (d.y > -0.02) return [o.x + d.x * 9, 0, -1.6]; const t = -o.y / d.y; return [o.x + d.x * t, 0, Math.max(-1.9, o.z + d.z * t)] }
+  const onPet = (e: { clientX: number; clientY: number }, wide = 1) => { const r = rayAt(eye.current, e); if (!r) return false; const p = new THREE.Vector3(brain.m.p[0], brain.m.p[1] + 0.55, brain.m.p[2]); return r.ray.distanceToPoint(p) < 0.62 * wide }
+  const rub = (e: { clientX: number; clientY: number }) => { const d = Math.hypot(e.clientX - last.current.x, e.clientY - last.current.y); last.current = { x: e.clientX, y: e.clientY }; return Math.min(60, d) }
+  const washing = mode === 'bath' && brain.step !== 9
+  const strokes = (e: { clientX: number; clientY: number }) => {
+    const d = rub(e), now = performance.now(), on = onPet(e, 1.5)
+    if (washing) {
+      setTip({ x: e.clientX, y: e.clientY }); if (!on) return
+      const next = suds + (wash === 1 ? -d : d) / 1500
+      if (now - beat.current > 120) { beat.current = now; wash === 0 ? sfx.foam() : wash === 1 ? sfx.water() : sfx.rub() }
+      if (wash === 0 && next >= 1) { setSuds(1); setWash(1); sfx.ding(); say(WASH[1][1], WASH[1][2]) }
+      else if (wash === 1 && next <= 0) { setSuds(0); setTip(null); brain.step = 9; brain.t = 0; sfx.water(); say('부르르! 물을 털었어!', 'Shake, shake!') }
+      else if (wash === 2 && next >= 1) { setSuds(0); setTip(null); give({ clean: 100, love: 1 }); brain.cheer(2); love('#8fd0f5', false); sfx.yay(); say(`반짝반짝! ${named(name)}가 깨끗해졌어!`, 'All clean!'); award('bath'); setTimeout(() => { if (brain.mode === 'bath') go('idle') }, 2600) }
+      else setSuds(Math.max(0, Math.min(1, next)))
+      return
+    }
+    if (mode === 'wand') { brain.wand = floor(e); return }
+    if (mode === 'bubble') { rubbed.current += d; if (rubbed.current > 70) { rubbed.current = 0; const f = floor(e); if (f) brain.blow(f); sfx.foam() } return }
+    if (!on) { brain.petting = false; return }
+    brain.petting = true; rubbed.current += d
+    if (now - beat.current > 620) { beat.current = now; KINDS[pet.id].cat ? sfx.purr() : sfx.rub(0.6) }
+    if (rubbed.current > 420) { rubbed.current = 0; love(); give({ joy: 6, love: 1 }); if (mode === 'sleep' && brain.step > 2) return; say(['기분 좋아!', '또 쓰다듬어 줘!', `${named(name)}가 정말 좋아해.`][Math.floor(Math.random() * 3)], 'That feels nice!') }
+  }
+  const hideHit = (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e); return r ? HIDES.findIndex((h) => r.ray.distanceToPoint(new THREE.Vector3(h[0], 0.55, h[2])) < 0.85) : -1 }
+  const touch = {
+    onGrab: (e: { clientX: number; clientY: number }) => { last.current = { x: e.clientX, y: e.clientY }; return washing || mode === 'wand' || mode === 'bubble' || (mode !== 'hide' && onPet(e, 1.35)) || mode === 'ball' },
+    onDrag: strokes,
+    onLet: (e: { clientX: number; clientY: number } | null) => { brain.petting = false; brain.wand = null; setTip(null); if (e && mode === 'ball' && !onPet(e)) toss(e) },
+    onTap: (e: { clientX: number; clientY: number }) => {
+      brain.petting = false
+      if (mode === 'hide') { const i = hideHit(e); if (i >= 0) brain.seek(i); return }
+      if (mode === 'bubble') { const r = rayAt(eye.current, e), b = r && brain.bubbles.find((x) => r.ray.distanceToPoint(new THREE.Vector3(...x.p)) < x.s * 1.4); if (b) return brain.pop(b.id); const f = floor(e); if (f) { brain.blow(f); brain.blow([f[0] + 0.4, 0, f[2]]); sfx.foam() } return }
+      if (mode === 'sleep') { if (onPet(e) && brain.step >= 3) brain.wake(); return }
+      if (onPet(e)) { voice(); love(); brain.cheer(1); brain.petting = true; setTimeout(() => { brain.petting = false }, 900); give({ joy: 1 }); return }
+      if (mode === 'ball') return toss(e)
+      if (mode === 'idle') { const f = floor(e); if (f) { brain.call(f); sfx.whee(); say(`${hey(name)}, 이리 와!`, 'Come here!') } }
+    },
+  }
+  const toss = (e: { clientX: number; clientY: number }) => { const f = floor(e); if (f && brain.step === 0) { brain.toss(f); sfx.whee() } }
+  const feed = (k: string) => { if (brain.step === 1 || brain.step === 2) return; brain.treat = false; brain.feed(k); sfx.put(); say(k === 'treat' ? '간식이다! 신난다!' : '밥 먹자! 냠냠!', 'Dinner time!'); let i = 0; const t = setInterval(() => { if (brain.step === 2) sfx.munch(); if (++i > 8 || brain.mode !== 'feed') clearInterval(t) }, 620) }
+  const dressUp = (id: string, c?: string) => {
+    const w = PET_WEAR[id], on = me().wear[w.slot]
+    edit((g) => { g.pets = g.pets.map((p) => { if (p.id !== pet.id) return p; const n = { ...p.wear }; if (on?.id === id && !c) delete n[w.slot]; else n[w.slot] = { id, c: c ?? w.c }; return { ...p, wear: n } }) })
+    if (on?.id === id && !c) { setWear(null); sfx.pop() } else { setWear(id); sfx.wear(); brain.cheer(1.2); if (!c) say(...w.name) }
+  }
+  const snap = async () => { const b = await eye.current?.shot(900); if (!b) return; sfx.snap(); setFlash((n) => n + 1); await keepPhoto('pet', b, pet.id); setShot(URL.createObjectURL(b)); say('찰칵! 사진첩에 넣어 둘게.', 'Say cheese!'); award('photo') }
+
+  const now = s.pets.find((p) => p.id === pet.id)!, dark = mode === 'sleep'
+  return <div className="room full pets" style={{ background: dark ? '#5d5580' : '#ffe4d6' }}>
+    <div className="stage"><Touch view={view} eye={eye} {...touch}><Stage3D fov={34} at={[0, 3, 9]}><Rig view={view} eye={eye} speed={4} /><Scene brain={brain} pet={now} mode={mode} foam={mode === 'bath' ? (wash === 2 ? 0 : suds) : 0} dark={dark} blanket={cover} puff={puff} /></Stage3D></Touch></div>
+    <RoomBar back={mode === 'idle' ? undefined : () => go('idle', `${named(name)}랑 또 뭐 하고 놀까?`)}><div className="bars"><Ring v={now.food} c="#ffb48a">{ART.feed}</Ring><Ring v={now.clean} c="#8fd0f5">{ART.bath}</Ring><Ring v={now.joy} c="#ff9db5"><PetFace id={pet.id} shut={now.joy > 70} /></Ring></div></RoomBar>
+    {mode === 'idle' && <>
+      <div className="side left">{s.pets.map((p) => <Btn key={p.id} label={p.name} on={p.id === pet.id} onTap={() => { if (p.id !== pet.id) edit((g) => { g.pet = p.id }) }}><PetFace id={p.id} /></Btn>)}</div>
+      <div className="foot">{toys ? TOYS.filter((t) => now.love >= t[3]).map(([m, ko, en]) => <Btn key={m} label={ko.split('!')[0]} className="big" onTap={() => go(m, ko, en)}>{ART[m === 'ball' ? 'play' : m]}</Btn>) : <>
+        <Btn label="밥 주기" className={now.food < 45 ? 'big call' : 'big'} onTap={() => go('feed', '무엇을 먹고 싶을까? 그릇에 담아 줘!', 'What shall we eat?')}>{ART.feed}</Btn><Btn label="목욕하기" className={now.clean < 45 ? 'big call' : 'big'} onTap={() => go('bath', '목욕하자! ' + WASH[0][1], WASH[0][2])}>{ART.bath}</Btn><Btn label="놀아 주기" className={now.joy < 45 ? 'big call' : 'big'} onTap={() => { setToys(true); say('무슨 놀이 할까?', "Let's play!") }}>{ART.play}</Btn><Btn label="재우기" className="big" onTap={() => go('sleep', '잘 시간이야. 침대로 가자.', 'Bedtime!')}>{ART.sleep}</Btn><Btn label="꾸미기" className="big" onTap={() => { setWear(null); go('dress', `${named(name)}를 예쁘게 꾸며 줄까?`, "Let's dress up!") }}>{ART.dress}</Btn></>}</div>
+      <Btn label="사진 찍기" className="snap cam" onTap={snap}><CameraIcon /></Btn></>}
+    {mode === 'feed' && <div className="tray mini"><div className="cards">{FOODS.map(([k, n]) => <DragCard key={k} label={n} art={ART[k]} onTap={() => feed(k)} onMove={(e) => { brain.treat = !!e && brain.step === 0 }} onDrop={() => feed(k)} />)}</div></div>}
+    {mode === 'sleep' && ready && !cover && <div className="tray mini"><div className="cards"><DragCard className="want" label="이불" art={ART.blanket} onTap={() => { setCover(true); brain.cover(); sfx.wear(); say('이불을 덮었어. 살살 쓰다듬어 줘.', 'Night night.') }} onDrop={() => { setCover(true); brain.cover(); sfx.wear(); say('이불을 덮었어. 살살 쓰다듬어 줘.', 'Night night.') }} /></div></div>}
+    {mode === 'dress' && <div className="tray mini"><div className="cards">{Object.entries(PET_WEAR).map(([k, w]) => { const on = now.wear[w.slot]; return <DragCard key={k} label={w.name[0]} on={on?.id === k} art={<WearArt id={k} c={on?.id === k ? on.c : w.c} />} onTap={() => dressUp(k)} onDrop={() => { if (now.wear[w.slot]?.id !== k) dressUp(k) }} />})}</div>
+      {wear && <div className="dots">{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${now.wear[PET_WEAR[wear].slot]?.c === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => dressUp(wear, c)} />)}</div>}</div>}
+    {mode === 'bath' && <><div className="foot"><div className="washbar">{WASH.map(([k], i) => <i key={k} className={i < wash ? 'ok' : i === wash ? 'now' : ''}>{k === 'towel' ? ART.towel : <ToolIcon k={k} />}</i>)}</div></div>{tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{wash === 2 ? ART.towel : <ToolIcon k={WASH[wash][0]} />}</div>}</>}
+    {eyes && <div className="eyes"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="#ffd9bd" />{[60, 140].map((x) => <path key={x} d={`M${x - 16} 100q16 14 32 0`} stroke="#6b4a3a" strokeWidth="6" fill="none" strokeLinecap="round" />)}<path d="M84 132q16 12 32 0" stroke="#e0757f" strokeWidth="6" fill="none" strokeLinecap="round" />{[38, 162].map((x) => <circle key={x} cx={x} cy="122" r="11" fill="#ffb3b8" />)}</svg></div>}
+    {flash > 0 && <div className="flash" key={flash} />}
+    {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
+  </div>
+}
+const Ring = ({ v, c, children }: { v: number; c: string; children: ReactNode }) => <i className="ring" style={{ '--v': v, '--c': c } as CSSProperties}><b>{children}</b></i>
+
+// ---------------------------------------------------------------- 3D 방
+const FOOD_C: Record<string, string> = { kibble: '#b07a56', fish: '#8fc7ee', meat: '#d98a5f', milk: '#ffffff', treat: '#f3c98f' }
+
+function Scene({ brain, pet, mode, foam, dark, blanket, puff }: { brain: Brain; pet: Pet; mode: Mode; foam: number; dark: boolean; blanket: boolean; puff: { k: number; at: V3; c: string; heart: boolean } }) {
+  const g = useRef<THREE.Group>(null), ball = useRef<THREE.Group>(null), wand = useRef<THREE.Group>(null), act = useRef(brain.act), hides = useRef<(THREE.Group | null)[]>([]), bub = useRef<THREE.InstancedMesh>(null), drops = useRef<THREE.Group>(null), hemi = useRef<THREE.HemisphereLight>(null), sun = useRef<THREE.DirectionalLight>(null), quilt = useRef<THREE.Group>(null), zs = useRef<THREE.Group>(null), M = useMemo(() => new THREE.Matrix4(), [])
+  useFrame(({ camera, clock }, raw) => {
+    const t = clock.elapsedTime, dt = Math.min(raw, 0.05)
+    brain.tick(raw, [camera.position.x, 0, camera.position.z])
+    if (g.current) { g.current.position.set(...brain.m.p); g.current.rotation.y = brain.m.yaw; g.current.visible = !(brain.mode === 'hide' && brain.step === 1 && brain.peek < 0.02) }
+    if (brain.mode === 'hide' && brain.step === 1 && g.current) g.current.position.y = -0.35 + brain.peek * 0.55
+    if (ball.current) { ball.current.visible = mode === 'ball'; ball.current.position.set(...brain.ball); if (brain.step === 1) ball.current.rotation.x += dt * 9 }
+    if (wand.current) { wand.current.visible = !!brain.wand; if (brain.wand) wand.current.position.set(brain.wand[0], 0.75 + Math.sin(t * 7) * 0.09, brain.wand[2] + 0.2) }
+    hides.current.forEach((h, i) => { if (h) { h.visible = mode === 'hide'; h.rotation.z = Math.sin(brain.shake[i] * 22) * brain.shake[i] * 0.16 + (brain.step === 1 && i === brain.spot && brain.peek > 0.5 ? Math.sin(t * 16) * 0.025 : 0) } })
+    if (bub.current) { bub.current.count = brain.bubbles.length; brain.bubbles.forEach((b, i) => bub.current!.setMatrixAt(i, M.makeScale(b.s, b.s, b.s).setPosition(...b.p))); bub.current.instanceMatrix.needsUpdate = true }
+    if (drops.current) { const on = brain.mode === 'bath' && brain.step === 9; drops.current.visible = on; if (on) drops.current.children.forEach((d, i) => { const a = i * 1.1, u = (brain.t * 1.6 + i * 0.13) % 1; d.position.set(TUB[0] + Math.cos(a) * (0.4 + u * 1.4), 0.6 + u * 1.2 - u * u * 1.7, TUB[2] + Math.sin(a) * (0.4 + u * 1.2)) }) }
+    if (hemi.current) hemi.current.intensity = ease(hemi.current.intensity, dark ? 0.75 : 1.75, 2, dt)
+    if (sun.current) sun.current.intensity = ease(sun.current.intensity, dark ? 0.35 : 1.7, 2, dt)
+    if (quilt.current) { quilt.current.visible = blanket; quilt.current.scale.y = 1 + Math.sin(t * 1.6) * 0.04 }
+    if (zs.current) { const on = brain.mode === 'sleep' && brain.step >= 4; zs.current.visible = on; if (on) zs.current.children.forEach((z, i) => { const u = (t * 0.28 + i / 3) % 1; z.position.set(Math.sin(u * 5 + i) * 0.12 + u * 0.3, u * 1.2, 0); z.scale.setScalar(Math.sin(u * Math.PI) * 0.8 + 0.001); z.quaternion.copy(camera.quaternion) }) }
+  })
+  const zGeo = useMemo(() => { const s = new THREE.Shape(); s.moveTo(-0.1, 0.12); for (const [x, y] of [[0.1, 0.12], [0.1, 0.07], [-0.035, -0.07], [0.1, -0.07], [0.1, -0.12], [-0.1, -0.12], [-0.1, -0.07], [0.035, 0.07], [-0.1, 0.07]]) s.lineTo(x, y); return new THREE.ShapeGeometry(s) }, [])
+  return <><color attach="background" args={[dark ? '#5d5580' : '#ffe4d6']} /><hemisphereLight ref={hemi} args={[dark ? '#b8b0ff' : '#ffffff', '#ffd9c9', 1.75]} /><directionalLight ref={sun} position={[4, 8, 6]} intensity={1.7} color="#fff3e2" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} />
+    <PetHouse dark={dark} />
+    {/* 밥그릇 */}
+    <group position={BOWL}><Lathe c="#ff9db5" p={[[0, 0.02], [0.3, 0.02], [0.4, 0.2], [0.36, 0.22], [0.3, 0.1], [0, 0.1]]} /></group>
+    <Bowl brain={brain} />
+    {/* 침대 */}
+    <group position={BED}><Lathe c="#c9b3f2" p={[[0, 0.02], [0.82, 0.02], [0.92, 0.14], [0.9, 0.32], [0.8, 0.36], [0.72, 0.28], [0.68, 0.16], [0, 0.16]]} seg={36} /><Ball p={[0, 0.13, 0]} s={[0.7, 0.1, 0.7]} c="#fff6ea" /><group ref={quilt} visible={false} position={[0, 0.2, 0.06]}><Ball s={[0.56, 0.42, 0.5]} p={[0, 0, -0.16]} c="#9fd6f7" />{[[0.2, 0.36, 0], [-0.22, 0.34, -0.1], [0, 0.4, -0.3], [0.36, 0.22, -0.2], [-0.4, 0.2, -0.16]].map((p, i) => <Ball key={i} p={p as V3} s={0.05} c="#fff3b8" />)}</group><group ref={zs} visible={false} position={[0.2, 0.9, 0.3]}>{[0, 1, 2].map((i) => <mesh key={i} geometry={zGeo}><meshBasicMaterial color="#e3d6ff" side={THREE.DoubleSide} /></mesh>)}</group></group>
+    {/* 욕조 */}
+    {mode === 'bath' && <group position={TUB}><Lathe c="#ffffff" seg={40} p={[[0, 0.02], [0.8, 0.02], [0.95, 0.16], [1, 0.38], [1.06, 0.4], [1.04, 0.45], [0.96, 0.43], [0.9, 0.2], [0, 0.18]]} /><mesh rotation-x={-Math.PI / 2} position-y={0.33}><circleGeometry args={[0.95, 36]} /><meshLambertMaterial color="#b5e4fa" transparent opacity={0.8} /></mesh>{Array.from({ length: 12 }, (_, i) => <Ball key={i} p={[Math.cos(i * 0.52) * 0.82, 0.35, Math.sin(i * 0.52) * 0.82]} s={0.09 + (i % 3) * 0.03} c={i % 3 ? '#ffffff' : '#e3f3ff'} />)}<group position={[0.72, 0.42, 0.5]}><Ball s={[0.13, 0.1, 0.15]} c="#ffdf7e" /><Ball p={[0, 0.13, 0.07]} s={0.09} c="#ffdf7e" /><Ball p={[0, 0.12, 0.17]} s={[0.045, 0.022, 0.04]} c="#ff9d5c" /></group></group>}
+    <group ref={drops} visible={false}>{Array.from({ length: 14 }, (_, i) => <mesh key={i} geometry={SPHERE} scale={0.05}><meshBasicMaterial color="#a6dcf7" /></mesh>)}</group>
+    {/* 숨는 곳 */}
+    {HIDES.map((h, i) => <group key={i} ref={(e) => { hides.current[i] = e }} position={h} visible={false}>{i === 0 ? <>{[[0, 0.42, 0, 0.5], [-0.45, 0.34, 0, 0.38], [0.45, 0.34, 0, 0.38], [0.15, 0.78, -0.05, 0.36]].map(([x, y, z, r], j) => <Ball key={j} p={[x, y, z]} s={r} c={j % 2 ? '#8ccf88' : '#7cc47f'} />)}{[[0.1, 0.6, 0.4], [-0.4, 0.5, 0.32], [0.45, 0.45, 0.34]].map((p, j) => <Ball key={j} p={p as V3} s={0.08} c={['#ff9fbc', '#fff3b8', '#ffb3b8'][j]} />)}</> : i === 1 ? <><Box p={[0, 0.45, 0]} s={[1.3, 0.9, 0.7]} c="#e0b184" /><Box p={[0, 0.6, 0.36]} s={[0.36, 0.16, 0.02]} c="#fff6ea" /><Box p={[-0.78, 0.85, 0]} s={[0.36, 0.04, 0.7]} c="#d3a273" r={[0, 0, 0.5]} /><Box p={[0.78, 0.85, 0]} s={[0.36, 0.04, 0.7]} c="#d3a273" r={[0, 0, -0.5]} /></> : <><Lathe c="#ffc2d1" p={[[0, 0.02], [0.55, 0.02], [0.68, 0.8], [0.62, 0.82], [0.5, 0.1]]} /><mesh rotation-x={Math.PI / 2} position-y={0.8} material={mat('#ff9db5')}><torusGeometry args={[0.65, 0.07, 10, 30]} /></mesh><Ball p={[0.2, 0.85, 0.1]} s={0.2} c="#9fd6f7" /><Ball p={[-0.22, 0.83, 0.15]} s={0.17} c="#ffdf7e" /></>}</group>)}
+    {/* 공·깃털·비눗방울 */}
+    <group ref={ball} visible={false}><Ball s={0.18} c="#ff8f8f" /><mesh material={mat('#ffffff')}><torusGeometry args={[0.172, 0.022, 8, 24]} /></mesh></group>
+    <group ref={wand} visible={false}><Ball s={[0.08, 0.3, 0.05]} c="#c9b3f2" /><Ball p={[0.12, 0.05, 0]} s={[0.06, 0.22, 0.04]} c="#ff9fbc" /><Ball p={[-0.11, 0.03, 0]} s={[0.06, 0.2, 0.04]} c="#9fd6f7" /><mesh material={mat('#c99468')} position={[0, 0.75, 0.2]} rotation-x={0.35}><cylinderGeometry args={[0.02, 0.02, 1.1]} /></mesh></group>
+    <instancedMesh ref={bub} args={[SPHERE, undefined, 12]} frustumCulled={false} count={0}><meshPhongMaterial color="#d8f3ff" transparent opacity={0.45} shininess={160} specular="#ffffff" depthWrite={false} /></instancedMesh>
+    <group ref={g}><PetModel kind={pet.id} act={act} wear={pet.wear} foam={foam} /></group>
+    <group position={puff.at}><Puff k={puff.k} c={puff.c} heart={puff.heart} at={[0, 0.1, 0]} /></group>
+  </>
+}
+/** 그릇에 담긴 색은 담을 때마다 바뀐다 */
+function Bowl({ brain }: { brain: Brain }) {
+  const r = useRef<THREE.Mesh>(null)
+  useFrame(() => { const m = r.current; if (!m) return; m.visible = !!brain.bowl; if (brain.bowl) { m.material = mat(FOOD_C[brain.bowl] ?? '#b07a56'); const k = brain.step === 2 ? Math.max(0.1, 1 - brain.t / 3.4) : 1; m.scale.set(0.3 * k, 0.12 * k, 0.3 * k) } })
+  return <mesh ref={r} geometry={SPHERE} position={[BOWL[0], 0.16, BOWL[2]]} visible={false} />
+}
+/** 방 자체: 벽, 창, 깔개, 장난감 바구니, 고양이 나무 */
+export function PetHouse({ dark }: { dark?: boolean }) {
+  return <group>
+    <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[40, 12]} /><meshLambertMaterial color="#f3cfa6" /></mesh>{Array.from({ length: 13 }, (_, i) => <mesh key={i} rotation-x={-Math.PI / 2} position={[-12 + i * 2, 0.003, 0]} receiveShadow><planeGeometry args={[0.04, 12]} /><meshLambertMaterial color="#e6b98a" /></mesh>)}
+    <mesh position={[0, 4, -2.6]} receiveShadow><planeGeometry args={[40, 8]} /><meshBasicMaterial color={dark ? '#6d6493' : '#ffe3da'} /></mesh>{Array.from({ length: 22 }, (_, i) => <mesh key={i} position={[-10.5 + i, 4, -2.595]}><planeGeometry args={[0.34, 8]} /><meshBasicMaterial color={dark ? '#746b9c' : '#ffede5'} /></mesh>)}
+    <Box p={[0, 0.16, -2.55]} s={[40, 0.32, 0.1]} c="#fffaf3" />
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.008, 0.5]} receiveShadow><circleGeometry args={[2.1, 48]} /><meshLambertMaterial color="#fff3e6" /></mesh><mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0.5]} receiveShadow><ringGeometry args={[1.65, 1.85, 48]} /><meshLambertMaterial color="#ffb9c9" /></mesh>
+    {/* 창 */}
+    <group position={[0, 2.5, -2.54]}><Box p={[0, 0, 0]} s={[2.5, 1.9, 0.1]} c="#ffffff" /><mesh position-z={0.06}><planeGeometry args={[2.2, 1.6]} /><meshBasicMaterial color={dark ? '#3f3a68' : '#bfe6fa'} /></mesh>{dark ? <>{[[0.6, 0.4], [-0.7, 0.5], [0.1, 0.6], [-0.3, 0.1], [0.85, -0.1]].map(([x, y], i) => <mesh key={i} position={[x, y, 0.07]}><circleGeometry args={[0.03, 8]} /><meshBasicMaterial color="#fff3b8" /></mesh>)}<mesh position={[-0.6, 0.2, 0.07]}><circleGeometry args={[0.24, 24]} /><meshBasicMaterial color="#fff3b8" /></mesh></> : <>{[[0.4, 0.2, 0.3], [0.7, 0.15, 0.22], [-0.6, 0.35, 0.22]].map(([x, y, r], i) => <mesh key={i} position={[x, y, 0.07]} scale={[1.3, 0.8, 1]}><circleGeometry args={[r, 24]} /><meshBasicMaterial color="#ffffff" /></mesh>)}<mesh position={[0, -0.66, 0.07]}><planeGeometry args={[2.2, 0.3]} /><meshBasicMaterial color="#bfe6a6" /></mesh></>}<Box p={[0, 0, 0.09]} s={[0.08, 1.6, 0.05]} c="#ffffff" /><Box p={[0, 0, 0.09]} s={[2.2, 0.08, 0.05]} c="#ffffff" />{[-1.45, 1.45].map((x) => <Box key={x} p={[x, 0, 0.12]} s={[0.5, 2.2, 0.12]} c="#ffc2d1" />)}</group>
+    {/* 장난감 바구니 */}
+    <group position={[-3.9, 0, -1.7]}><Lathe c="#e0b184" p={[[0, 0.02], [0.42, 0.02], [0.52, 0.5], [0.46, 0.5], [0.4, 0.1]]} /><Ball p={[-0.15, 0.5, 0.1]} s={0.2} c="#ff8f8f" /><Ball p={[0.2, 0.5, 0]} s={0.18} c="#9fe0c4" /><Ball p={[0.02, 0.56, -0.15]} s={0.17} c="#ffdf7e" /></group>
+    {/* 고양이 나무 */}
+    <group position={[4, 0, -1.7]}><mesh position-y={0.05} material={mat('#c9b3f2')} castShadow><cylinderGeometry args={[0.55, 0.6, 0.1, 28]} /></mesh><mesh position-y={0.8} material={mat('#f0d3ad')} castShadow><cylinderGeometry args={[0.13, 0.13, 1.5, 16]} /></mesh><mesh position-y={1.58} material={mat('#c9b3f2')} castShadow><cylinderGeometry args={[0.55, 0.55, 0.12, 28]} /></mesh><mesh position={[0.4, 1.25, 0.2]} material={mat('#fffaf3')}><cylinderGeometry args={[0.01, 0.01, 0.55]} /></mesh><Ball p={[0.4, 0.95, 0.2]} s={0.1} c="#ff9fbc" /></group>
+    {[[-2.3, 2.6, '#9fe0c4'], [2.5, 2.7, '#ffdf7e']].map(([x, y, c]) => <group key={x as number} position={[x as number, y as number, -2.53]}><Box p={[0, 0, 0]} s={[0.8, 0.8, 0.06]} c="#ffffff" /><mesh position-z={0.04}><planeGeometry args={[0.64, 0.64]} /><meshBasicMaterial color={c as string} /></mesh>{[[0, -0.08, 0.16], [-0.16, 0.08, 0.065], [0, 0.15, 0.065], [0.16, 0.08, 0.065]].map(([a, b, r], i) => <mesh key={i} position={[a, b, 0.05]}><circleGeometry args={[r, 20]} /><meshBasicMaterial color="#fffaf3" /></mesh>)}</group>)}
+    <Blob r={0.6} y={0.005} />
+  </group>
+}

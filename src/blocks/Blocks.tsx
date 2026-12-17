@@ -5,7 +5,7 @@ import { COLORS, COLOR_NAMES } from '../core/colors'
 import { Light, Stage3D } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, Confetti, CopyIcon, DragCard, GiftIcon, HandIcon, PeekIcon, RoomBar, TrashIcon, TurnIcon, UndoIcon } from '../core/ui'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
-import { say } from '../core/voice'
+import { say, named } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DollSvg, faceBox } from '../doll/Doll'
 import { PetFace } from '../pets/PetFace'
@@ -141,7 +141,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
         {sel ? <div className="foot"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
           : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
       </> : <>
-        <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); say(d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${p.name}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
+        <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); say(d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${named(p.name)}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
       </>}
       {flash > 0 && <div className="flash" key={flash} />}
       {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
@@ -152,7 +152,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
       <div className="cards" key={tab}>{cards.map((k) => <DragCard key={k} className={step?.k === k && brush !== k ? 'want' : ''} label={SHAPES[k].name[0]} on={brush === k && !hand} art={<One k={k} c={color ?? (step?.k === k ? step.c : undefined)} />} onTap={() => { sfx.tap(); choosing(k) }} onMove={(e) => { if (brush !== k) { setBrush(k); turn.current = 0; setHand(false) } setGhost(e && aim(k, 0, e)) }} onDrop={(e) => { setHand(false); add(aim(k, 0, e)) }} />)}</div>
       <div className="dots">{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(sel ? sel.c : color) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { sfx.tap(); say(...COLOR_NAMES[c]); setColor(c); if (sel) swap(sel, { ...sel, c }) }} />)}</div>
     </div>}
-    {ask && <div className="sheet" onClick={() => setAsk(false)}><div className="faces">{s.pets.map((p) => <button key={p.id} className={`card ${born.current.pet === p.id ? 'on' : ''}`} aria-label={p.name + '에게 선물'} onClick={() => { setAsk(false); keep(list, { pet: p.id }); sfx.yay(); say(`${p.name}에게 집을 선물했어! 정말 좋아해!`, `A new home for you!`); setYay((n) => n + 1); enter('gift') }}><PetFace id={p.id} /></button>)}</div></div>}
+    {ask && <div className="sheet" onClick={() => setAsk(false)}><div className="faces">{s.pets.map((p) => <button key={p.id} className={`card ${born.current.pet === p.id ? 'on' : ''}`} aria-label={p.name + '에게 선물'} onClick={() => { setAsk(false); keep(list, { pet: p.id }); sfx.yay(); say(`${named(p.name)}에게 집을 선물했어! 정말 좋아해!`, `A new home for you!`); setYay((n) => n + 1); enter('gift') }}><PetFace id={p.id} /></button>)}</div></div>}
     <Confetti k={yay} />
   </div>
 }

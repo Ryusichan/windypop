@@ -7,7 +7,7 @@ export const PetFace = ({ id, shut }: { id: string; shut?: boolean }): ReactNode
   return <svg viewBox="0 0 100 100">
     {k.ear === 'flop' ? [0, 1].map((i) => <ellipse key={i} cx={i ? 84 : 16} cy="48" rx="11" ry="22" fill={k.dark} transform={`rotate(${i ? -12 : 12} ${i ? 84 : 16} 40)`} />)
       : [0, 1].map((i) => <g key={i} transform={i ? 'matrix(-1 0 0 1 100 0)' : undefined}><path d="M16 42 18 12Q19 7 24 10L46 26Z" fill={k.fur} stroke={k.fur} strokeWidth="4" strokeLinejoin="round" /><path d="M23 32 24 18 36 27Z" fill="#ffb9c4" stroke="#ffb9c4" strokeWidth="3" strokeLinejoin="round" /></g>)}
-    {k.fluffy && [[16, 46], [84, 46], [22, 70], [78, 70], [34, 24], [50, 18], [66, 24], [50, 84]].map(([x, y]) => <circle key={x + '.' + y} cx={x} cy={y} r="13" fill={k.fur} />)}
+    {k.fluffy && [15.5, 13].map((r) => [[16, 46], [84, 46], [22, 70], [78, 70], [34, 24], [50, 18], [66, 24], [50, 84]].map(([x, y]) => <circle key={x + '.' + y + r} cx={x} cy={y} r={r} fill={r > 14 ? '#eadbd0' : k.fur} />))}
     <ellipse cx="50" cy="53" rx="38" ry="34" fill={k.fur} />
     {k.mask && <path d="M50 44Q70 46 74 66 66 86 50 86T26 66Q30 46 50 44Z" fill={k.soft} />}
     {!k.cat && k.ear === 'flop' && <path d="M50 22Q58 34 55 50H45Q42 34 50 22Z" fill={k.soft} />}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { award, edit, go, uid, upsert, useGame } from '../core/store'
 import type { Dish } from '../core/types'
 import { Btn, Confetti, RoomBar, Hand, HomeIcon } from '../core/ui'
-import { say } from '../core/voice'
+import { say, named } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DollArt, type Mood } from '../doll/Doll'
 import { DishArt, DishSvg } from './food'
@@ -68,7 +68,7 @@ function Serve({ dish, again, k }: { dish: Dish; again: () => void; k: number })
     setN(n + 1); setMood('eat'); sfx.munch(); clearTimeout(t.current)
     t.current = window.setTimeout(() => { setMood('joy'); if (n + 1 === BITES.length) { sfx.yay(); say('냠냠, 정말 맛있었어! 고마워!', 'Thank you! It was delicious!') } else if (n === 0) say('음! 맛있다!', 'Yum!') }, 900)
   }
-  const next = () => { const i = s.dolls.findIndex((x) => x.id === d.id); const x = s.dolls[(i + 1) % s.dolls.length]; setWho(x.id); setN(0); setMood('open'); sfx.pop(); say(x.name ? `${x.name}도 먹고 싶대!` : '나도 먹을래!', 'Me too!') }
+  const next = () => { const i = s.dolls.findIndex((x) => x.id === d.id); const x = s.dolls[(i + 1) % s.dolls.length]; setWho(x.id); setN(0); setMood('open'); sfx.pop(); say(x.name ? `${named(x.name)}도 먹고 싶대!` : '나도 먹을래!', 'Me too!') }
   return <div className="room full"><Confetti k={k} />
     <svg className="serve" viewBox={innerWidth > innerHeight ? '0 160 1000 460' : '230 60 540 570'} preserveAspectRatio="xMidYMax meet">
       <rect x="-600" y="-600" width="2200" height="1800" fill="#ffe9c9" />{Array.from({ length: 24 }, (_, i) => <circle key={i} cx={-560 + i * 92} cy={60 + (i % 3) * 110} r="12" fill="#ffdba8" />)}

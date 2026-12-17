@@ -4,12 +4,13 @@ import * as THREE from 'three'
 import { ease, easeAngle, useShot } from './three'
 
 /** 바라보는 곳. 숫자를 바꾸면 카메라가 부드럽게 따라간다 */
-export interface View { yaw: number; pitch: number; dist: number; at: [number, number, number]; min: number; max: number; lo: number; hi: number; /** 두 손가락으로 옮길 수 있는 거리 */ roam: number }
+export interface View { yaw: number; pitch: number; dist: number; at: [number, number, number]; min: number; max: number; lo: number; hi: number; /** 두 손가락으로 옮길 수 있는 거리 */ roam: number; /** 좌우로 돌릴 수 있는 만큼 (없으면 한 바퀴) */ swing?: number }
 export interface Eye { camera: THREE.Camera; el: HTMLElement; shot: (w?: number) => Promise<Blob | null> }
 /** 캔버스 안: 카메라를 움직이고, 바깥에서 쓸 눈을 내어 준다 */
 export function Rig({ view, eye, speed = 7 }: { view: MutableRefObject<View>; eye: MutableRefObject<Eye | null>; speed?: number }) {
   const { camera, gl } = useThree(), shot = useShot(), c = useRef<View | null>(null)
   eye.current = { camera, el: gl.domElement, shot }
+  if (import.meta.env.DEV) Object.assign(window, { eye: eye.current, gl })
   useFrame(({ size }, raw) => {
     const v = view.current, dt = Math.min(raw, 0.06), s = (c.current ??= { ...v, at: [...v.at] })
     s.yaw = easeAngle(s.yaw, v.yaw, speed + 3, dt); s.pitch = ease(s.pitch, v.pitch, speed + 3, dt); s.dist = ease(s.dist, v.dist, speed, dt)
@@ -53,7 +54,7 @@ export function Touch({ view, eye, onTap, onHold, onGrab, onDrag, onLet, childre
       return
     }
     if (!g.go && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10) { g.go = true; clearTimeout(g.hold) }
-    if (g.go && !g.many) { if (g.grab) onDrag?.(e); else { v.yaw -= (e.clientX - was.x) * 0.0075; v.pitch = Math.min(v.hi, Math.max(v.lo, v.pitch + (e.clientY - was.y) * 0.006)) } }
+    if (g.go && !g.many) { if (g.grab) onDrag?.(e); else { v.yaw -= (e.clientX - was.x) * 0.0075; if (v.swing) v.yaw = Math.min(v.swing, Math.max(-v.swing, v.yaw)); v.pitch = Math.min(v.hi, Math.max(v.lo, v.pitch + (e.clientY - was.y) * 0.006)) } }
     pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
   }
   const up = (e: RPE, ok: boolean) => {

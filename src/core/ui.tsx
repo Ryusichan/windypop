@@ -87,8 +87,10 @@ export function DragCard({ label, on, art, onTap, onDrop, onMove, className = ''
   }
   const end = (e: RPE, ok: boolean) => {
     const was = g.current; g.current = null; setFly(null); if (was?.go === 'drag') onMove?.(null)
-    if (!was?.go) return
-    skip.current = true; setTimeout(() => { skip.current = false }, 60)
+    if (!was) return
+    // 끌고 난 바로 뒤의 톡 누르기는 브라우저가 click 으로 알려 주지 않을 때가 있다. 손을 뗄 때 바로 센다
+    skip.current = true; setTimeout(() => { skip.current = false }, 400)
+    if (!was.go) { if (ok) onTap(); return }
     if (was.go === 'pan') {
       const box = e.currentTarget.closest('.cards') as HTMLElement, tall = box.scrollHeight > box.clientHeight + 4; let v = was.v
       const f = () => { v *= 0.93; if (Math.abs(v) < 0.4) return; if (tall) box.scrollTop += v; else box.scrollLeft += v; requestAnimationFrame(f) }; f(); return

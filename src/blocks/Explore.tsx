@@ -4,7 +4,7 @@ import type * as THREE from 'three'
 import type { Block, Build, Doll, Pet } from '../core/types'
 import { hex } from '../core/colors'
 import { useGame } from '../core/store'
-import { say } from '../core/voice'
+import { say, named } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { PaperArt, PaperDoll, Puff } from '../core/three'
 import { Mover, type V3 } from '../core/mover'
@@ -113,7 +113,7 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     if (!pm.moving) pm.yaw = Math.atan2(dm.p[0] - pm.p[0] || camera.position.x - pm.p[0], dm.p[2] - pm.p[2] || camera.position.z - pm.p[2]) * 0.4 + Math.atan2(camera.position.x - pm.p[0], camera.position.z - pm.p[2]) * 0.6
     if (pg.current) { pg.current.position.set(...pm.p); pg.current.rotation.y = pm.yaw }
     if (home && hg.current) {
-      if (hm.step(dt, 2.2)) { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); say(`${home.name}가 새 집에서 코 자네.`, 'Sweet dreams!') }
+      if (hm.step(dt, 2.2)) { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); say(`${named(home.name)}가 새 집에서 코 자네.`, 'Sweet dreams!') }
       else if (hm.moving) ha.current.pose = 'walk'
       hg.current.position.set(...hm.p); hg.current.rotation.y = hm.moving ? hm.yaw : Math.atan2(camera.position.x - hm.p[0], camera.position.z - hm.p[2])
     }

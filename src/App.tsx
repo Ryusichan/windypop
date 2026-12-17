@@ -7,9 +7,17 @@ import { Cloud } from './core/ui'
 import { StickerToast } from './core/stickers'
 
 // 방은 들어갈 때 내려받는다 (첫 화면을 가볍게)
-const G = import.meta.glob('./*/*.tsx') as Record<string, () => Promise<{ default: () => JSX.Element }>>
-const at = (p: string) => lazy(G[p] ?? (async () => ({ default: () => <div>{p}</div> })))
-const ROOMS = { home: at('./home/Home.tsx'), fashion: at('./fashion/Studio.tsx'), cook: at('./cook/Kitchen.tsx'), blocks: at('./blocks/Blocks.tsx'), pets: at('./pets/PetRoom.tsx'), album: at('./album/Album.tsx'), village: at('./village/Village.tsx'), party: at('./party/Party.tsx'), parent: at('./album/Parent.tsx') }
+const ROOMS = {
+  home: lazy(() => import('./home/Home')),
+  fashion: lazy(() => import('./fashion/Studio')),
+  cook: lazy(() => import('./cook/Kitchen')),
+  blocks: lazy(() => import('./blocks/Blocks')),
+  pets: lazy(() => import('./pets/PetRoom')),
+  album: lazy(() => import('./album/Album')),
+  village: lazy(() => import('./village/Village')),
+  party: lazy(() => import('./party/Party')),
+  parent: lazy(() => import('./album/Parent')),
+}
 const Gallery = import.meta.env.DEV ? lazy(() => import('./Gallery')) : null
 
 const Wait = () => <div className="wait"><Cloud /></div>

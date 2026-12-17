@@ -29,3 +29,9 @@ export function say(ko: string, en?: string) {
 export const again = () => say(...last)
 export const lastLine = () => last[0]
 export const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel() }
+
+/** 받침이 있는 이름은 "구름이"처럼 부른다 (뒤에 가·랑·를·도·야 가 자연스럽게 붙는다) */
+const closed = (n: string) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0 }
+export const named = (n: string) => (closed(n) ? n + '이' : n)
+/** 부를 때: 초코야, 구름아 */
+export const hey = (n: string) => n + (closed(n) ? '아' : '야')
