@@ -1,0 +1,160 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Block, Build } from '../core/types'
+import { award, edit, keepPhoto, uid, upsert, useGame } from '../core/store'
+import { COLORS, COLOR_NAMES } from '../core/colors'
+import { Light, Stage3D } from '../core/three'
+import { Btn, CameraIcon, CheckIcon, Confetti, CopyIcon, DragCard, GiftIcon, HandIcon, PeekIcon, RoomBar, TrashIcon, TurnIcon, UndoIcon } from '../core/ui'
+import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
+import { say } from '../core/voice'
+import { sfx } from '../core/sfx'
+import { DollSvg, faceBox } from '../doll/Doll'
+import { PetFace } from '../pets/PetFace'
+import { GROUPS, GROUP_NAMES, SHAPES } from './shapes'
+import { MAX, cast, dropAt, foot, settle, top, centre } from './grid'
+import { PLANS, STARTS, THEMES, type Plan } from './plans'
+import { buildKey, usePic } from './pic'
+import { Blocks, Ghost, Land, Pick } from './World'
+import { Explore, type Guide } from './Explore'
+
+const One = ({ k, c }: { k: string; c?: string }) => { const b = useMemo<Block[]>(() => [{ k, x: 0, y: 0, z: 0, r: 0, c: c ?? SHAPES[k].c }], [k, c]), u = usePic(`s${k}.${c ?? ''}`, b); return u ? <img src={u} alt="" draggable={false} /> : null }
+export const BuildPic = ({ id, blocks, w = 300, h = 240 }: { id: string; blocks: Block[]; w?: number; h?: number }) => { const u = usePic(id, blocks, w, h); return u ? <img src={u} alt="" draggable={false} /> : null }
+const ThemePic = ({ k }: { k: string }) => { const t = THEMES[k], b = useMemo<Block[]>(() => [{ k: t.icon, x: 0, y: 0, z: 0, r: 0, c: SHAPES[t.icon].c }], [k]), u = usePic('t' + k, b, 200, 200); return u ? <img src={u} alt="" draggable={false} /> : null }
+
+const create = (theme: string, blocks: Block[] = [], plan?: string): Build => ({ id: uid(), name: '', theme, blocks: blocks.map((b) => ({ ...b })), at: Date.now(), plan })
+
+export default function Kingdom() {
+  const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
+  // arg: 작품 이름표, 또는 "play:이름표" 로 바로 들어가기
+  const [now, setNow] = useState<{ b: Build; play: boolean } | null>(() => { const play = !!arg?.startsWith('play:'), b = s.builds.find((x) => x.id === (play ? arg!.slice(5) : arg)); return b ? { b, play } : null })
+  useEffect(() => { if (!now) say('어느 나라에 지어 볼까? 골라 봐!', 'Where shall we build?') }, [!now])
+  if (now) return <Editor key={now.b.id} first={now.b} play={now.play} back={() => setNow(null)} />
+  const open = (b: Build, line: string, en: string) => { sfx.pop(); say(line, en); setNow({ b, play: false }) }
+  return <div className="room full kingdom"><RoomBar />
+    <div className="menu">
+      {Object.entries(THEMES).map(([k, t]) => <button key={k} className="card land" style={{ background: `linear-gradient(${t.sky} 55%, ${t.land} 55%)` }} aria-label={t.name[0]} onClick={() => open(create(k), `${t.name[0]}에 마음대로 지어 보자!`, t.name[1])}><ThemePic k={k} /></button>)}
+      <i className="rule" />
+      {Object.entries(PLANS).map(([k, p]) => <PlanCard key={k} id={'plan' + k} p={p} mark="1" onTap={() => open(create(p.theme, [], k), `${p.name[0]}! 반짝이는 자리에 똑같이 놓아 보자!`, p.name[1])} />)}
+      {Object.entries(STARTS).map(([k, p]) => <PlanCard key={k} id={'start' + k} p={p} mark="2" onTap={() => open(create(p.theme, p.blocks), `${p.name[0]}이야. 네가 이어서 지어 줄래?`, p.name[1])} />)}
+      {s.builds.length > 0 && <i className="rule" />}
+      {[...s.builds].sort((a, b) => b.at - a.at).map((b) => <button key={b.id} className="card" aria-label="내가 지은 것" style={{ background: THEMES[b.theme]?.sky }} onClick={() => open(b, '네가 지은 거네! 더 꾸며 볼까?', 'You built this!')}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button>)}
+    </div></div>
+}
+/** 본보기 칸. 1 = 따라 짓기(발자국처럼 순서가 있는 표시), 2 = 이어 짓기(더하기 표시) */
+const PlanCard = ({ id, p, mark, onTap }: { id: string; p: Plan; mark: '1' | '2'; onTap: () => void }) => <button className="card" aria-label={p.name[0]} style={{ background: THEMES[p.theme].far }} onClick={onTap}><BuildPic id={id} blocks={p.blocks} />
+  <span className="tag">{mark === '1' ? <svg viewBox="0 0 64 64"><rect x="8" y="30" width="26" height="26" rx="7" fill="#ff9db5" /><rect x="30" y="8" width="26" height="26" rx="7" fill="none" stroke="#ff9db5" strokeWidth="5" strokeDasharray="7 6" strokeLinecap="round" /></svg> : <svg viewBox="0 0 64 64"><path d="M32 13v38M13 32h38" stroke="#7fcf9a" strokeWidth="13" strokeLinecap="round" /></svg>}</span></button>
+
+const same = (a: Block, b: Block) => a.k === b.k && a.x === b.x && a.z === b.z && Math.abs(a.y - b.y) < 0.01
+function Editor({ first, play, back }: { first: Build; play: boolean; back: () => void }) {
+  const s = useGame((g) => g.s), [list, setList] = useState(first.blocks), hist = useRef<Block[][]>([]), [steps, setSteps] = useState(0), born = useRef(first)
+  const t = THEMES[first.theme] ?? THEMES.princess, plan = first.plan ? PLANS[first.plan] : undefined
+  const [tab, setTab] = useState(-1), [brush, setBrush] = useState<string | null>(null), [color, setColor] = useState<string | null>(null), [hand, setHand] = useState(false), [sel, setSel] = useState<Block | null>(null), [peek, setPeek] = useState(false)
+  const [ghost, setGhost] = useState<Block | null>(null), [mode, setMode] = useState<'build' | 'play' | 'gift'>(play ? 'play' : 'build'), [ask, setAsk] = useState(false), [yay, setYay] = useState(0), [shot, setShot] = useState<string | null>(null), [flash, setFlash] = useState(0)
+  const view = useRef<View>({ yaw: 0.5, pitch: 0.78, dist: first.blocks.length || first.plan ? 25 : 21, at: [0, 0.5, 0], min: 8, max: 40, lo: 0.2, hi: 1.45, roam: 8 }), eye = useRef<Eye | null>(null), pop = useRef<{ b: Block | null; t: number }>({ b: null, t: 0 }), guide = useRef<Guide | null>(null)
+  const seen = useMemo(() => (peek ? list.filter((b) => b.y < 2) : list), [list, peek]), turn = useRef(0), live = useRef(list); live.current = list
+
+  // 저절로 저장 (빈 땅은 남기지 않는다)
+  const keep = (blocks: Block[], more: Partial<Build> = {}) => { born.current = { ...born.current, ...more, blocks, at: Date.now() }; if (blocks.length) edit((g) => { g.builds = upsert(g.builds, born.current) }) }
+  const change = (next: Block[]) => { hist.current = [...hist.current.slice(-59), list]; setSteps(hist.current.length); setList(next); keep(next); if (next.length >= 10) award('castle') }
+  const undo = () => { const was = hist.current.pop(); if (!was) return; setSteps(hist.current.length); setList(was); keep(was); setSel(null) }
+
+  // ---- 따라 짓기: 아직 안 놓은 것 가운데 첫 모양을 반짝이게
+  const todo = useMemo(() => plan?.blocks.filter((p) => !list.some((b) => same(b, p))) ?? [], [plan, list]), step = todo[0], rings = todo.filter((p) => p.k === step.k && p.y === step.y)
+  const had = useRef(todo.length)
+  useEffect(() => {
+    if (!plan) return
+    if (step && step.k !== brush) { setColor(null) }
+    if (!step && had.current) { setYay((n) => n + 1); sfx.yay(); say('우와! 다 지었어! 이제 들어가 볼까?', 'You did it!'); setBrush(null) }
+    else if (step && had.current === plan.blocks.length) say(`${SHAPES[step.k].name[0]}! 반짝이는 블록을 골라서 놓아 봐.`, `${SHAPES[step.k].name[1]}!`)
+    had.current = todo.length
+  }, [todo.length, step?.k])
+
+  const paint = (k: string) => color ?? (step?.k === k ? step.c : SHAPES[k].c)
+  const aim = (k: string, r: number, e: { clientX: number; clientY: number }, from = seen): Block | null => {
+    const ray = rayAt(eye.current, e); if (!ray) return null
+    const o = ray.ray.origin.toArray(), d = ray.ray.direction.toArray(), h = cast(from, o, d); if (!h) return null
+    if (Math.max(Math.abs(h.p[0]), Math.abs(h.p[2])) > 9.5) return null
+    // 안내 자리 가까이면 그 자리에 딱 붙는다
+    if (step?.k === k) { let best: Block | null = null, m = 2.4; for (const p of rings) { const c = centre(p), u = (c[0] - o[0]) * d[0] + (c[1] + 0.5 - o[1]) * d[1] + (c[2] - o[2]) * d[2], x = Math.hypot(o[0] + d[0] * u - c[0], o[1] + d[1] * u - c[1] - 0.5, o[2] + d[2] * u - c[2]); if (x < m) { m = x; best = p } } if (best) return { ...best, c: paint(k) } }
+    const at = dropAt(from === seen ? live.current : from, k, r, h)
+    return at && { k, r, c: paint(k), ...at }
+  }
+  const add = (b: Block | null) => {
+    if (!b) { say('여기는 자리가 없네. 옆에 놓아 볼까?', 'Try next to it.'); return }
+    if (list.length >= MAX) { say('땅이 꽉 찼어! 새 나라에 또 지어 보자.', 'This land is full!'); return }
+    pop.current = { b, t: 0 }; change([...list, b]); setSel(null); sfx.put()
+    if (b.k === 'rainbow' || b.k === 'star' || b.k === 'gem' || b.k === 'crown') sfx.twinkle()
+  }
+  const choose = (b: Block | null) => { setSel(b); if (b) { sfx.pop(); say(SHAPES[b.k].name[0], SHAPES[b.k].name[1]) } }
+  const pickAt = (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e); return r ? cast(seen, r.ray.origin.toArray(), r.ray.direction.toArray())?.b ?? null : null }
+  const swap = (a: Block, b: Block) => { pop.current = { b, t: 0 }; change(list.map((x) => (x === a ? b : x))); setSel(b) }
+
+  const grabbed = useRef(false)
+  const touch = mode !== 'build' ? { onTap: (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e); if (r) guide.current?.tap(r) } } : {
+    onTap: (e: { clientX: number; clientY: number }) => {
+      if (brush && !hand) return add(aim(brush, turn.current, e))
+      const b = pickAt(e); if (!b && !list.length) say('아래에서 블록을 골라 끌어다 놓아 봐!', 'Drag a block!'); choose(b === sel ? null : b)
+    },
+    onHold: (e: { clientX: number; clientY: number }) => { const b = pickAt(e); if (b) { choose(b); setHand(true) } },
+    onGrab: (e: { clientX: number; clientY: number }) => (grabbed.current = !!sel && pickAt(e) === sel),
+    onDrag: (e: { clientX: number; clientY: number }) => { if (sel) setGhost(aim(sel.k, sel.r, { clientX: e.clientX, clientY: e.clientY - 20 }, list.filter((b) => b !== sel))) },
+    onLet: (e: unknown) => { if (e && ghost && sel) { swap(sel, { ...ghost, c: sel.c }); sfx.put() } setGhost(null) },
+  }
+  const spin = () => {
+    if (!sel) return
+    const r = (sel.r + 1) % 4, [x, , z] = centre(sel), rest = list.filter((b) => b !== sel), at = settle(rest, sel.k, r, x, sel.y, z)
+    turn.current = r
+    if (at) { swap(sel, { ...sel, ...at, r }); sfx.whee() }
+  }
+  const copy = () => {
+    if (!sel || list.length >= MAX) return
+    const [x, , z] = centre(sel), [w, d] = foot(sel.k, sel.r)
+    for (const [dx, dz] of [[w, 0], [-w, 0], [0, d], [0, -d]]) { const at = settle(list, sel.k, sel.r, x + dx, sel.y, z + dz); if (at && Math.abs(at.y - sel.y) < 0.01 && (at.x !== sel.x || at.z !== sel.z)) { const b = { ...sel, ...at }; pop.current = { b, t: 0 }; change([...list, b]); setSel(b); sfx.pop(); return } }
+    const at = settle(list, sel.k, sel.r, x, top(sel), z); if (at) { const b = { ...sel, ...at }; pop.current = { b, t: 0 }; change([...list, b]); setSel(b); sfx.pop() }
+  }
+  const snap = async () => {
+    const b = await eye.current?.shot(900); if (!b) return
+    sfx.snap(); setFlash((n) => n + 1); await keepPhoto('build', b, born.current.id); setShot(URL.createObjectURL(b)); say('찰칵! 사진첩에 넣어 둘게.', 'Say cheese!'); award('photo')
+  }
+  useEffect(() => () => { if (shot) URL.revokeObjectURL(shot) }, [shot])
+  const enter = (how: 'play' | 'gift') => {
+    setSel(null); setGhost(null); setPeek(false); setMode(how); view.current = { ...view.current, dist: 9, pitch: 0.5, yaw: 0.35, min: 5, max: 20, lo: 0.25, hi: 1.2, roam: 0 }
+    if (how === 'play') say('내가 지은 곳에 들어왔어! 가고 싶은 곳을 눌러 봐.', "Let's look around!")
+    setTimeout(() => award(how === 'gift' ? 'home' : 'explore'), how === 'gift' ? 7000 : 5000)
+  }
+  const leave = () => { setMode('build'); view.current = { ...view.current, dist: 25, pitch: 0.78, at: [0, 0.5, 0], min: 8, max: 40, lo: 0.2, hi: 1.45, roam: 8 }; say('더 지어 볼까?', 'Keep building!') }
+  useEffect(() => { if (play) enter('play') }, [])
+
+  const doll = s.dolls.find((d) => d.id === s.doll) ?? s.dolls[0], home = s.pets.find((p) => p.id === born.current.pet), pets = s.pets.filter((p) => p !== home), pet = pets.find((p) => p.id === s.pet) ?? pets[0]
+  const groups: [string, string[]][] = plan && step ? [[step.k, [...new Set(plan.blocks.map((b) => b.k))]]] : [[t.icon, t.first], ...GROUPS], cards = (groups[tab + 1] ?? groups[0])[1]
+  const choosing = (k: string) => { setHand(false); setSel(null); turn.current = 0; setBrush(k); say(SHAPES[k].name[0], SHAPES[k].name[1]) }
+
+  return <div className={`room kingdom ${mode !== 'build' ? 'full' : ''}`}>
+    <div className="stage">
+      <Touch view={view} eye={eye} {...touch}>
+        <Stage3D fov={32} at={[12, 18, 20]}><Rig view={view} eye={eye} speed={mode === 'build' ? 7 : 4.5} /><Light size={mode === 'build' ? 15 : 15} warm={t.light} /><Land theme={first.theme} grid={mode === 'build'} />
+          {mode === 'build' ? <><Blocks list={seen} pop={pop} />{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong />}{sel && !ghost && <Pick b={sel} />}</>
+            : <Explore build={born.current} doll={doll} pet={pet} home={home} gift={mode === 'gift'} view={view} guide={guide} />}
+        </Stage3D>
+      </Touch>
+      {mode === 'build' ? <>
+        <div className="side left low"><Btn label="되돌리기" className={steps ? '' : 'off'} onTap={undo}><UndoIcon /></Btn>{!sel && <Btn label="블록 고르기" on={hand} onTap={() => { setHand(!hand); setSel(null); if (!hand) say('옮기거나 바꾸고 싶은 블록을 눌러 봐.', 'Pick a block.') }}><HandIcon /></Btn>}</div>
+        {sel ? <div className="foot"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
+          : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
+      </> : <>
+        <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); say(d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${p.name}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
+      </>}
+      {flash > 0 && <div className="flash" key={flash} />}
+      {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
+    </div>
+    <RoomBar back={mode !== 'build' ? leave : back} />
+    {mode === 'build' && <div className="tray">
+      <div className="tabs">{groups.map(([k], i) => <Btn key={k + i} label={i ? GROUP_NAMES[i - 1] : plan && step ? '본보기 블록' : t.name[0]} on={tab === i - 1} onTap={() => { setTab(i - 1); say(i ? GROUP_NAMES[i - 1] : t.name[0]) }}><One k={k} /></Btn>)}</div>
+      <div className="cards" key={tab}>{cards.map((k) => <DragCard key={k} className={step?.k === k && brush !== k ? 'want' : ''} label={SHAPES[k].name[0]} on={brush === k && !hand} art={<One k={k} c={color ?? (step?.k === k ? step.c : undefined)} />} onTap={() => { sfx.tap(); choosing(k) }} onMove={(e) => { if (brush !== k) { setBrush(k); turn.current = 0; setHand(false) } setGhost(e && aim(k, 0, e)) }} onDrop={(e) => { setHand(false); add(aim(k, 0, e)) }} />)}</div>
+      <div className="dots">{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(sel ? sel.c : color) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { sfx.tap(); say(...COLOR_NAMES[c]); setColor(c); if (sel) swap(sel, { ...sel, c }) }} />)}</div>
+    </div>}
+    {ask && <div className="sheet" onClick={() => setAsk(false)}><div className="faces">{s.pets.map((p) => <button key={p.id} className={`card ${born.current.pet === p.id ? 'on' : ''}`} aria-label={p.name + '에게 선물'} onClick={() => { setAsk(false); keep(list, { pet: p.id }); sfx.yay(); say(`${p.name}에게 집을 선물했어! 정말 좋아해!`, `A new home for you!`); setYay((n) => n + 1); enter('gift') }}><PetFace id={p.id} /></button>)}</div></div>}
+    <Confetti k={yay} />
+  </div>
+}
+const DoorIcon = () => <svg viewBox="0 0 64 64"><path d="M12 57V26C12 -1 52 -1 52 26V57Z" fill="#fff" /><path d="M19 57V27C19 8 45 8 45 27V57Z" fill="#ffd9bd" /><circle cx="39" cy="36" r="3.500" fill="#ff9db5" /></svg>
+

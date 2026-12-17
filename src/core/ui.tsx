@@ -66,18 +66,42 @@ export const NextIcon = () => <svg viewBox="0 0 64 64"><path d="m26 14 18 18-18 
 export const PlusIcon = () => <svg viewBox="0 0 64 64"><path d="M32 14v36M14 32h36" stroke="#ff9db5" strokeWidth="11" strokeLinecap="round" /></svg>
 
 /** 누르거나(onTap) 판 밖으로 끌어다 놓을 수 있는(onDrop) 칸 */
-export function DragCard({ label, on, art, onTap, onDrop }: { label: string; on?: boolean; art: ReactNode; onTap: () => void; onDrop: (e: { clientX: number; clientY: number }) => void }) {
-  const [fly, setFly] = useState<{ x: number; y: number } | null>(null), g = useRef<{ x: number; y: number; go: boolean } | null>(null), skip = useRef(false)
+export function DragCard({ label, on, art, onTap, onDrop, onMove, className = '' }: { className?: string; /** 무대 위를 지나는 동안의 자리 (밖이거나 끝나면 null). 있으면 무대 위에서는 그림 대신 이것이 보여 준다 */ onMove?: (e: { clientX: number; clientY: number } | null) => void; label: string; on?: boolean; art: ReactNode; onTap: () => void; onDrop: (e: { clientX: number; clientY: number }) => void }) {
+  const [fly, setFly] = useState<{ x: number; y: number } | null>(null), skip = useRef(false)
+  // 브라우저에 맡기면 비스듬히 끌 때 "넘기기"로 알고 끌기를 끊어 버린다. 그래서 넘기기도 직접 한다:
+  // 넘칠 때만, 넘기는 쪽으로 움직이면 넘기고, 판 밖으로 나가면 언제든 끌기가 된다.
+  const g = useRef<{ x: number; y: number; px: number; py: number; v: number; go: '' | 'drag' | 'pan' } | null>(null)
+  const start = (e: RPE) => { g.current = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, v: 0, go: '' } }
+  const move = (e: RPE) => {
+    const s = g.current; if (!s) return
+    const box = e.currentTarget.closest('.cards') as HTMLElement | null, t = e.currentTarget.closest('.tray')?.getBoundingClientRect(), out = !!t && (e.clientX < t.left || e.clientY < t.top)
+    const wide = !!box && box.scrollWidth > box.clientWidth + 4, tall = !!box && box.scrollHeight > box.clientHeight + 4
+    if (!s.go) {
+      const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.hypot(dx, dy) < 12) return
+      s.go = (tall && dy > dx * 1.2) || (wide && dx > dy * 1.2) ? 'pan' : 'drag'; e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    if (s.go === 'pan' && out) s.go = 'drag'
+    if (s.go === 'pan') { const d = tall ? s.py - e.clientY : s.px - e.clientX; if (tall) box!.scrollTop += d; else box!.scrollLeft += d; s.v = s.v * 0.5 + d * 0.5 }
+    else if (onMove) { onMove(out ? { clientX: e.clientX, clientY: e.clientY - 24 } : null); setFly(out ? null : { x: e.clientX, y: e.clientY }) } else setFly({ x: e.clientX, y: e.clientY })
+    s.px = e.clientX; s.py = e.clientY
+  }
   const end = (e: RPE, ok: boolean) => {
-    const was = g.current; g.current = null; setFly(null)
+    const was = g.current; g.current = null; setFly(null); if (was?.go === 'drag') onMove?.(null)
     if (!was?.go) return
     skip.current = true; setTimeout(() => { skip.current = false }, 60)
+    if (was.go === 'pan') {
+      const box = e.currentTarget.closest('.cards') as HTMLElement, tall = box.scrollHeight > box.clientHeight + 4; let v = was.v
+      const f = () => { v *= 0.93; if (Math.abs(v) < 0.4) return; if (tall) box.scrollTop += v; else box.scrollLeft += v; requestAnimationFrame(f) }; f(); return
+    }
     const t = e.currentTarget.closest('.tray')?.getBoundingClientRect()
     if (ok && t && (e.clientX < t.left || e.clientY < t.top)) onDrop({ clientX: e.clientX, clientY: e.clientY - 24 })
   }
-  return <><button type="button" className={`card ${on ? 'on' : ''}`} aria-label={label}
-    onPointerDown={(e) => { g.current = { x: e.clientX, y: e.clientY, go: false } }}
-    onPointerMove={(e) => { const s = g.current; if (!s) return; if (!s.go && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12) { s.go = true; e.currentTarget.setPointerCapture(e.pointerId) } if (s.go) setFly({ x: e.clientX, y: e.clientY }) }}
-    onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onClick={() => { if (!skip.current) onTap() }}>{art}</button>
+  return <><button type="button" className={`card grab ${on ? 'on' : ''} ${className}`} aria-label={label}
+    onPointerDown={start} onPointerMove={move} onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onClick={() => { if (!skip.current) onTap() }}>{art}</button>
     {fly && <div className="fly" style={{ left: fly.x, top: fly.y }}>{art}</div>}</>
 }
+export const TurnIcon = () => <svg viewBox="0 0 64 64"><path d="M50 32a18 18 0 1 1-6-13.400" fill="none" stroke="#c9a2f0" strokeWidth="8" strokeLinecap="round" /><path d="M51 8v15H36z" fill="#c9a2f0" stroke="#c9a2f0" strokeWidth="5" strokeLinejoin="round" /></svg>
+export const CopyIcon = () => <svg viewBox="0 0 64 64"><rect x="9" y="9" width="32" height="32" rx="9" fill="#bfe3f8" /><rect x="22" y="22" width="34" height="34" rx="9" fill="#7fbde6" /><path d="M39 31v16M31 39h16" stroke="#fff" strokeWidth="6" strokeLinecap="round" /></svg>
+export const HandIcon = () => <svg viewBox="-34 -8 80 100"><path d="M0 0c-7 0-11 5-11 11v36l-9-8c-5-4-12-3-14 2-2 4-1 7 1 10l18 27c4 6 9 9 17 9h15c12 0 20-8 22-19l4-25c1-7-3-12-9-12-3 0-5 1-7 3-1-5-4-7-9-7-3 0-6 1-8 4-1-4-4-6-8-6V11C12 5 7 0 0 0z" fill="#ffd9bd" stroke="#f3b79b" strokeWidth="5" strokeLinejoin="round" /></svg>
+export const PeekIcon = () => <svg viewBox="0 0 64 64"><path d="M32 8 7 28c-2 2-1 5 2 5h46c3 0 4-3 2-5z" fill="#ffc2d1" transform="translate(0 -4) rotate(-9 32 20)" /><path d="M13 36h38v15c0 3-2 5-5 5H18c-3 0-5-2-5-5z" fill="#ffe6cf" /><circle cx="32" cy="45" r="6" fill="#8fb9e0" /><circle cx="34" cy="43" r="2" fill="#fff" /></svg>
+export const GiftIcon = () => <svg viewBox="0 0 64 64"><rect x="10" y="28" width="44" height="28" rx="7" fill="#ffc2d1" /><rect x="6" y="18" width="52" height="14" rx="6" fill="#ff9db5" /><rect x="27" y="18" width="10" height="38" fill="#ffe08a" /><path d="M32 18C20 18 16 6 24 6c6 0 8 8 8 12 0-4 2-12 8-12 8 0 4 12-8 12z" fill="#ffd166" /></svg>

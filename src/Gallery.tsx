@@ -4,6 +4,20 @@ import { HAIR, HAIR_COLORS } from './doll/hair'
 import { WEAR, WearIcon } from './doll/wardrobe'
 import { DECO, DecoIcon } from './doll/deco'
 import { newDoll } from './core/store'
+import { useRef } from 'react'
+import { Light, PaperDoll, Stage3D } from './core/three'
+import { KINDS, PetModel, PET_WEAR, newAct, type Pose } from './pets/PetModel'
+
+const One = ({ kind, pose, x, z, pat = 0, wear, foam }: { kind: string; pose: Pose; x: number; z: number; pat?: number; wear?: string[]; foam?: number }) => {
+  const act = useRef({ ...newAct(pose), pat })
+  return <group position={[x, 0, z]} rotation-y={0.35}><PetModel kind={kind} act={act} foam={foam} wear={Object.fromEntries((wear ?? []).map((id) => [PET_WEAR[id].slot, { id, c: PET_WEAR[id].c }]))} /></group>
+}
+const Pets = () => <div style={{ height: '100vh' }}><Stage3D at={[0, 4.6, 9.5]} fov={40}><color attach="background" args={['#ffe9ee']} /><Light size={9} />
+  <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[40, 40]} /><meshLambertMaterial color="#f7d9b8" /></mesh>
+  {Object.keys(KINDS).map((k, i) => <One key={k} kind={k} pose="stand" x={-3 + i * 1.5} z={2.6} />)}
+  {(['sit', 'lie', 'sleep', 'eat', 'beg', 'stretch', 'run'] as Pose[]).map((p, i) => <One key={p} kind={Object.keys(KINDS)[i % 4]} pose={p} x={-4.2 + i * 1.4} z={0.9} />)}
+  {[['crown', 'ribbon', 'knit'], ['bow', 'bell', 'cape'], ['party', 'scarf', 'wings'], ['flower', 'pearl', 'tutu'], ['beanie']].map((w, i) => <One key={i} kind={Object.keys(KINDS)[i % 4]} pose="sit" pat={i === 4 ? 1 : 0} x={-3.4 + i * 1.5} z={-1} wear={w} />)}
+  <One kind="choco" pose="stand" foam={1} x={4} z={2.4} /><group position={[3.6, 0, -1]}><PaperDoll d={newDoll({ hair: { id: 'twin', c: 'pink' } })} /></group></Stage3D></div>
 
 export default function Gallery() {
   const at = location.hash.slice(8), hairs = Object.keys(HAIR), hc = Object.keys(HAIR_COLORS)
@@ -11,6 +25,7 @@ export default function Gallery() {
   const look = (wear: Record<string, string>, i: number) => newDoll({ skin: SKINS[i % 6], eyes: i % 3, hair: { id: hairs[i % 10], c: hc[(i * 3) % 10] }, wear: Object.fromEntries(Object.entries(wear).map(([k, id]) => [k, { id, c: WEAR[id].c }])) })
   const of = (slot: string) => Object.keys(WEAR).filter((k) => WEAR[k].slot === slot)
   return <div style={{ overflow: 'auto', height: '100%', background: '#fff6ea' }}>
+    {at === '-pets' && <Pets />}
     {at === '' && hairs.map((h, i) => <span key={h} style={cell}><DollSvg d={newDoll({ hair: { id: h, c: hc[i] }, skin: SKINS[i % 6], eyes: i % 3 })} /></span>)}
     {at === '-dress' && of('dress').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ dress: id, shoes: 'flat' }, i)} /></span>)}
     {at === '-sep' && of('top').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ top: id, bottom: of('bottom')[i % of('bottom').length], socks: of('socks')[i % 4], shoes: of('shoes')[i % 6] }, i)} /></span>)}

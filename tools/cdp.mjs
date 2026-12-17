@@ -12,6 +12,8 @@ export async function open(url, { w = 1024, h = 700, out = '.', safe } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'lwh-')), port = 9400 + Math.floor(Math.random() * 500)
   mkdirSync(out, { recursive: true })
   const proc = spawn(EDGE, ['--headless=new', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
+  // 도중에 멈춰도 내가 띄운 창은 꼭 닫는다
+  process.on('exit', () => { try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } })
   let t
   for (let i = 0; i < 60 && !t; i++) { await sleep(250); try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === 'page') } catch { /* 아직 */ } }
   const ws = new WebSocket(t.webSocketDebuggerUrl)
@@ -51,7 +53,7 @@ export async function open(url, { w = 1024, h = 700, out = '.', safe } = {}) {
     async circle([x, y], r, turns = 4, ms = 10) { await p.path(Array.from({ length: turns * 16 + 1 }, (_, i) => [x + Math.cos(i * Math.PI / 8) * r, y + Math.sin(i * Math.PI / 8) * r]), ms) },
     async pinch([x, y], a, b) { for (let i = 0; i <= 10; i++) { const d = a + (b - a) * i / 10; await T(i ? 'touchMove' : 'touchStart', [[x - d, y], [x + d, y]]); await sleep(16) } await T('touchEnd', []) },
     async shot(name) { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, name + '.png'), Buffer.from(r.result.data, 'base64')) },
-    async until(expr, ms = 20000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await js(expr)) return true; await sleep(200) } console.log('⚠ 기다렸지만 안 됨:', expr); return false },
+    async until(expr, ms = 20000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await js(expr)) return true; await sleep(200) } console.log('⚠ 기다렸지만 안 됨:', expr, [...new Set(errors)].slice(0, 3).join('\n')); return false },
     async close() { if (errors.length) console.log('오류 ' + errors.length + '개\n' + [...new Set(errors)].slice(0, 6).join('\n---\n')); ws.close(); try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } await sleep(400); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { /* 임시 폴더 */ } },
   }
   return p

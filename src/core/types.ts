@@ -27,7 +27,7 @@ export interface Doll {
 export interface Dish { id: string; recipe: string; colors: Record<string, string>; /** 쌓은 속재료, 찍은 쿠키 모양 */ layers?: string[]; toppings: Placed[]; lines: Stroke[]; at: number }
 
 export interface Block { k: string; x: number; y: number; z: number; r: number; c: string }
-export interface Build { id: string; name: string; theme: string; blocks: Block[]; at: number; /** 이 집에 사는 동물 */ pet?: string }
+export interface Build { id: string; name: string; theme: string; blocks: Block[]; at: number; /** 이 집에 사는 동물 */ pet?: string; /** 따라 짓는 본보기 */ plan?: string }
 
 export interface Pet {
   id: string

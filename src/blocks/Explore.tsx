@@ -1,0 +1,147 @@
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import type * as THREE from 'three'
+import type { Block, Build, Doll, Pet } from '../core/types'
+import { hex } from '../core/colors'
+import { useGame } from '../core/store'
+import { say } from '../core/voice'
+import { sfx } from '../core/sfx'
+import { PaperArt, PaperDoll, Puff } from '../core/three'
+import { Mover, type V3 } from '../core/mover'
+import type { View } from '../core/view'
+import type { Mood } from '../doll/Doll'
+import { DishArt } from '../cook/food'
+import { KINDS, PetModel, newAct } from '../pets/PetModel'
+import { SHAPES } from './shapes'
+import { N, at3, cast, centre, covered, nearest, reach, route, top, walkable, type Hit, type Spot } from './grid'
+import { Blocks } from './World'
+
+const H = 1.32, PET = 0.62
+/** 밖에서 눌렀을 때 부르는 문 */
+export interface Guide { tap: (r: THREE.Raycaster) => void }
+
+/** 지은 곳에 들어가서 논다 (3D 안쪽) */
+export function Explore({ build, doll, pet, home, gift, view, guide }: { build: Build; doll: Doll; pet: Pet; /** 이 집에 사는 동물 */ home?: Pet; /** 방금 선물했나 */ gift?: boolean; view: MutableRefObject<View>; guide: MutableRefObject<Guide | null> }) {
+  const list = build.blocks, { camera } = useThree(), dishes = useGame((g) => g.s.dishes)
+  const cells = useMemo(() => walkable(list), [list])
+  // 앞마당에서 시작해 들어간다
+  const start = useMemo<Spot>(() => {
+    // 문이 있으면 문 앞 두세 칸, 없으면 앞마당
+    const door = list.find((b) => (b.k === 'gate' || b.k === 'door' || b.k === 'arch') && b.y === 0)
+    if (door) { const [x, , z] = centre(door), i = Math.floor(x + 8); for (const n of [3, 2, 4, 1]) { const j = Math.floor(z + 8) + n; if (j < N && cells[j * N + i].floors.includes(0)) return { i, j, y: 0 } } }
+    for (let j = N - 1; j >= 0; j--) for (const i of [7, 8, 6, 9, 5, 10, 4, 11, 3, 12]) if (cells[j * N + i].floors.includes(0)) return { i, j, y: 0 }; return { i: 8, j: 15, y: 0 } }, [cells])
+  const all = useMemo(() => reach(cells, start), [cells, start])
+  // 사는 자리: 지붕 밑 → 문 옆 → 아무 데나
+  const nest = useMemo(() => all.find((s) => s.n! > 1 && covered(cells, s)) ?? all[Math.min(all.length - 1, 30)], [all, cells])
+  const sm = useRef<Mover>(), dm = (sm.current ??= new Mover(at3(start))), sp = useRef<Mover>(), pm = (sp.current ??= new Mover([at3(start)[0] + 1, 0, at3(start)[2]])), sh = useRef<Mover>(), hm = (sh.current ??= new Mover(gift ? [at3(start)[0] - 1, 0, at3(start)[2]] : at3(nest)))
+  const spot = useRef(start), pspot = useRef(start), near = useRef({ x: 0, y: 0, z: 0, on: true }), then = useRef<(() => void) | null>(null), wait = useRef(0)
+  const [mood, setMood] = useState<Mood>('open'), [puff, setPuff] = useState<{ k: number; at: V3; c: string; heart: boolean }>({ k: 0, at: [0, 0, 0], c: '#ff8fb0', heart: true }), [hid, setHid] = useState<Set<Block>>(new Set()), hk = useRef('')
+  const rest = useRef<{ kind: 'ride' | 'lie' | 'sit'; b: Block } | null>(null), dg = useRef<THREE.Group>(null), pg = useRef<THREE.Group>(null), hg = useRef<THREE.Group>(null), pa = useRef(newAct('stand')), ha = useRef(newAct('sit')), tick = useRef(0), t0 = useRef(0)
+  const shown = useMemo(() => (hid.size ? list.filter((b) => !hid.has(b)) : list), [list, hid])
+  const burst = (at: V3, c: string, heart = true) => setPuff((p) => ({ k: p.k + 1, at, c, heart }))
+
+  useEffect(() => {
+    if (!gift || !home) return
+    ha.current.pose = 'happy'; burst([hm.p[0], 0.8, hm.p[2]], '#ff8fb0')
+    const t = setTimeout(() => { hm.go(route(all.find((s) => s.i === nest.i && s.j === nest.j && s.y === nest.y)!).map(at3)) }, 1800)
+    return () => clearTimeout(t)
+  }, [])
+
+  const doAct = (b: Block) => {
+    const a = SHAPES[b.k].act, [x, , z] = centre(b), c = hex(b.c), up: V3 = [x, b.y + Math.min(1.6, SHAPES[b.k].h) * 0.6, z]
+    if (a === 'sleep') { rest.current = { kind: 'lie', b }; setMood('closed'); sfx.ding(); say('침대가 폭신폭신해. 코 자자.', 'Good night!') }
+    else if (a === 'ride') { rest.current = { kind: 'ride', b }; setMood('joy'); sfx.whee(); say('빙글빙글! 신난다!', 'Round and round!') }
+    else if (a === 'seat') { rest.current = { kind: 'sit', b }; sfx.put(); say('의자에 앉았어.', 'Sit down.') }
+    else if (a === 'eat') { const d = dishes[dishes.length - 1]; setMood('eat'); sfx.munch(); say(d ? '내가 만든 음식이야! 냠냠!' : '부엌에서 요리하면 여기에 차려져!', 'Yummy!'); setTimeout(() => setMood('joy'), 1300) }
+    else if (a === 'smell') { setMood('joy'); sfx.twinkle(); burst(up, c); say(b.k === 'lolly' ? '달콤한 냄새가 나!' : '아이 예쁘다!', 'So pretty!') }
+    else if (a === 'splash') { setMood('joy'); sfx.water(); burst([x, b.y + 0.3, z], '#8fd0f5', false); say('첨벙첨벙!', 'Splash!') }
+    else if (a === 'shake') { sfx.pop(); burst([x, b.y + 1.5, z], '#ff8f8f'); say('나무에서 열매 냄새가 나!', 'A tree!') }
+    else if (a) { setMood('joy'); sfx.twinkle(); burst(up, c === '#fffaf5' ? '#ffd166' : c, false); say('반짝반짝!', 'Sparkle!') }
+  }
+  const walk = (to: Spot, after?: () => void) => {
+    if (rest.current) { dm.put(at3(spot.current)); rest.current = null }
+    setMood('open')
+    // 걷는 중이면 지금 향하는 칸에서 이어 간다
+    const now = dm.moving && dm.path[0] ? all.find((s) => { const q = at3(s); return q.every((v, i) => Math.abs(v - dm.path[0][i]) < 0.01) }) : undefined
+    const from = now ?? spot.current, way = route(nearestTo(reach(cells, from), to))
+    if (dm.moving) dm.path = dm.path.slice(0, 1)
+    spot.current = way[way.length - 1]; then.current = after ?? null
+    dm.go(way.slice(1).map(at3)); if (way.length < 2 && !dm.moving) { after?.(); then.current = null }
+    wait.current = 0.35
+  }
+  guide.current = {
+    tap: (r) => {
+      const hit = cast(shown, r.ray.origin.toArray(), r.ray.direction.toArray()) as Hit | null
+      if (!hit) return
+      // 동물을 눌렀나
+      for (const [m, p, act] of [[pm, pet, pa], [hm, home, ha]] as const) if (p) {
+        const o = r.ray.origin, d = r.ray.direction, u = (m.p[0] - o.x) * d.x + (m.p[1] + 0.35 - o.y) * d.y + (m.p[2] - o.z) * d.z
+        if (u < hit.t + 0.4 && Math.hypot(o.x + d.x * u - m.p[0], o.y + d.y * u - m.p[1] - 0.35, o.z + d.z * u - m.p[2]) < 0.5) {
+          act.current.pat = 1; setTimeout(() => { act.current.pat = 0 }, 1600); burst([m.p[0], m.p[1] + 0.6, m.p[2]], '#ff8fb0'); KINDS[p.id]?.cat ? sfx.purr() : sfx.bark(); say(`${p.name}${KINDS[p.id]?.cat ? '! 야옹!' : '! 멍멍!'}`); return
+        }
+      }
+      const b = hit.b
+      if (b && SHAPES[b.k].act) { const [x, y, z] = centre(b), s = nearest(all, x, y, z); walk(s, () => doAct(b)); sfx.tap(); return }
+      walk(nearest(all, hit.p[0], hit.p[1], hit.p[2])); sfx.tap(); burst([hit.p[0], hit.p[1], hit.p[2]], '#ffffff', false)
+    },
+  }
+  useFrame(({ clock }, raw) => {
+    const dt = Math.min(raw, 0.05), t = clock.elapsedTime
+    if (dm.step(dt, 2.7)) { const f = then.current; then.current = null; f?.() }
+    const o = rest.current; let p = dm.p
+    if (o) {
+      const [x, y, z] = centre(o.b)
+      if (o.kind === 'ride') { const a = -t * 0.55 + t0.current; p = [x + Math.cos(a) * 0.98, y + 0.6 + Math.sin(t * 2.2) * 0.08, z - Math.sin(a) * 0.98]; p[2] = z + Math.sin(-a) * 0.98 }
+      else if (o.kind === 'lie') p = [x, y + 0.52, z]; else p = [x, y + 0.4, z]
+    }
+    near.current.x = dm.p[0]; near.current.y = dm.p[1]; near.current.z = dm.p[2]
+    if (dg.current) {
+      const bob = dm.moving ? Math.abs(Math.sin(dm.t * 9)) * 0.07 : 0
+      dg.current.position.set(p[0], p[1] + bob, p[2])
+      dg.current.rotation.z = 0
+    }
+    if (lean.current) lean.current.rotation.z = o?.kind === 'lie' ? Math.PI / 2 : dm.moving ? Math.sin(dm.t * 9) * 0.07 : Math.sin(t * 1.4) * 0.015
+    // 동물은 한 발 뒤에서 따라온다
+    wait.current -= dt
+    if (wait.current < 0 && wait.current > -1) {
+      wait.current = -2
+      const r = reach(cells, pspot.current), to = r.find((s) => s.i === spot.current.i && s.j === spot.current.j && Math.abs(s.y - spot.current.y) < 0.01), way = to ? route(to) : []
+      const end = way.length > 1 ? way.slice(0, -1) : way
+      if (end.length) { if (pm.moving) pm.path = pm.path.slice(0, 1); pm.go(end.slice(1).map(at3)); pspot.current = end[end.length - 1] }
+    }
+    pm.step(dt, 2.9); pa.current.pose = pm.moving ? 'run' : dm.moving ? 'stand' : 'sit'
+    if (!pm.moving) pm.yaw = Math.atan2(dm.p[0] - pm.p[0] || camera.position.x - pm.p[0], dm.p[2] - pm.p[2] || camera.position.z - pm.p[2]) * 0.4 + Math.atan2(camera.position.x - pm.p[0], camera.position.z - pm.p[2]) * 0.6
+    if (pg.current) { pg.current.position.set(...pm.p); pg.current.rotation.y = pm.yaw }
+    if (home && hg.current) {
+      if (hm.step(dt, 2.2)) { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); say(`${home.name}가 새 집에서 코 자네.`, 'Sweet dreams!') }
+      else if (hm.moving) ha.current.pose = 'walk'
+      hg.current.position.set(...hm.p); hg.current.rotation.y = hm.moving ? hm.yaw : Math.atan2(camera.position.x - hm.p[0], camera.position.z - hm.p[2])
+    }
+    // 카메라는 인형을 따라가고, 사이를 가리는 블록은 잠깐 비켜 준다
+    const v = view.current; v.at = [p[0], p[1] + 0.6, p[2]]
+    tick.current -= dt
+    if (tick.current > 0) return
+    tick.current = 0.15
+    const h = new Set<Block>(), me = all.find((s) => { const q = at3(s); return Math.abs(q[0] - dm.p[0]) < 0.51 && Math.abs(q[2] - dm.p[2]) < 0.51 && Math.abs(q[1] - dm.p[1]) < 0.4 }), y = dm.p[1]
+    if (me && covered(cells, me)) for (const b of list) if (b.y >= y + 1.2) h.add(b)
+    const cp = camera.position, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw)
+    for (const side of [-0.45, 0, 0.45]) {
+      const q = [dm.p[0] + cy * side, y + 0.75, dm.p[2] - sy * side], d = [q[0] - cp.x, q[1] - cp.y, q[2] - cp.z], far = Math.hypot(...d), u = d.map((n) => n / far)
+      let rest = list.filter((b) => !h.has(b))
+      for (let i = 0; i < 12; i++) { const c = cast(rest, [cp.x, cp.y, cp.z], u); if (!c?.b || c.t > far - 0.35) break; if (top(c.b) > y + 0.55) h.add(c.b); rest = rest.filter((b) => b !== c.b) }
+    }
+    const k = [...h].map((b) => list.indexOf(b)).sort().join()
+    if (k !== hk.current) { hk.current = k; setHid(h) }
+  })
+  const lean = useRef<THREE.Group>(null), dish = dishes[dishes.length - 1]
+  return <><Blocks list={shown} near={near} />
+    {dish && shown.filter((b) => b.k === 'table').map((b, i) => { const [x, y, z] = centre(b); return <group key={i} position={[x, y + 0.74, z]}><Sticker dish={dish} /></group> })}
+    <group ref={dg}><group ref={lean}><PaperDoll d={doll} h={H} mood={mood} shadow={!rest.current} /></group></group>
+    <group ref={pg}><PetModel kind={pet.id} act={pa} wear={pet.wear} size={PET} /></group>
+    {home && <group ref={hg}><PetModel kind={home.id} act={ha} wear={home.wear} size={PET} /></group>}
+    <group position={puff.at}><Puff k={puff.k} c={puff.c} heart={puff.heart} at={[0, 0.1, 0]} /></group>
+  </>
+}
+const Sticker = ({ dish }: { dish: NonNullable<ReturnType<typeof useGame.getState>['s']['dishes'][0]> }) => <PaperArt id={'dish' + dish.id + dish.at} art={<DishArt d={dish} />} box="0 30 400 350" w={0.9} h={0.79} />
+function nearestTo(list: Spot[], to: Spot) { const [x, y, z] = at3(to); return list.find((s) => s.i === to.i && s.j === to.j && Math.abs(s.y - to.y) < 0.01) ?? nearest(list, x, y, z) }
+

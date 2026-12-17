@@ -1,0 +1,53 @@
+// 분위기와 본보기(따라 짓기·이어 짓기).
+import type { Block } from '../core/types'
+import { SHAPES } from './shapes'
+import { foot } from './grid'
+
+export interface Theme { name: [string, string]; sky: string; far: string; land: string; check: string; side: string; light: string; icon: string; /** 처음 고르는 색 */ c: string; /** 땅 둘레 장식: 모양과 색 */ deco: [string, string][]; /** 먼저 보여 줄 모양 */ first: string[] }
+export const THEMES: Record<string, Theme> = {
+  princess: { name: ['공주 나라', 'Princess land'], sky: '#ffe1ea', far: '#fff3f6', land: '#c4e8b4', check: '#b9e1a8', side: '#e6c3a0', light: '#fff1e0', icon: 'crown', c: 'pink', deco: [['tree', 'pink'], ['flower', 'lavender'], ['flower', 'butter'], ['grass', 'green'], ['heart', 'pink']], first: ['tower', 'cone', 'gate', 'rampart', 'crown', 'heart'] },
+  ice: { name: ['얼음 나라', 'Ice land'], sky: '#d8ecfb', far: '#f4fbff', land: '#f5fbff', check: '#e8f4fc', side: '#b9dcf2', light: '#f4f8ff', icon: 'ice', c: 'sky', deco: [['tree', '#d4ecf7'], ['gem', 'sky'], ['ice', '#c9ecfb'], ['gem', 'lavender']], first: ['ice', 'gem', 'tower', 'dome', 'cone', 'star'] },
+  rainbow: { name: ['무지개 마을', 'Rainbow village'], sky: '#cfeafc', far: '#fffbe9', land: '#bfe6a6', check: '#b3dd99', side: '#e0bb90', light: '#fff4de', icon: 'rainbow', c: 'butter', deco: [['tree', 'green'], ['flower', 'red'], ['flower', 'sky'], ['flower', 'butter'], ['grass', 'green']], first: ['wall', 'window', 'door', 'bigroof', 'rainbow', 'carousel'] },
+  candy: { name: ['사탕 나라', 'Candy land'], sky: '#ffe9d6', far: '#fff8ee', land: '#ffd0dc', check: '#ffc5d3', side: '#c99468', light: '#fff0e2', icon: 'lolly', c: 'mint', deco: [['lolly', 'red'], ['lolly', 'mint'], ['lolly', 'butter'], ['mushroom', 'pink']], first: ['lolly', 'cyl', 'wall', 'window', 'door', 'dome'] },
+  forest: { name: ['마법 숲', 'Magic forest'], sky: '#d9d3f5', far: '#f3eeff', land: '#a6d6a0', check: '#9acb95', side: '#b08d74', light: '#fbeeff', icon: 'mushroom', c: 'lavender', deco: [['tree', 'green'], ['tree', 'mint'], ['mushroom', 'red'], ['mushroom', 'purple'], ['flower', 'lavender'], ['grass', 'green']], first: ['mushroom', 'tree', 'bridge', 'cone', 'lamp', 'pond'] },
+  sea: { name: ['바닷속 나라', 'Undersea land'], sky: '#a9dff0', far: '#dff6fb', land: '#f6e4bd', check: '#efdaad', side: '#dcc08d', light: '#e6fbff', icon: 'coral', c: 'mint', deco: [['coral', 'peach'], ['coral', 'pink'], ['coral', 'purple'], ['grass', 'mint'], ['gem', 'mint']], first: ['coral', 'dome', 'arch', 'pillar', 'star', 'pond'] },
+}
+
+const b = (k: string, x: number, z: number, y = 0, c?: string, r = 0): Block => ({ k, x, y, z, r, c: c ?? SHAPES[k].c })
+/** 네모 방: 벽을 둘러 세우고 앞에 문 하나 */
+function room(x: number, z: number, w: number, d: number, y: number, c: string, door: number, win: number[] = []): Block[] {
+  const o: Block[] = []
+  const run = (len: number, f: (i: number, two: boolean) => void) => { for (let i = 0; i < len;) { const two = len - i >= 2; f(i, two); i += two ? 2 : 1 } }
+  // 앞줄은 한 칸씩 (문·창문이 들어간다)
+  for (let i = 0; i < w; i++) { if (i === door) o.push(b('door', x + i, z + d - 1, y, c)); else if (win.includes(i)) o.push(b('window', x + i, z + d - 1, y, c)); else o.push(b('cube', x + i, z + d - 1, y, c), b('cube', x + i, z + d - 1, y + 1, c)) }
+  run(w, (i, two) => o.push(...(two ? [b('wall', x + i, z, y, c)] : [b('cube', x + i, z, y, c), b('cube', x + i, z, y + 1, c)])))
+  for (const s of [x, x + w - 1]) run(d - 2, (i, two) => o.push(...(two ? [b('wall', s, z + 1 + i, y, c, 1)] : [b('cube', s, z + 1 + i, y, c), b('cube', s, z + 1 + i, y + 1, c)])))
+  return o
+}
+export interface Plan { name: [string, string]; theme: string; blocks: Block[] }
+export const PLANS: Record<string, Plan> = {
+  house: { name: ['작은 집', 'A little house'], theme: 'rainbow', blocks: [...room(6, 5, 4, 4, 0, 'butter', 1, [2]), b('bigroof', 6, 5, 2, 'red'), b('tree', 11, 6), b('fence', 4, 11), b('fence', 9, 11), b('flower', 5, 9, 0, 'pink'), b('flower', 10, 9, 0, 'sky')] },
+  castle: { name: ['공주 성', 'A princess castle'], theme: 'princess', blocks: [b('tower', 3, 3, 0, 'pink'), b('tower', 11, 3, 0, 'pink'), b('tower', 3, 10, 0, 'pink'), b('tower', 11, 10, 0, 'pink'), b('cone', 3, 3, 3, 'lavender'), b('cone', 11, 3, 3, 'lavender'), b('cone', 3, 10, 3, 'lavender'), b('cone', 11, 10, 3, 'lavender'),
+    b('rampart', 5, 3, 0, 'white'), b('rampart', 7, 3, 0, 'white'), b('rampart', 9, 3, 0, 'white'), ...[5, 7].flatMap((z) => [b('rampart', 3, z, 0, 'white', 1), b('rampart', 12, z, 0, 'white', 1)]), b('gate', 6, 11, 0, 'white'), b('cube', 5, 11, 0, 'white'), b('box', 9, 11, 0, 'white'), b('crown', 7, 11, 3), b('flower', 6, 7, 0, 'pink'), b('flower', 9, 7, 0, 'butter')] },
+  bridge: { name: ['연못과 다리', 'A bridge and a pond'], theme: 'forest', blocks: [b('pond', 5, 6), b('pond', 7, 6), b('pond', 9, 6), b('bridge', 8, 5, 0.25, 'brown'), b('mushroom', 4, 9, 0, 'red'), b('mushroom', 11, 4, 0, 'purple'), b('tree', 3, 4), b('tree', 12, 9, 0, 'mint'), b('lamp', 7, 10), b('flower', 10, 9, 0, 'lavender')] },
+  park: { name: ['놀이공원', 'A fun park'], theme: 'candy', blocks: [b('carousel', 6, 6, 0, 'pink'), b('mill', 2, 3), b('arch', 6, 12, 0, 'mint'), b('lolly', 4, 12, 0, 'red'), b('lolly', 10, 12, 0, 'butter'), b('flag', 12, 3, 0, 'sky'), b('flag', 12, 8, 0, 'red'), b('chair', 11, 10, 0, 'mint', 2), b('star', 7, 12, 2)] },
+  igloo: { name: ['얼음 궁전', 'An ice palace'], theme: 'ice', blocks: [b('tower', 4, 5, 0, 'sky'), b('tower', 10, 5, 0, 'sky'), b('dome', 4, 5, 3, 'white'), b('dome', 10, 5, 3, 'white'), b('ice', 6, 5, 0, '#c9ecfb'), b('ice', 9, 5, 0, '#c9ecfb'), b('arch', 6, 6, 0, 'lavender'), b('gem', 3, 9, 0, 'lavender'), b('gem', 12, 9, 0, 'sky'), b('star', 7, 6, 2)] },
+}
+/** 이어 짓기: 본보기에서 몇 개를 빼 둔다. 어떻게 채울지는 아이 마음 */
+export const STARTS: Record<string, Plan> = {
+  castle: { ...PLANS.castle, name: ['짓다 만 성', 'A castle to finish'], blocks: PLANS.castle.blocks.filter((_, i) => ![5, 6, 7, 9, 13, 17].includes(i)) },
+  home: { name: ['지붕이 없는 집', 'A house with no roof'], theme: 'candy', blocks: [...room(4, 4, 6, 5, 0, 'mint', 2, [4]), b('bed', 5, 5, 0, 'pink'), b('table', 7, 5, 0, 'white'), b('lolly', 2, 10, 0, 'red')] },
+  sea: { name: ['바닷속 기둥', 'Pillars in the sea'], theme: 'sea', blocks: [...[4, 7, 10].flatMap((x) => [b('pillar', x, 4, 0, 'white'), b('pillar', x, 8, 0, 'white')]), b('coral', 2, 6, 0, 'peach'), b('coral', 13, 10, 0, 'purple'), b('floor', 6, 10, 0, 'sky')] },
+}
+/** 땅 둘레 장식을 늘 같은 자리에 심는다 */
+export function scenery(theme: string): Block[] {
+  const t = THEMES[theme] ?? THEMES.princess, o: Block[] = []
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.39996, R = 10.6 + (i % 4) * 0.75, [k, c] = t.deco[i % t.deco.length], [w, d] = foot(k, 0)
+    // 가장자리 바깥에만
+    const x = Math.cos(a) * R, z = Math.sin(a) * R
+    if (Math.max(Math.abs(x), Math.abs(z)) < 9) continue
+    o.push({ k, x: x + 8 - w / 2, y: 0, z: z + 8 - d / 2, r: i % 4, c })
+  }
+  return o
+}
