@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import type { Block, Dish, Doll, Pet, Save } from '../core/types'
 import { Ball, Box, Cyl, Flat, Frame, Lathe } from '../core/kit'
+import { shade } from '../core/colors'
 import { PaperArt, PaperDoll, mat } from '../core/three'
 import { LIVE, Still } from '../core/still'
 import { DishArt } from '../cook/food'
@@ -77,9 +78,9 @@ export const ROOMS: Record<string, RoomDef> = {
     {s.dolls.filter((d) => d.id !== doll.id).slice(0, 2).map((d, i) => <group key={d.id} position={[i ? 1.2 : -1.2, 0, 0.25]}><PaperDoll d={d} h={1.4} mood="joy" /></group>)}
     <Balloon p={[-0.85, 1.62, -0.75]} c="#ff9fbc" at={0} /><Balloon p={[0.85, 1.75, -0.75]} c="#9fd6f7" at={1} /><Balloon p={[0.6, 1.5, -0.75]} c="#ffdf7e" at={2} />
     <Box p={[-0.7, 0.9, 0.1]} s={[0.26, 0.24, 0.26]} c="#9fe0c4" /><Box p={[-0.7, 0.9, 0.1]} s={[0.06, 0.26, 0.28]} c="#ffffff" e={0.01} /><Box p={[0.72, 0.88, 0.12]} s={[0.22, 0.2, 0.22]} c="#c9b3f2" /><Box p={[0.72, 0.88, 0.12]} s={[0.05, 0.22, 0.24]} c="#fff3b8" e={0.01} /></> },
-  pets: { wall: '#d6f1df', line: '#e2f6e9', floor: '#f3cfa6', say: ['동물 친구 방! 친구들이 기다리고 있어!', 'Our pets are waiting!'], art: ({ s }) => <><Rug p={[0, 0.006, 0.2]} r={1.05} c="#fff3e6" />
+  pets: { wall: '#d6f1df', line: '#e2f6e9', floor: '#f3cfa6', say: ['동물 친구 방! 친구들이 기다리고 있어!', 'Our pets are waiting!'], art: ({ s }) => <><Rug p={[0, 0.006, 0.2]} r={1.05} c={s.petHome.rug.c === 'pink' ? '#fff3e6' : shade(s.petHome.rug.c, 0.5)} />
     <group position={[1.15, 0, -0.75]}><Cyl p={[0, 0.04, 0]} a={0.4} b={0.42} h={0.08} c="#c9b3f2" /><Cyl p={[0, 0.6, 0]} a={0.09} b={0.09} h={1.1} c="#f0d3ad" /><Cyl p={[0, 1.18, 0]} a={0.4} b={0.4} h={0.1} c="#c9b3f2" /></group>
-    <group position={[-1, 0, -0.62]}><Lathe c="#ffc2d1" seg={32} p={[[0, 0.02], [0.5, 0.02], [0.58, 0.1], [0.56, 0.22], [0.48, 0.2], [0.44, 0.1], [0, 0.1]]} /></group>
+    <group position={[-1, 0, -0.62]}><Lathe c={s.petHome.bed.c === 'lavender' ? '#ffc2d1' : shade(s.petHome.bed.c, 0.2)} seg={32} p={[[0, 0.02], [0.5, 0.02], [0.58, 0.1], [0.56, 0.22], [0.48, 0.2], [0.44, 0.1], [0, 0.1]]} /></group>
     {[[0, 0], [0.3, 0.35], [-0.3, 0.35], [0, 0.5]].map(([x, y], i) => <Flat key={i} p={[x * 0.9, 1.55 + y, BACK + 0.04]} w={i ? 0.22 : 0.5} h={0} c="#ffffff" round />)}
     <Friend pet={s.pets[0]} p={[-0.35, 0, 0.45]} r={0.2} pose="happy" /><Friend pet={s.pets[1]} p={[-1, 0.08, -0.6]} pose="lie" r={0.5} size={0.55} /><Friend pet={s.pets[2]} p={[1.15, 1.23, -0.75]} size={0.5} r={-0.3} /><Friend pet={s.pets[3]} p={[0.7, 0, 0.35]} r={-0.3} /><Ball p={[0.15, 0.12, 0.85]} s={0.12} c="#ff8f8f" /></> },
 }
@@ -90,7 +91,8 @@ export const newest = (s: Save) => [...s.builds].filter((b) => b.blocks.length).
 
 /** 방 한 칸의 벽과 바닥 */
 export function Cell({ k, p }: { k: string; p: P }) {
-  const r = ROOMS[k]
+  // 동물 방은 꾸민 벽지와 바닥 색을 따라간다
+  const h = p.s.petHome, r = k === 'pets' ? { ...ROOMS[k], ...(h.wall.c !== 'peach' && { wall: shade(h.wall.c, 0.55), line: shade(h.wall.c, 0.75) }), ...(h.floor.id === 'grass' ? { floor: '#c4e8a9' } : h.floor.c !== 'peach' && { floor: shade(h.floor.c, 0.4) }) } : ROOMS[k]
   return <group><Flat p={[0, RH / 2, BACK]} w={RW} h={RH} c={r.wall} />{Array.from({ length: 6 }, (_, i) => <Flat key={i} p={[-1.42 + i * 0.57, RH / 2, BACK + 0.01]} w={0.2} h={RH} c={r.line} />)}
     <Box p={[0, 0.07, BACK + 0.03]} s={[RW, 0.14, 0.06]} c="#fffaf3" e={0.02} />
     <mesh rotation-x={-Math.PI / 2} position-y={0.002} receiveShadow><planeGeometry args={[RW, RD]} /><meshLambertMaterial color={r.floor} /></mesh><Bulb x={k === 'fashion' ? 0.3 : 0} />{r.art(p)}</group>

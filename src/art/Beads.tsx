@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { award, edit, uid, upsert, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES, hex, shade } from '../core/colors'
-import { Btn, CheckIcon, Confetti, DragCard, Hand, RoomBar, TrashIcon, UndoIcon } from '../core/ui'
+import { Btn, CheckIcon, Confetti, DragCard, Hand, PlusIcon, RoomBar, UndoIcon } from '../core/ui'
 import { named, say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DollArt } from '../doll/Doll'
@@ -47,7 +47,7 @@ export function BeadTable({ first, back }: { first?: { id: string; list: string[
         {list.map((b, i) => { const [x, y, r] = on(place(i)); return <g key={i} transform={`translate(${x} ${y}) rotate(${r}) scale(2.1)`} style={{ cursor: 'pointer' }} role="button" aria-label={`구슬 ${i + 1}`} onClick={() => { change(list.filter((_, k) => k !== i)); sfx.pop() }}><circle r="12" fill="#fff" opacity="0" /><BeadArt b={b} /></g> })}
         {!list.length && <Hand x={300} y={350} />}</>}
     </svg>
-      {list.length > 0 && <div className="foot right">{!worn && <Btn label="처음부터" onTap={() => { change([]); sfx.wear(); say('새로 꿰어 볼까?', "Let's start again!") }}><TrashIcon /></Btn>}<Btn label={worn ? '다 했어요' : '걸어 주기'} className="go" onTap={worn ? back : finish}><CheckIcon /></Btn></div>}</div>
+      {list.length > 0 && <div className="foot right">{!worn && <Btn label="새 목걸이" onTap={() => { id.current = uid(); hist.current = []; setList([]); sfx.wear(); say('이건 넣어 두고, 새로 꿰어 볼까?', 'A new one!') }}><PlusIcon /></Btn>}<Btn label={worn ? '다 했어요' : '걸어 주기'} className="go" onTap={worn ? back : finish}><CheckIcon /></Btn></div>}</div>
     <div className="tray plain"><div className="cards">{Object.entries(BEADS).map(([k, b]) => <DragCard key={k} label={b.name[0]} art={<svg viewBox="-14 -14 28 28"><BeadArt b={`${k}:${color ?? b.c}`} /></svg>} onTap={() => add(k)} onDrop={() => add(k)} />)}</div>
       <div className="dots">{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${color === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: hex(c) }} onClick={() => { sfx.tap(); setColor(color === c ? null : c); say(...COLOR_NAMES[c]) }} />)}</div></div>
     <Confetti k={worn} />

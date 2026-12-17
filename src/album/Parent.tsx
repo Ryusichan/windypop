@@ -1,14 +1,15 @@
 import { useMemo, useRef, useState } from 'react'
 import { edit, exportFile, importFile, restore, useGame } from '../core/store'
-import type { Build, Dish, Doll, Photo, Trash } from '../core/types'
+import type { Beads, Build, Dish, Doll, Photo, Trash } from '../core/types'
 import { HoldBtn, RoomBar } from '../core/ui'
 import { hush } from '../core/voice'
 import { DollSvg, faceBox } from '../doll/Doll'
+import { Necklace } from '../doll/beads'
 import { DishSvg } from '../cook/food'
 import { BuildPic } from '../blocks/Blocks'
 import { buildKey } from '../blocks/pic'
 
-const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진' }
+const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진', beads: '목걸이' }
 const SET: ['voice' | 'sound' | 'music' | 'english' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['english', '영어 한마디', '한국어 뒤에 짧은 영어를 덧붙입니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
 
 /** 보호자 방. 여기만 글자로 되어 있다 */
@@ -45,4 +46,4 @@ function Inside() {
     <section><h2>이 놀이에 대해</h2><p>광고, 결제, 외부 링크, 가입이 없어요. 그림과 사진, 녹음은 밖으로 보내지 않아요. 안내 음성은 기기의 읽기 기능을 쓰며, 기기에 따라 정해진 안내 문장이 음성 서버로 전해질 수 있어요.</p></section>
   </div>
 }
-const Small = ({ t }: { t: Trash }) => t.kind === 'doll' ? <DollSvg d={t.item as Doll} box={faceBox} /> : t.kind === 'dish' ? <DishSvg d={t.item as Dish} /> : t.kind === 'build' ? <BuildPic id={buildKey(t.item as Build)} blocks={(t.item as Build).blocks} /> : <span>{new Date((t.item as Photo).at).getMonth() + 1}/{new Date((t.item as Photo).at).getDate()} 사진</span>
+const Small = ({ t }: { t: Trash }) => t.kind === 'doll' ? <DollSvg d={t.item as Doll} box={faceBox} /> : t.kind === 'dish' ? <DishSvg d={t.item as Dish} /> : t.kind === 'beads' ? <svg viewBox="140 244 120 90"><Necklace c={(t.item as Beads).list.join()} /></svg> : t.kind === 'build' ? <BuildPic id={buildKey(t.item as Build)} blocks={(t.item as Build).blocks} /> : <span>{new Date((t.item as Photo).at).getMonth() + 1}/{new Date((t.item as Photo).at).getDate()} 사진</span>

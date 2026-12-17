@@ -294,3 +294,10 @@ g.plop[transform] { animation: none; }
 .bigmic::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: conic-gradient(#f4697b calc(var(--k) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); pointer-events: none; }
 .bigmic svg { width: 100%; height: 100%; }
 @media (orientation: landscape) and (max-height: 480px) { .nameboard { grid-template-columns: auto auto; column-gap: 8vw; } .nameboard .who { grid-row: span 2; height: 74vh; align-self: center; } }
+
+/* ---- 동물 방 꾸미기 ---- */
+.pets .cam.up { bottom: auto; top: calc(var(--b) * 2 + 34px + var(--st)); }
+.pets .dots { align-items: center; } .pets .dots .btn { width: 56px; height: 56px; padding: 12px; }
+@media (orientation: landscape) and (max-height: 480px) { .decotabs { top: calc(var(--b) + 14px + var(--st)); gap: 3px; } .decotabs .btn { width: 56px; height: 56px; padding: 8px; } }
+@media (orientation: landscape) { .decotray { left: calc(var(--b) + 24px + var(--sl)); right: calc(12px + var(--sr)); transform: none; width: auto; max-width: none; } }
+@media (orientation: portrait) { .side.left.decotabs { flex-direction: row; left: 50%; transform: translateX(-50%); gap: 8px; } }

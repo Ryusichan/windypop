@@ -3,7 +3,7 @@ import { Mover, type V3 } from '../core/mover'
 import { easeAngle } from '../core/three'
 import { KINDS, newAct, type Pose } from './PetModel'
 
-export type Mode = 'idle' | 'feed' | 'bath' | 'ball' | 'hide' | 'wand' | 'bubble' | 'dance' | 'sleep' | 'dress'
+export type Mode = 'idle' | 'feed' | 'bath' | 'ball' | 'hide' | 'wand' | 'bubble' | 'dance' | 'sleep' | 'dress' | 'deco'
 export type Say = 'ate' | 'full' | 'fetched' | 'found' | 'nothere' | 'hidden' | 'pop' | 'inbed' | 'asleep' | 'woke' | 'danced' | 'hello' | 'pounce' | 'shaken' | 'came'
 export const BOWL: V3 = [-2.3, 0, 0.9], BED: V3 = [2.5, 0, -0.7], TUB: V3 = [0, 0, 0.4]
 export const HIDES: V3[] = [[-2.7, 0, -0.9], [0, 0, -1.5], [2.7, 0, -0.9]]
@@ -109,7 +109,7 @@ export class Brain {
         else if (this.step === 2) { pose = 'lie'; a.yawn = Math.max(0, Math.sin(this.t * 0.9) - 0.75) * 3 }
         else { pose = this.t > 1.6 ? 'sleep' : 'lie'; if (this.step === 3 && this.t > 1.6) { this.step = 4; this.on('asleep') } }
         break
-      case 'dress': pose = m.moving ? 'walk' : 'sit'
+      case 'dress': case 'deco': pose = m.moving ? 'walk' : 'sit'
     }
     if (this.jump > 0 && !m.moving && this.mode !== 'sleep') pose = 'happy'
     if (this.petting && !m.moving && this.mode !== 'bath' && pose !== 'sleep' && pose !== 'lie') pose = 'sit'

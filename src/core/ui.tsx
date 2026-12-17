@@ -65,6 +65,10 @@ export const TrashIcon = () => <svg viewBox="0 0 64 64"><path d="M16 22h32l-3 30
 export const NextIcon = () => <svg viewBox="0 0 64 64"><path d="m26 14 18 18-18 18" fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" /></svg>
 export const PlusIcon = () => <svg viewBox="0 0 64 64"><path d="M32 14v36M14 32h36" stroke="#ff9db5" strokeWidth="11" strokeLinecap="round" /></svg>
 
+// 카드를 휙 끌고 바로 다른 단추를 누르면, 브라우저가 그 톡을 "넘기기 멈춤"으로 보고 삼켜 버린다.
+// 카드의 누르기·끌기·넘기기는 전부 pointer 로 직접 하므로, 카드에서 시작한 손짓은 브라우저가 해석하지 않게 한다
+addEventListener('touchstart', (e) => { if ((e.target as Element).closest?.('.card.grab')) e.preventDefault() }, { passive: false })
+
 /** 누르거나(onTap) 판 밖으로 끌어다 놓을 수 있는(onDrop) 칸 */
 export function DragCard({ label, on, art, onTap, onDrop, onMove, className = '' }: { className?: string; /** 무대 위를 지나는 동안의 자리 (밖이거나 끝나면 null). 있으면 무대 위에서는 그림 대신 이것이 보여 준다 */ onMove?: (e: { clientX: number; clientY: number } | null) => void; label: string; on?: boolean; art: ReactNode; onTap: () => void; onDrop: (e: { clientX: number; clientY: number }) => void }) {
   const [fly, setFly] = useState<{ x: number; y: number } | null>(null), skip = useRef(false)

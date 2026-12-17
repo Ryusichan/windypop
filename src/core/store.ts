@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 2
+const VERSION = 3
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -23,14 +23,18 @@ const fresh = (): Save => ({
   ],
   dishes: [], builds: [],
   pets: [pet('choco', '초코'), pet('gureum', '구름'), pet('nabi', '나비'), pet('hodu', '호두')],
-  photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [], doll: 'd1', pet: 'choco',
+  photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [],
+  petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
+  doll: 'd1', pet: 'choco',
   set: { voice: true, sound: true, music: true, english: false, mic: true },
 })
 
 /** 지난 판 저장을 지금 꼴로. 없는 칸은 새 것으로 채우고, 있는 것은 절대 버리지 않는다 */
 function migrate(s: Partial<Save>): Save {
   const f = fresh()
-  return { ...f, ...s, set: { ...f.set, ...s.set }, v: VERSION }
+  // 동물 네 마리는 집 안 곳곳에 자리가 정해져 있어 모자라면 채운다
+  const pets = [...(s.pets ?? []), ...f.pets.filter((p) => !s.pets?.some((x) => x.id === p.id))]
+  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, set: { ...f.set, ...s.set }, v: VERSION }
 }
 
 export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art'
@@ -72,7 +76,7 @@ export const upsert = <T extends { id: string }>(list: T[], it: T) => (list.some
 
 /** 지운 것은 30일 동안 휴지통에 둔다 (보호자 방에서 되살린다) */
 const KEEP = 30 * 864e5
-const boxOf = { doll: 'dolls', dish: 'dishes', build: 'builds', photo: 'photos' } as const
+const boxOf = { doll: 'dolls', dish: 'dishes', build: 'builds', photo: 'photos', beads: 'beads' } as const
 export function discard(kind: Trash['kind'], id: string) {
   edit((s) => {
     const list = s[boxOf[kind]] as { id: string }[], item = list.find((x) => x.id === id)
@@ -147,3 +151,5 @@ export async function importFile(f: File) {
   for (const [k, u] of Object.entries(d.photos ?? {})) if (u.startsWith('data:image/') || u.startsWith('data:audio/')) await db.put('photo', k, await (await fetch(u)).blob())
   useGame.setState({ s: migrate(d.save) })
 }
+// 시험 도구가 쓰는 창구. 모듈을 따로 불러오면 저장이 둘로 갈라진다
+if (import.meta.env.DEV) (window as unknown as { files: unknown }).files = { exportFile, importFile }

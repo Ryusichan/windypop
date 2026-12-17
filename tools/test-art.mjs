@@ -37,6 +37,7 @@ for (const n of ['동그란 구슬', '별 구슬', '하트 구슬', '꽃 구슬'
 await p.tap('.beads [aria-label="하늘색"]'); await p.tap('[aria-label="동그란 구슬"]'); await p.drag('[aria-label="하트 구슬"]', [W > H ? W * 0.3 : W / 2, H * 0.35]); await p.sleep(900); await shot('beads1')
 const list = await p.js('game.getState().s.beads[0]?.list'); ok('구슬 꿰기 ' + list, list?.length === 7 && list[5] === 'round:sky' && list[6] === 'heart:sky')
 await p.tap('[aria-label="구슬 2"]'); ok('구슬 빼기', (await p.js('game.getState().s.beads[0].list.length')) === 6); await p.tap('[aria-label="되돌리기"]'); ok('되돌리기', (await p.js('game.getState().s.beads[0].list.length')) === 7)
+await p.tap('[aria-label="새 목걸이"]'); ok('새 목걸이를 꿰어도 앞의 것이 남는다', (await p.js('game.getState().s.beads.length')) === 1); await p.tap('[aria-label="별 구슬"]'); ok('둘째 목걸이', (await p.js('game.getState().s.beads.length')) === 2)
 await p.tap('[aria-label="걸어 주기"]'); await p.sleep(1200); await shot('worn'); ok('인형이 건다', (await p.js('game.getState().s.dolls.find(d=>d.id===game.getState().s.doll).wear.neck?.id')) === 'beads')
 await p.sleep(2500); await p.js("game.getState().go('fashion')"); await p.sleep(4000); await shot('room')
 await p.js("game.getState().go('album')"); await p.sleep(2500); await p.tap('.snapcard'); await p.sleep(700); await shot('album'); ok('사진첩에서 이어 그리기', await p.js("!!document.querySelector('[aria-label=\"이어서 그리기\"]')"))

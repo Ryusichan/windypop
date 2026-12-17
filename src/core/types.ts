@@ -46,13 +46,15 @@ export interface Pet {
 
 /** 정원의 한 자리. g 는 자란 만큼 (0 씨앗, 1 새싹, 2 봉오리·어린잎, 3 다 자람) */
 export interface Bed { k: string; c: string; g: number; at: number }
+/** 동물 방 꾸민 것. items 는 벽을 따라 여섯 자리 */
+export interface PetHome { wall: Worn; floor: Worn; rug: Worn; bed: Worn; items: (Worn | null)[] }
 /** 실에 꿴 구슬. list 는 "모양:색" */
 export interface Beads { id: string; list: string[]; at: number }
 
 export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party' | 'art' | 'garden'
 export interface Photo { id: string; kind: PhotoKind; at: number; of?: string }
 
-export interface Trash { at: number; kind: 'doll' | 'dish' | 'build' | 'photo'; item: Doll | Dish | Build | Photo }
+export interface Trash { at: number; kind: 'doll' | 'dish' | 'build' | 'photo' | 'beads'; item: Doll | Dish | Build | Photo | Beads }
 
 export interface Save {
   v: number
@@ -69,6 +71,7 @@ export interface Save {
   /** 정원에서 딴 것: 이름(꽃은 "이름:색") → 개수 */
   basket: Record<string, number>
   beads: Beads[]
+  petHome: PetHome
   /** 지금 데리고 노는 인형·동물 */
   doll: string
   pet: string

@@ -25,6 +25,6 @@ export default function Art() {
     <button className="card" aria-label="구슬 꿰기" onClick={() => open({ beads: true })}><svg viewBox="140 244 120 90"><Necklace c="round:pink,star:butter,round:sky,heart:red,round:mint,flower:lavender,round:peach" /></svg></button>
     {Object.entries(PAGES).map(([k, p]) => <button key={k} className="card" aria-label={p.name[0] + ' 색칠하기'} onClick={() => open({ page: k })}><svg viewBox="0 0 800 600"><PageArt k={k} /></svg></button>)}
     {arts.map((p) => <div key={p.id} className="cell"><button className="card mine" aria-label="내가 그린 그림" onClick={() => open({ page: p.of ?? '', pic: p })}><Pic id={p.id} k={p.at} /></button><HoldBtn label="그림 치우기" className="bin" onDone={() => { discard('photo', p.id); say('휴지통에 넣었어. 보호자 방에서 되살릴 수 있어.') }}><TrashIcon /></HoldBtn></div>)}
-    {[...s.beads].reverse().map((b) => <button key={b.id} className="card mine" aria-label="내가 만든 목걸이" onClick={() => open({ beads: true, first: b })}><svg viewBox="140 244 120 90"><Necklace c={b.list.join()} /></svg></button>)}
+    {[...s.beads].reverse().map((b) => <div key={b.id} className="cell"><button className="card mine" aria-label="내가 만든 목걸이" onClick={() => open({ beads: true, first: b })}><svg viewBox="140 244 120 90"><Necklace c={b.list.join()} /></svg></button><HoldBtn label="목걸이 치우기" className="bin" onDone={() => { discard('beads', b.id); say('휴지통에 넣었어. 보호자 방에서 되살릴 수 있어.') }}><TrashIcon /></HoldBtn></div>)}
   </div></div>
 }
