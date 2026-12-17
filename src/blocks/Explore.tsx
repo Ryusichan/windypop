@@ -14,9 +14,15 @@ import { DishArt } from '../cook/food'
 import { KINDS, PetModel, newAct } from '../pets/PetModel'
 import { SHAPES } from './shapes'
 import { N, at3, cast, centre, covered, nearest, reach, route, top, walkable, type Hit, type Spot } from './grid'
-import { Blocks } from './World'
+import { Blocks, Ghost, riding, swingAt } from './World'
 
 const H = 1.32, PET = 0.62
+/** 블록 하나가 집 한 채인 것. 안에 들어가면 사라지지 않고 비쳐 보인다 */
+const HOUSE = new Set(['igloo', 'mushhouse'])
+/** 앉는 높이 */
+const SEAT: Record<string, number> = { chair: 0.4, throne: 0.46, sled: 0.42, macaron: 0.46, shell: 0.4, stump: 0.46 }
+/** 블록 안의 자리 → 세상 자리 (블록이 돌아간 만큼) */
+const at = (b: Block, lx: number, ly: number, lz: number): V3 => { const [x, y, z] = centre(b), a = (b.r * Math.PI) / 2, c = Math.cos(a), n = Math.sin(a); return [x + lx * c + lz * n, y + ly, z - lx * n + lz * c] }
 /** 밖에서 눌렀을 때 부르는 문 */
 export interface Guide { tap: (r: THREE.Raycaster) => void }
 
@@ -36,10 +42,11 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
   const sm = useRef<Mover>(), dm = (sm.current ??= new Mover(at3(start))), sp = useRef<Mover>(), pm = (sp.current ??= new Mover([at3(start)[0] + 1, 0, at3(start)[2]])), sh = useRef<Mover>(), hm = (sh.current ??= new Mover(gift ? [at3(start)[0] - 1, 0, at3(start)[2]] : at3(nest)))
   const spot = useRef(start), pspot = useRef(start), near = useRef({ x: 0, y: 0, z: 0, on: true }), then = useRef<(() => void) | null>(null), wait = useRef(0)
   const [mood, setMood] = useState<Mood>('open'), [puff, setPuff] = useState<{ k: number; at: V3; c: string; heart: boolean }>({ k: 0, at: [0, 0, 0], c: '#ff8fb0', heart: true }), [hid, setHid] = useState<Set<Block>>(new Set()), hk = useRef('')
-  const rest = useRef<{ kind: 'ride' | 'lie' | 'sit'; b: Block } | null>(null), dg = useRef<THREE.Group>(null), pg = useRef<THREE.Group>(null), hg = useRef<THREE.Group>(null), pa = useRef(newAct('stand')), ha = useRef(newAct('sit')), tick = useRef(0), t0 = useRef(0)
+  const rest = useRef<{ kind: 'ride' | 'lie' | 'sit' | 'swing' | 'slide' | 'bounce'; b: Block } | null>(null), dg = useRef<THREE.Group>(null), pg = useRef<THREE.Group>(null), hg = useRef<THREE.Group>(null), pa = useRef(newAct('stand')), ha = useRef(newAct('sit')), tick = useRef(0), t0 = useRef(0), t1 = useRef(0)
   const shown = useMemo(() => (hid.size ? list.filter((b) => !hid.has(b)) : list), [list, hid])
   const burst = (at: V3, c: string, heart = true) => setPuff((p) => ({ k: p.k + 1, at, c, heart }))
 
+  useEffect(() => () => { riding.b = null }, [])
   useEffect(() => {
     if (!gift || !home) return
     ha.current.pose = 'happy'; burst([hm.p[0], 0.8, hm.p[2]], '#ff8fb0')
@@ -51,14 +58,19 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     const a = SHAPES[b.k].act, [x, , z] = centre(b), c = hex(b.c), up: V3 = [x, b.y + Math.min(1.6, SHAPES[b.k].h) * 0.6, z]
     if (a === 'sleep') { rest.current = { kind: 'lie', b }; setMood('closed'); sfx.ding(); say('침대가 폭신폭신해. 코 자자.', 'Good night!') }
     else if (a === 'ride') { rest.current = { kind: 'ride', b }; setMood('joy'); sfx.whee(); say('빙글빙글! 신난다!', 'Round and round!') }
-    else if (a === 'seat') { rest.current = { kind: 'sit', b }; sfx.put(); say('의자에 앉았어.', 'Sit down.') }
+    else if (a === 'seat') { rest.current = { kind: 'sit', b }; sfx.put(); say(b.k === 'throne' ? '공주님이 된 것 같아!' : b.k === 'sled' ? '썰매에 탔어! 이랴!' : '앉아서 쉬자.', 'Sit down.') }
+    else if (a === 'swing') { rest.current = { kind: 'swing', b }; riding.b = b; riding.k = 0; setMood('joy'); sfx.whee(); say('그네를 타자! 슝, 슝!', 'Swing, swing!') }
+    else if (a === 'slide') { rest.current = { kind: 'slide', b }; t1.current = 0; setMood('joy'); sfx.step(); say('영차영차 올라가서, 슝!', 'Wheee!') }
+    else if (a === 'bounce') { rest.current = { kind: 'bounce', b }; t1.current = 0; setMood('joy'); sfx.whee(); say('폴짝폴짝! 하늘까지 뛰어 보자!', 'Boing, boing!') }
+    else if (a === 'hello') { setMood('joy'); sfx.twinkle(); burst(up, '#ffffff', false); say('안녕, 눈사람아!', 'Hello, snowman!') }
     else if (a === 'eat') { const d = dishes[dishes.length - 1]; setMood('eat'); sfx.munch(); say(d ? '내가 만든 음식이야! 냠냠!' : '부엌에서 요리하면 여기에 차려져!', 'Yummy!'); setTimeout(() => setMood('joy'), 1300) }
-    else if (a === 'smell') { setMood('joy'); sfx.twinkle(); burst(up, c); say(b.k === 'lolly' ? '달콤한 냄새가 나!' : '아이 예쁘다!', 'So pretty!') }
+    else if (a === 'smell') { setMood('joy'); sfx.twinkle(); burst(up, c); say(['lolly', 'cane', 'icecream', 'cakeblock', 'donut'].includes(b.k) ? '음, 달콤한 냄새가 나!' : '아이 예쁘다!', 'So pretty!') }
     else if (a === 'splash') { setMood('joy'); sfx.water(); burst([x, b.y + 0.3, z], '#8fd0f5', false); say('첨벙첨벙!', 'Splash!') }
-    else if (a === 'shake') { sfx.pop(); burst([x, b.y + 1.5, z], '#ff8f8f'); say('나무에서 열매 냄새가 나!', 'A tree!') }
+    else if (a === 'shake') { const snow = b.k === 'snowtree'; sfx.pop(); burst([x, b.y + 1.5, z], snow ? '#ffffff' : '#ff8f8f', !snow); say(snow ? '나무를 흔드니까 눈이 내려!' : '나무에서 열매 냄새가 나!', 'A tree!') }
     else if (a) { setMood('joy'); sfx.twinkle(); burst(up, c === '#fffaf5' ? '#ffd166' : c, false); say('반짝반짝!', 'Sparkle!') }
   }
   const walk = (to: Spot, after?: () => void) => {
+    riding.b = null
     if (rest.current) { dm.put(at3(spot.current)); rest.current = null }
     setMood('open')
     // 걷는 중이면 지금 향하는 칸에서 이어 간다
@@ -92,7 +104,15 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     if (o) {
       const [x, y, z] = centre(o.b)
       if (o.kind === 'ride') { const a = -t * 0.55 + t0.current; p = [x + Math.cos(a) * 0.98, y + 0.6 + Math.sin(t * 2.2) * 0.08, z - Math.sin(a) * 0.98]; p[2] = z + Math.sin(-a) * 0.98 }
-      else if (o.kind === 'lie') p = [x, y + 0.52, z]; else p = [x, y + 0.4, z]
+      else if (o.kind === 'lie') p = [x, y + 0.52, z]
+      else if (o.kind === 'swing') { riding.k = Math.min(0.62, riding.k + dt * 0.3); const a = swingAt(t, o.b); p = at(o.b, 0, 2.32 - Math.cos(a) * 1.74, Math.sin(a) * -1.74) }
+      else if (o.kind === 'bounce') { t1.current += dt; const n = t1.current * 1.5, hop = Math.abs(Math.sin(n * Math.PI)), k = Math.min(1.5, 0.5 + t1.current * 0.25); p = [x, y + SHAPES[o.b.k].h - 0.04 + hop * k, z]; if (Math.floor(n) !== Math.floor(n - dt * 1.5)) sfx.pop() }
+      else if (o.kind === 'slide') {
+        t1.current += dt; const n = t1.current
+        if (n < 1.1) { const u = n / 1.1; p = at(o.b, 0, 1.45 * Math.min(1, u * 1.25), -1.6 + u * 0.6); if (n - dt <= 0.75 && n > 0.75) sfx.whee() }
+        else if (n < 2.3) { const u = ((n - 1.1) / 1.2) ** 1.7; p = at(o.b, 0, 1.45 - u * 1.33, -0.7 + u * 2.05) }
+        else { p = at(o.b, 0, 0.12, 1.35); if (n > 3) { rest.current = null; dm.put(at3(spot.current)); sfx.put(); burst([dm.p[0], dm.p[1] + 1, dm.p[2]], '#ffd166', false) } }
+      } else p = [x, y + SEAT[o.b.k], z]
     }
     near.current.x = dm.p[0]; near.current.y = dm.p[1]; near.current.z = dm.p[2]
     if (dg.current) {
@@ -130,11 +150,13 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
       let rest = list.filter((b) => !h.has(b))
       for (let i = 0; i < 12; i++) { const c = cast(rest, [cp.x, cp.y, cp.z], u); if (!c?.b || c.t > far - 0.35) break; if (top(c.b) > y + 0.55) h.add(c.b); rest = rest.filter((b) => b !== c.b) }
     }
+    // 타고 있는 것은 숨기지 않는다
+    if (o) h.delete(o.b)
     const k = [...h].map((b) => list.indexOf(b)).sort().join()
     if (k !== hk.current) { hk.current = k; setHid(h) }
   })
   const lean = useRef<THREE.Group>(null), dish = dishes[dishes.length - 1]
-  return <><Blocks list={shown} near={near} />
+  return <><Blocks list={shown} near={near} />{[...hid].filter((b) => HOUSE.has(b.k)).map((b, i) => <Ghost key={i} b={b} c={b.c} />)}
     {dish && shown.filter((b) => b.k === 'table').map((b, i) => { const [x, y, z] = centre(b); return <group key={i} position={[x, y + 0.74, z]}><Sticker dish={dish} /></group> })}
     <group ref={dg}><group ref={lean}><PaperDoll d={doll} h={H} mood={mood} shadow={!rest.current} /></group></group>
     <group ref={pg}><PetModel kind={pet.id} act={pa} wear={pet.wear} size={PET} /></group>

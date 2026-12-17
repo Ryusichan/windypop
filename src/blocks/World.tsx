@@ -35,6 +35,9 @@ function Batch({ k, list, pop, shadow }: { k: string; list: Block[]; pop?: Mutab
   return <>{g.tint && <instancedMesh key={'a' + cap} ref={a} args={[g.tint, VMAT, cap]} castShadow={shadow} receiveShadow frustumCulled={false} dispose={null} />}
     {g.fixed && <instancedMesh key={'z' + cap} ref={z} args={[g.fixed, VMAT, cap]} castShadow={shadow} receiveShadow frustumCulled={false} dispose={null} />}</>
 }
+/** 그네가 지금 기운 만큼. 타는 인형도 같은 값으로 움직인다. 탈 때는 크게 흔들린다 */
+export const riding = { b: null as Block | null, k: 0 }
+export const swingAt = (t: number, b: Block) => Math.sin(t * 2.3 + b.x) * (0.1 + (riding.b === b ? riding.k : 0))
 /** 걸어 다니는 인형의 자리 (문이 저절로 열린다) */
 export type Walker = MutableRefObject<{ x: number; y: number; z: number; on: boolean }>
 function Moving({ b, near }: { b: Block; near?: Walker }) {
@@ -45,6 +48,7 @@ function Moving({ b, near }: { b: Block; near?: Walker }) {
     const t = clock.elapsedTime
     if (mv.kind === 'spin') o.rotation.z = -t * 0.7
     else if (mv.kind === 'turn') o.rotation.y = -t * 0.55
+    else if (mv.kind === 'swing') o.rotation.x = swingAt(t, b)
     else if (mv.kind === 'wave') o.rotation.y = Math.sin(t * 2.2 + t0) * 0.35
     else {
       const n = near?.current, go = n?.on && Math.hypot(n.x - x, n.z - z) < 1.9 && Math.abs(n.y - y) < 1.4

@@ -3,7 +3,7 @@ import { open } from './cdp.mjs'
 const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
 const p = await open('http://localhost:5190/', { w: W, h: H, out })
 await p.until('!!window.game && game.getState().ready')
-for (const name of ['작은 집', '연못과 다리', '놀이공원', '얼음 궁전', '공주 성']) {
+for (const name of ['작은 집', '연못과 다리', '놀이공원', '얼음 궁전', '공주 성', '신나는 놀이터', '눈사람 마을', '과자 궁전']) {
   await p.js("game.getState().go('home')"); await p.sleep(300); await p.js("game.getState().go('blocks')"); await p.until(`!!document.querySelector('[aria-label="${name}"]')`); await p.sleep(400); await p.tap(`[aria-label="${name}"]`); await p.until("!!document.querySelector('.card.want')", 30000); await p.sleep(1800)
   let n = 0, stuck = 0; const last = () => p.js("(()=>{const b=game.getState().s.builds,m=b.reduce((m,x)=>x.at>(m?.at??0)?x:m,null);return m?m.blocks.length:0})()")
   const plan = await p.js(`(async()=>{const {PLANS}=await import('/src/blocks/plans.ts');const {centre}=await import('/src/blocks/grid.ts');const q=Object.values(PLANS).find(x=>x.name[0]==='${name}');return q.blocks.map(b=>[b.k,b.y,...centre(b)])})()`), left = [...plan], base = await last() && 0
@@ -18,4 +18,7 @@ for (const name of ['작은 집', '연못과 다리', '놀이공원', '얼음 �
 // 작은 집 안으로
 await p.js("(()=>{const g=game.getState();const b=g.s.builds.find(x=>x.plan==='house');g.go('home');setTimeout(()=>g.go('blocks','play:'+b.id),300)})()"); await p.until("!!document.querySelector('[aria-label=\"사진 찍기\"]')"); await p.sleep(3500)
 await p.tap(await p.where(-0.5, 0.2, 0.5)); await p.sleep(1500); await p.shot('inside0'); await p.sleep(7000); await p.shot('inside')
+// 놀이터에서 타 보기
+await p.js("(()=>{const g=game.getState();const b=g.s.builds.find(x=>x.plan==='yard');g.go('home');setTimeout(()=>g.go('blocks','play:'+b.id),300)})()"); await p.sleep(1000); await p.until("!!document.querySelector('[aria-label=\"사진 찍기\"]')"); await p.sleep(4000)
+for (const [k, x, y, z, ms] of [['swing', -4, 0.6, -2.5, 5000], ['slide', 0.5, 1.2, -2, 4200], ['slide2', 0.5, 1.2, -2, 1500], ['tramp', 4, 0.4, -2, 5500]]) { await p.tap(await p.where(x, y, z)); await p.sleep(k === 'slide2' ? 5200 : ms); await p.shot('ride_' + k) }
 await p.close()

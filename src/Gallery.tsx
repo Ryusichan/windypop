@@ -5,6 +5,10 @@ import { WEAR, WearIcon } from './doll/wardrobe'
 import { DECO, DecoIcon } from './doll/deco'
 import { newDoll } from './core/store'
 import { useRef } from 'react'
+import { SHAPES } from './blocks/shapes'
+import { MORE } from './blocks/more'
+import { PLANTS } from './blocks/plants'
+import { usePic } from './blocks/pic'
 import { Light, PaperDoll, Stage3D } from './core/three'
 import { KINDS, PetModel, PET_WEAR, newAct, type Pose } from './pets/PetModel'
 
@@ -19,12 +23,15 @@ const Pets = () => <div style={{ height: '100vh' }}><Stage3D at={[0, 4.6, 9.5]} 
   {[['crown', 'ribbon', 'knit'], ['bow', 'bell', 'cape'], ['party', 'scarf', 'wings'], ['flower', 'pearl', 'tutu'], ['beanie']].map((w, i) => <One key={i} kind={Object.keys(KINDS)[i % 4]} pose="sit" pat={i === 4 ? 1 : 0} x={-3.4 + i * 1.5} z={-1} wear={w} />)}
   <One kind="choco" pose="stand" foam={1} x={4} z={2.4} /><group position={[3.6, 0, -1]}><PaperDoll d={newDoll({ hair: { id: 'twin', c: 'pink' } })} /></group></Stage3D></div>
 
+const Shape1 = ({ k }: { k: string }) => { const u = usePic('gal' + k, [{ k, x: 0, y: 0, z: 0, r: 0, c: SHAPES[k].c }], 190, 190); return <span title={k} style={{ display: 'inline-block', width: 196, textAlign: 'center', fontSize: 12 }}>{u && <img src={u} alt={k} />}<br />{k}</span> }
+
 export default function Gallery() {
   const at = location.hash.slice(8), hairs = Object.keys(HAIR), hc = Object.keys(HAIR_COLORS)
   const cell = { width: 170, height: 300, display: 'inline-block' } as const
   const look = (wear: Record<string, string>, i: number) => newDoll({ skin: SKINS[i % 6], eyes: i % 3, hair: { id: hairs[i % 10], c: hc[(i * 3) % 10] }, wear: Object.fromEntries(Object.entries(wear).map(([k, id]) => [k, { id, c: WEAR[id].c }])) })
   const of = (slot: string) => Object.keys(WEAR).filter((k) => WEAR[k].slot === slot)
   return <div style={{ overflow: 'auto', height: '100%', background: '#fff6ea' }}>
+    {at === '-more' && Object.keys(MORE).map((k) => <Shape1 key={k} k={k} />)}{at === '-plants' && Object.keys(PLANTS).map((k) => <Shape1 key={k} k={k} />)}
     {at === '-pets' && <Pets />}
     {at === '' && hairs.map((h, i) => <span key={h} style={cell}><DollSvg d={newDoll({ hair: { id: h, c: hc[i] }, skin: SKINS[i % 6], eyes: i % 3 })} /></span>)}
     {at === '-dress' && of('dress').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ dress: id, shoes: 'flat' }, i)} /></span>)}

@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect } from 'react'
-import { useGame } from './core/store'
+import { Component, Suspense, lazy, useEffect, type ReactNode } from 'react'
+import { go, useGame } from './core/store'
 import { startMusic } from './core/sfx'
 import { ac } from './core/audio'
 import { hush } from './core/voice'
@@ -20,6 +20,17 @@ const ROOMS = {
 }
 const Gallery = import.meta.env.DEV ? lazy(() => import('./Gallery')) : null
 
+/**
+ * 안전망: 방 안에서 무언가 잘못되면 흰 화면 대신 집으로 돌려보낸다.
+ * 집마저 안 되면 구름이를 보여 주고, 누르면 처음부터 다시 연다. 만든 것은 이미 저장되어 있다.
+ */
+class Net extends Component<{ room: string; children: ReactNode }, { bad: boolean }> {
+  state = { bad: false }
+  static getDerivedStateFromError() { return { bad: true } }
+  componentDidCatch(e: unknown) { console.warn('방을 다시 엽니다', e); if (this.props.room !== 'home') go('home') }
+  componentDidUpdate(was: { room: string }) { if (was.room !== this.props.room && this.state.bad) this.setState({ bad: false }) }
+  render() { return this.state.bad ? <button className="wait" aria-label="다시 열기" onClick={() => location.reload()}><Cloud /></button> : this.props.children }
+}
 const Wait = () => <div className="wait"><Cloud /></div>
 
 export default function App() {
@@ -34,5 +45,5 @@ export default function App() {
   if (Gallery && location.hash.startsWith('#gallery')) return <Suspense fallback={<Wait />}><Gallery /></Suspense>
   if (!ready) return <Wait />
   const R = ROOMS[room]
-  return <><Suspense fallback={<Wait />}><R key={room} /></Suspense><StickerToast /></>
+  return <><Net room={room}><Suspense fallback={<Wait />}><R key={room} /></Suspense></Net><StickerToast /></>
 }

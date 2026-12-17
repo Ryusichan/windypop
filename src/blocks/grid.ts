@@ -44,7 +44,7 @@ export function cast(list: Block[], o: number[], v: number[]): Hit | null {
   return best
 }
 /** 늘 꼭대기에 앉는 것들 (지붕·장식) */
-const CAP = new Set(['roof', 'bigroof', 'cone', 'dome', 'crown', 'star', 'flag', 'heart'])
+const CAP = new Set(['roof', 'bigroof', 'cone', 'dome', 'crown', 'star', 'flag', 'heart', 'icecream'])
 /** 같은 높이로 맞닿은 블록 덩어리의 한가운데 (큰 지붕을 집에 딱 맞추려고) */
 function middle(list: Block[], b: Block): [number, number, number, number] {
   const same = list.filter((x) => Math.abs(top(x) - top(b)) < E), group = new Set([b])
