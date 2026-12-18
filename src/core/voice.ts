@@ -74,7 +74,7 @@ export function toEnglish(ko: string, en?: string): string | null {
 type Cap = { t: string; n: number; ms: number }
 let cap: Cap = { t: '', n: 0, ms: 0 }
 const subs = new Set<(c: Cap) => void>()
-function caption(t: string) { cap = { t, n: cap.n + 1, ms: Math.max(2600, t.length * 75 + 1200) }; subs.forEach((f) => f(cap)) }
+function caption(t: string) { cap = { t, n: cap.n + 1, ms: Math.max(3500, t.length * 90 + 1500) }; subs.forEach((f) => f(cap)) }
 /** 자막 받기 (core/Caption.tsx) */
 export const onCaption = (f: (c: Cap) => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const english = () => save().set.english
