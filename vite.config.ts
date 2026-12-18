@@ -18,8 +18,8 @@ const offline = (): Plugin => ({
 const hairfix = (): Plugin => ({
   name: 'hairfix', apply: 'serve',
   configureServer(server) {
-    server.middlewares.use('/__hairfix', (req, res) => {
-      const file = 'src/salon/hairfix.json'
+    // 옷·장신구 맞추기 화면(tools/wear.html)도 같은 방식: src/salon/wearfix.json
+    for (const [url, file] of [['/__hairfix', 'src/salon/hairfix.json'], ['/__wearfix', 'src/salon/wearfix.json']]) server.middlewares.use(url, (req, res) => {
       if (req.method === 'POST') {
         let body = ''
         req.on('data', (c) => { body += c })

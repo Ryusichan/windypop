@@ -7,35 +7,11 @@ import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Btn, CameraIcon, CheckIcon, Confetti, Hand, NextIcon, RoomBar } from '../core/ui'
 import { svgImage } from '../doll/paper'
-import FIT from './fit.json'
-import FIX from './hairfix.json'
+import { FITS, HAIR_FIX as FIXES, bodyOf, boxOf } from './place'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
 import './sparkle.css'
 import { MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat } from './makeup'
 
-const FITS = FIT as unknown as Record<string, number[]>
-/** 엄마가 머리 맞추기 화면(tools/hair.html)에서 손본 값: 머리 상자 가운데를 붙잡고 k 배, 그다음 dx·dy 만큼 옮긴다 */
-const FIXES = FIX as unknown as Record<string, { dx: number; dy: number; k: number; ears?: boolean }>
-export function hairBox(h: string): number[] {
-  const [x, y, w, hh, seat = 0] = FITS[h], f = FIXES[h]
-  if (!f) return [x, y, w, hh, seat]
-  const cx = x + w / 2, cy = y + hh / 2, top = 150 + seat // 왕관 자리 (몸 꼭대기 150 기준)
-  return [cx - (w * f.k) / 2 + f.dx, cy - (hh * f.k) / 2 + f.dy, w * f.k, hh * f.k, cy + (top - cy) * f.k + f.dy - 150]
-}
-/** 손님 몸 이름 (드레스를 입으면 어깨끈 없는 몸) */
-const bodyOf = (l: Look) => (l.d ? 's' : 't') + String(l.g).padStart(2, '0')
-/** 머리·왕관·귀걸이는 1번 손님(gref)에 맞춰 놓여 있다. 손님마다 머리 가운데·눈 높이·머리 폭(fit 'gt01' 등)으로 옮기고 키운다 */
-const toGuest = (b: number[], l?: Look) => {
-  if (!l) return b
-  const [gx, gy, k] = FITS['g' + bodyOf(l)], [rx, ry] = FITS.gref
-  return [gx + (b[0] - rx) * k, gy + (b[1] - ry) * k, b[2] * k, b[3] * k]
-}
-/** 놓을 자리. 왕관은 쓴 머리의 정수리 높이(머리 자리의 다섯째 값)만큼 내리거나 올린다 */
-const boxOf = (k: string, l?: Look) => {
-  if (k[0] === 'h') return toGuest(hairBox(k).slice(0, 4), l)
-  const [x, y, w, h] = FITS[k], b = [x, y + (k[0] === 'c' && l?.h ? hairBox(l.h)[4] : 0), w, h]
-  return k[0] === 'c' || k[0] === 'e' ? toGuest(b, l) : b
-}
 const SRC = import.meta.env.BASE_URL + 'salon/'
 const nums = (p: string, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0'))
 

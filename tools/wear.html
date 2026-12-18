@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+<title>옷·장신구 맞추기</title>
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #fff4f7; color: #6b4a57; }
+  .wrap { display: grid; grid-template-columns: minmax(320px, 1fr) 440px; gap: 14px; padding: 14px; height: 100vh; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; height: auto; } .stage { height: 58vh; min-height: 0; position: sticky; top: 0; z-index: 1; } }
+  .stage { background: #fff; border-radius: 24px; box-shadow: 0 6px 20px #f3c6d655; position: relative; overflow: hidden; touch-action: none; min-height: 420px; }
+  .stage svg { width: 100%; height: 100%; display: block; cursor: grab; }
+  .side { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .card { background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 4px 14px #f3c6d644; }
+  h3 { margin: 2px 4px 8px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .grid button { aspect-ratio: 1; padding: 0; border-radius: 14px; border: 3px solid transparent; background: #fdf0f4; overflow: hidden; position: relative; }
+  .grid button.on { border-color: #f28cb0; }
+  .grid button img { width: 100%; height: 100%; object-fit: contain; }
+  .grid button b { position: absolute; left: 4px; top: 2px; font-size: 11px; }
+  .grid button i { position: absolute; right: 4px; bottom: 2px; font-size: 13px; font-style: normal; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row button, .pad button { min-width: 56px; min-height: 56px; border-radius: 18px; border: 0; background: #fde3ec; font-size: 18px; color: #6b4a57; }
+  .row button.on { background: #f28cb0; color: #fff; }
+  .pad { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+  input[type=range] { flex: 1; min-width: 140px; height: 40px; }
+  .val { font: 13px monospace; }
+  .all { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .all svg { width: 100%; background: #fff; border-radius: 12px; }
+  .msg { position: absolute; right: 14px; top: 12px; background: #fff; border-radius: 14px; padding: 6px 12px; box-shadow: 0 2px 8px #0001; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage"><svg id="svg"></svg><div class="msg" id="msg">불러오는 중…</div></div>
+  <div class="side">
+    <div class="card"><div class="row" id="kinds"></div></div>
+    <div class="card"><h3>고르기 (✓ = 손본 것)</h3><div class="grid" id="items"></div></div>
+    <div class="card">
+      <h3>옮기기 · 크기 — 그림을 손가락으로 끌어도 돼요 (두 손가락으로 크기)</h3>
+      <div class="row">
+        <div class="pad">
+          <span></span><button data-m="0,-1">▲</button><span></span>
+          <button data-m="-1,0">◀</button><span></span><button data-m="1,0">▶</button>
+          <span></span><button data-m="0,1">▼</button><span></span>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+          <div class="row"><button id="smaller">－</button><input type="range" id="size" min="60" max="140" step="0.5" /><button id="bigger">＋</button></div>
+          <div class="val" id="val"></div>
+          <div class="row"><button id="reset">처음대로</button><button id="ghost">반투명</button><button id="dress" title="드레스를 입은 몸으로 보기">드레스</button><button id="hair">머리</button></div>
+        </div>
+      </div>
+      <p class="val" id="tip"></p>
+    </div>
+    <div class="card"><h3>손님 바꿔 보기</h3><div class="grid" id="guests"></div></div>
+    <div class="card"><h3>스무 명 모두에게 입혀 보기 (위 10 민소매, 아래 10 드레스 몸)</h3><div class="all" id="all"></div></div>
+  </div>
+</div>
+<script type="module">
+import { FITS as FIT, HAIR_FIX, bodyOf, boxOf, fixId } from '/src/salon/place.ts'
+const SRC = '/salon/'
+let WF = await (await fetch('/__wearfix')).json()
+const $ = (id) => document.getElementById(id)
+const NS = 'http://www.w3.org/2000/svg'
+const nn = (i) => String(i).padStart(2, '0')
+const HAIRS = ['h11', 'h03', 'h09', 'h02', 'h12', 'h14', 'h16', 'h07', 'h01', 'h20']
+const KINDS = [['d', '드레스', 30], ['n', '목걸이', 20], ['e', '귀걸이', 20], ['c', '왕관', 20], ['f', '신발', 20]]
+const TIP = {
+  d: '어깨끈·소매가 어깨에 붙고, 가슴과 허리 옆으로 흰 속옷이 보이지 않게 맞춰요.',
+  n: '목걸이 줄이 목 둘레(쇄골)에 닿게 맞춰요.',
+  e: '귀걸이 위쪽이 귓불에 닿게 맞춰요. 좌우로 끌면 두 짝이 같이 벌어지거나 좁혀져요.',
+  c: '왕관이 머리 위에 살짝 얹히게 맞춰요 (머리마다 앉는 높이는 따로 계산돼요).',
+  f: '신발이 발을 덮게 맞춰요. 좌우로 끌면 두 짝이 같이 벌어지거나 좁혀져요.',
+}
+const S = { kind: 'd', id: 'd01', g: 1, ghost: false, dress: true, hair: true, lock: null }
+const ids = (k, n) => Array.from({ length: n }, (_, i) => k + nn(i + 1))
+const parts = (id) => id[0] === 'e' || id[0] === 'f' ? [id + 'L', id + 'R'] : [id]
+const look = (g) => ({ g, d: (S.kind === 'd' ? S.id : S.dress ? 'd07' : undefined), h: S.hair ? HAIRS[g - 1] : undefined })
+
+function img(k, box, extra = {}) {
+  const e = document.createElementNS(NS, 'image'), [x, y, w, h] = box
+  e.setAttribute('href', SRC + k + '.webp'); e.setAttribute('preserveAspectRatio', 'none'); Object.assign(e.style, extra)
+  for (const [a, v] of Object.entries({ x, y, width: w, height: h })) e.setAttribute(a, v)
+  return e
+}
+/** 놀이와 같은 차례로 그린다 (머리는 지우기 없이 단순하게) */
+function draw(svg, g, opts = {}) {
+  svg.replaceChildren()
+  const l = look(g), n = nn(g), item = S.id
+  const put = (k, extra) => svg.append(img(k, boxOf(k, l, WF), extra))
+  if (l.d) { put('s' + n); put('p' + n) } else put('t' + n)
+  const mine = (k) => opts.ghost && S.ghost && parts(item).includes(k) ? { opacity: 0.5 } : {}
+  if (S.kind === 'f') parts(item).forEach((k) => put(k, mine(k)))
+  if (l.d) put(l.d, mine(l.d))
+  if (S.kind === 'n') put(item, mine(item))
+  if (l.h) put(l.h)
+  if (S.kind === 'e') parts(item).forEach((k) => put(k, mine(k)))
+  if (S.kind === 'c') put(item, mine(item))
+}
+/** 고른 것 둘레로 확대 */
+function view(g) {
+  const l = look(g)
+  if (S.kind === 'd') return '120 120 760 1180'
+  if (S.kind === 'f') return '280 1020 440 260'
+  const bs = parts(S.id).map((k) => boxOf(k, l, WF))
+  const x0 = Math.min(...bs.map((b) => b[0])), y0 = Math.min(...bs.map((b) => b[1])), x1 = Math.max(...bs.map((b) => b[0] + b[2])), y1 = Math.max(...bs.map((b) => b[1] + b[3]))
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.max(x1 - x0, y1 - y0) * 1.9 + 80
+  return `${cx - s / 2} ${cy - s / 2} ${s} ${s}`
+}
+function render() {
+  $('svg').setAttribute('viewBox', S.lock ?? view(S.g)); draw($('svg'), S.g, { ghost: true })
+  const f = WF[fixId(S.id)] ?? { dx: 0, dy: 0, k: 1 }
+  $('size').value = (f.k * 100).toFixed(1)
+  $('val').textContent = `${S.id}  ${f.k.toFixed(3)}배  옮김 ${f.dx}, ${f.dy}`
+  $('tip').textContent = TIP[S.kind]
+  $('dress').classList.toggle('on', S.dress || S.kind === 'd'); $('hair').classList.toggle('on', S.hair); $('ghost').classList.toggle('on', S.ghost)
+  for (const b of $('items').children) { b.classList.toggle('on', b.dataset.id === S.id); b.querySelector('i').textContent = WF[b.dataset.id] ? '✓' : '' }
+  for (const b of $('guests').children) b.classList.toggle('on', +b.dataset.g === S.g)
+  renderAll()
+}
+let allT = 0
+function renderAll() {
+  clearTimeout(allT)
+  allT = setTimeout(() => {
+    const box = $('all'); box.replaceChildren()
+    const keep = S.dress
+    for (const d of [false, true]) for (let g = 1; g <= 10; g++) {
+      S.dress = d
+      const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', view(g)); draw(s, g); box.append(s)
+      s.onclick = () => { S.g = g; S.dress = d; render() }
+    }
+    S.dress = keep
+  }, 150)
+}
+let saveT = 0
+function save() {
+  clearTimeout(saveT); $('msg').textContent = '저장 중…'
+  saveT = setTimeout(async () => { await fetch('/__wearfix', { method: 'POST', body: JSON.stringify(WF) }); $('msg').textContent = '저장됨 ✓' }, 300)
+}
+const fix = () => (WF[fixId(S.id)] ??= { dx: 0, dy: 0, k: 1 })
+const tidy = (f) => { f.dx = Math.round(f.dx * 2) / 2; f.dy = Math.round(f.dy * 2) / 2; f.k = Math.round(f.k * 1000) / 1000 }
+/** 손님 크기만큼 나눠서 기준 자리로 옮긴다 */
+const scaleOf = () => S.kind === 'e' || S.kind === 'c' ? FIT['g' + bodyOf(look(S.g))][2] : S.kind === 'n' || S.kind === 'd' ? FIT['b' + bodyOf(look(S.g))][1] / FIT.bref[1] : 1
+function move(dx, dy, side = 0) { const f = fix(), s = scaleOf(); f.dx += (side < 0 ? -dx : dx) / s; f.dy += dy / s; tidy(f); render(); save() }
+function scale(m) { const f = fix(); f.k = Math.min(1.6, Math.max(0.5, f.k * m)); tidy(f); render(); save() }
+
+// 고르기 줄
+function items() {
+  const box = $('items'); box.replaceChildren()
+  const [k, , n] = KINDS.find((x) => x[0] === S.kind)
+  for (const id of ids(k, n)) {
+    const b = document.createElement('button'); b.dataset.id = id
+    b.innerHTML = `<img src="${SRC + parts(id)[0]}.webp"><b>${id.slice(1)}</b><i></i>`
+    b.onclick = () => { S.id = id; render() }; box.append(b)
+  }
+}
+for (const [k, name] of KINDS) {
+  const b = document.createElement('button'); b.textContent = name; b.dataset.k = k
+  b.onclick = () => { S.kind = k; S.id = k + '01'; for (const x of $('kinds').children) x.classList.toggle('on', x.dataset.k === k); items(); render() }
+  $('kinds').append(b)
+}
+$('kinds').children[0].classList.add('on')
+for (let g = 1; g <= 10; g++) {
+  const b = document.createElement('button'); b.dataset.g = g
+  b.innerHTML = `<img src="${SRC}t${nn(g)}.webp" style="object-fit:cover;object-position:50% 0;transform:scale(2.2);transform-origin:50% 12%"><b>${g}</b><i></i>`
+  b.onclick = () => { S.g = g; render() }; $('guests').append(b)
+}
+document.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const [x, y] = b.dataset.m.split(',').map(Number); move(x, y) })
+$('smaller').onclick = () => scale(1 / 1.01); $('bigger').onclick = () => scale(1.01)
+$('size').oninput = () => { fix().k = $('size').value / 100; tidy(fix()); render(); save() }
+$('reset').onclick = () => { delete WF[fixId(S.id)]; render(); save() }
+$('ghost').onclick = () => { S.ghost = !S.ghost; render() }
+$('dress').onclick = () => { S.dress = !S.dress; render() }
+$('hair').onclick = () => { S.hair = !S.hair; render() }
+addEventListener('keydown', (e) => {
+  const st = e.shiftKey ? 5 : 1
+  if (e.key === 'ArrowLeft') move(-st, 0); else if (e.key === 'ArrowRight') move(st, 0)
+  else if (e.key === 'ArrowUp') move(0, -st); else if (e.key === 'ArrowDown') move(0, st)
+  else if (e.key === '+' || e.key === '=') scale(1.01); else if (e.key === '-') scale(1 / 1.01)
+})
+
+// 손가락으로 끌기·두 손가락으로 크기 (짝은 왼쪽 짝을 잡으면 반대로 벌어진다)
+const svg = $('svg'), pts = new Map()
+let side = 0, pinch = 0
+const toSvg = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y] }
+svg.onpointerdown = (e) => {
+  svg.setPointerCapture(e.pointerId); S.lock = svg.getAttribute('viewBox'); pts.set(e.pointerId, toSvg(e))  // 끄는 동안은 화면을 멈춘다
+  if (pts.size === 1) { const [x] = toSvg(e); side = parts(S.id).length === 2 && x < 500 ? -1 : 0 }
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) }
+}
+svg.onpointermove = (e) => {
+  if (!pts.has(e.pointerId)) return
+  const q = toSvg(e), p = pts.get(e.pointerId)
+  if (pts.size === 1) { move(q[0] - p[0], q[1] - p[1], side); pts.set(e.pointerId, toSvg(e)) }
+  else { pts.set(e.pointerId, q); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) scale(d / pinch); pinch = d }
+}
+svg.onpointerup = svg.onpointercancel = (e) => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) { S.lock = null; render() } }
+svg.onwheel = (e) => { e.preventDefault(); scale(e.deltaY < 0 ? 1.01 : 1 / 1.01) }
+items(); render(); $('msg').textContent = '준비됨'
+void HAIR_FIX
+</script>
+</body>
+</html>
