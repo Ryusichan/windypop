@@ -19,11 +19,13 @@ import { Cell, Float, Friend, Mini, RD, RH, ROOMS, RW, newest } from './rooms'
 /** 가로 화면은 3칸 2층, 세로 화면은 2칸 3층 */
 const WIDE = ['fashion', 'album', 'blocks', 'cook', 'party', 'pets'], TALL = ['album', 'blocks', 'fashion', 'cook', 'party', 'pets']
 const T = 0.14
+/** 세로 화면: 휴대폰은 폭에 맞추면 되지만, 아이패드처럼 덜 길쭉하면 지붕과 마당이 잘린다. 높이도 22만큼은 담는다 */
+const tallDist = () => Math.max(11.6, 22 / Math.max(1, 1.02 / (innerWidth / innerHeight)))
 
 export default function Home() {
   const s = useGame((g) => g.s), [land, setLand] = useState(innerWidth > innerHeight), [into, setInto] = useState(false), [hint, setHint] = useState(false)
   const cols = land ? 3 : 2, rows = land ? 2 : 3, list = land ? WIDE : TALL, W = cols * RW + (cols + 1) * T, H = rows * (RH + T)
-  const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.6 / (innerWidth / innerHeight)) : 11.6, at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 20, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
+  const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.6 / (innerWidth / innerHeight)) : tallDist(), at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 20, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
   const view = useRef(base), eye = useRef<Eye | null>(null), busy = useRef(false)
   useEffect(() => { view.current = { ...base, at: [...base.at] } }, [base])
   useEffect(() => {

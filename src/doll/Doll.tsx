@@ -65,6 +65,15 @@ function Defs({ d }: { d: D }) {
     <linearGradient id="rainbow" x1="0" x2="1">{bands.map((c, i) => <stop key={c} offset={i / 5} stopColor={c} />)}</linearGradient>
     <linearGradient id="rainbowBack" x1="0" x2="0" y1="0" y2="1">{bands.map((c, i) => <stop key={c} offset={i / 5} stopColor={shade(c, -0.1)} />)}</linearGradient>
     {blush.map((c) => <radialGradient key={c} id={'bl' + c.slice(1)}><stop offset="0" stopColor={c} stopOpacity=".15" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>)}
+    {/* 볼록하게: 왼쪽 위 가장자리는 빛, 오른쪽 아래 가장자리는 그늘. 모든 부품에 따로 씌운다 */}
+    <filter id="puff" x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b" />
+      <feOffset in="b" dx="-7" dy="-9" result="o1" /><feComposite in="SourceAlpha" in2="o1" operator="arithmetic" k2="1" k3="-1" result="s" />
+      <feFlood floodColor="#6b2f45" floodOpacity=".3" /><feComposite in2="s" operator="in" result="sh" />
+      <feOffset in="b" dx="5" dy="6" result="o2" /><feComposite in="SourceAlpha" in2="o2" operator="arithmetic" k2="1" k3="-1" result="h" />
+      <feFlood floodColor="#fff" floodOpacity=".55" /><feComposite in2="h" operator="in" result="hi" />
+      <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="sh" /><feMergeNode in="hi" /></feMerge>
+    </filter>
     <clipPath id="cFace"><path d={FACE} /></clipPath><clipPath id="cLips"><path d={LIPS} /></clipPath><clipPath id="cLids"><path d={LIDS} /></clipPath>
   </defs>
 }
@@ -72,30 +81,30 @@ function Defs({ d }: { d: D }) {
 /** 인형 그림 (400×640). svg 안에 넣어 쓴다 */
 export const DollArt = memo(function DollArt({ d, mood = 'open' }: { d: D; mood?: Mood }) {
   const w = d.wear, ink = hairInk(d.hair.c), hair = HAIR[d.hair.id] ?? HAIR.long, dark = shade(d.skin, -0.16)
-  const put = (k: keyof typeof w) => { const it = w[k]; return it && WEAR[it.id]?.draw(it.c) }
+  const put = (k: keyof typeof w) => { const it = w[k]; return it && <g filter="url(#puff)">{WEAR[it.id]?.draw(it.c)}</g> }
   const full = w.dress && WEAR[w.dress.id], [la, ra, tilt] = POSES[d.pose] ?? POSES.stand
   const of = (t: string) => d.makeup.filter((s) => s.t === t)
   return <><Defs d={d} /><g transform={`rotate(${tilt} 200 600)`}>
     {put('wings')}
-    <g transform={BIG}>{w.dress && full?.hood?.(w.dress.c)}{hair.back(ink)}</g>
+    <g transform={BIG} filter="url(#puff)">{w.dress && full?.hood?.(w.dress.c)}{hair.back(ink)}</g>
     {/* 다리 */}
-    {!full?.noLegs && <>
+    {!full?.noLegs && <><g filter="url(#puff)">
       {[180, 220].map((x) => <path key={x} d={`M${x} 366V584`} stroke={d.skin} strokeWidth="25" strokeLinecap="round" />)}
       {[178, 222].map((x) => <ellipse key={x} cx={x} cy="594" rx="17" ry="11" fill={d.skin} />)}
-      {put('socks')}{put('shoes')}
+      </g>{put('socks')}{put('shoes')}
     </>}
     {/* 몸과 속옷 */}
-    <path d="M186 236H214V262Q240 264 242 284 234 310 236 350 238 376 234 384H166Q162 376 164 350 166 310 158 284 160 264 186 262Z" fill={d.skin} />
+    <path filter="url(#puff)" d="M186 236H214V262Q240 264 242 284 234 310 236 350 238 376 234 384H166Q162 376 164 350 166 310 158 284 160 264 186 262Z" fill={d.skin} />
     <path d="M186 248Q200 262 214 248V256Q200 268 186 256Z" fill={dark} opacity=".5" />
     <path d="M176 270Q200 296 224 270L234 290Q234 320 235 350L236 384Q218 392 200 388 182 392 164 384L165 350Q166 320 166 290Z" fill="#fff" />
     {!w.dress && <>{put('bottom')}{put('top')}{w.bottom?.id === 'overall' && put('bottom')}</>}
     {put('dress')}
     {put('neck')}
-    <Arm d={d} left angle={la} /><Arm d={d} angle={ra} />
+    <g filter="url(#puff)"><Arm d={d} left angle={la} /></g><g filter="url(#puff)"><Arm d={d} angle={ra} /></g>
     {/* 얼굴 */}
     <g transform={BIG}>
-    {[118, 282].map((x) => <g key={x}><circle cx={x} cy="182" r="14" fill={d.skin} /><circle cx={x} cy="182" r="7" fill={dark} opacity=".45" /></g>)}
-    <path d={FACE} fill={d.skin} />
+    <g filter="url(#puff)">{[118, 282].map((x) => <g key={x}><circle cx={x} cy="182" r="14" fill={d.skin} /><circle cx={x} cy="182" r="7" fill={dark} opacity=".45" /></g>)}
+    <path d={FACE} fill={d.skin} /></g>
     {[140, 260].map((x) => <ellipse key={x} cx={x} cy="212" rx="15" ry="9" fill="#ff9d94" opacity=".28" />)}
     <g clipPath="url(#cFace)">{of('blush').map((s, i) => <Blush key={i} s={s} />)}</g>
     <g clipPath="url(#cLids)">{of('lid').map((s, i) => <Paint key={i} s={s} o={0.75} />)}</g>
@@ -109,7 +118,7 @@ export const DollArt = memo(function DollArt({ d, mood = 'open' }: { d: D; mood?
     </>}
     <g clipPath="url(#cFace)">{of('art').map((s, i) => <Paint key={i} s={s} />)}{of('glitter').map((s, i) => <Glitter key={i} s={s} />)}</g>
     {d.stickers.map((s, i) => <Deco key={i} k={s.k} x={s.x} y={s.y} c={s.c} s={s.s} r={s.r} />)}
-    {hair.front(ink)}{hair.over?.(ink)}
+    <g filter="url(#puff)">{hair.front(ink)}{hair.over?.(ink)}</g>
     {put('ear')}
     {/* 눈썹은 앞머리 위로 비쳐 보인다 */}
     {[[146, -6], [222, 6]].map(([x, r]) => <path key={x} d={`M${x} 152q16-9 32 0`} transform={`rotate(${r} ${x + 16} 150)`} fill="none" stroke={d.hair.c === 'rainbow' ? '#a7848a' : shade(ink.f, -0.35)} strokeWidth="4.5" strokeLinecap="round" opacity=".8" />)}

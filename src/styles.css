@@ -301,3 +301,15 @@ g.plop[transform] { animation: none; }
 @media (orientation: landscape) and (max-height: 480px) { .decotabs { top: calc(var(--b) + 14px + var(--st)); gap: 3px; } .decotabs .btn { width: 56px; height: 56px; padding: 8px; } }
 @media (orientation: landscape) { .decotray { left: calc(var(--b) + 24px + var(--sl)); right: calc(12px + var(--sr)); transform: none; width: auto; max-width: none; } }
 @media (orientation: portrait) { .side.left.decotabs { flex-direction: row; left: 50%; transform: translateX(-50%); gap: 8px; } }
+
+/* 아이패드처럼 큰 화면: 손가락에 비해 단추가 작아 보이지 않게 키우고, 색 고르기는 줄을 바꿔 다 보이게 한다 */
+@media (min-width: 900px) and (min-height: 700px), (min-width: 700px) and (min-height: 900px) {
+  .room { --tw: clamp(360px, 37vw, 560px); }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 14px; }
+  .card { border-radius: 28px; padding: 12px; }
+  .dot { width: 58px; height: 58px; }
+  .tray .dots { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 10px; }
+}
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .cards { grid-template-rows: repeat(auto-fit, minmax(96px, 1fr)); grid-template-columns: none; }
+}
