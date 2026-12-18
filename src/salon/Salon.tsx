@@ -1,6 +1,6 @@
 // 드레스 살롱: 초대장을 들고 온 손님을 꾸며서 그곳에 보내 준다.
 // 그림은 public/salon 에 있고, 자리는 fit.json (tools/salon-fit.py 가 만든다). 모든 그림이 1000×1300 한 틀에 맞춰져 있다.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { award, edit, go, keepPhoto, useGame } from '../core/store'
 import type { Look } from '../core/types'
 import { say } from '../core/voice'
@@ -70,7 +70,20 @@ function layers(l: Look) {
   return out
 }
 const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
-export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => <Pic key={k} k={k} l={look} />)}</>
+/** 머리: 머리마다 '지운 자리'(xNN.png, 검은 칠 진하기만큼 지운다)를 머리 상자에 함께 얹어 빼고 그린다.
+ * 처음은 tools/salon-face.py 가 얼굴·턱·목 자리로 만들고, 엄마가 tools/hair.html 지우개·복구 붓으로 고친다 */
+const cutOf = (h: string) => SRC + 'x' + h.slice(1) + '.png'
+function HairPic({ h }: { h: string }) {
+  const id = 'cut' + useId().replace(/:/g, ''), [x, y, w, hh] = boxOf(h)
+  return <>
+    <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={1000} height={1300}>
+      <rect width={1000} height={1300} fill="white" />
+      <image href={cutOf(h)} x={x} y={y} width={w} height={hh} preserveAspectRatio="none" />
+    </mask>
+    <image href={SRC + h + '.webp'} x={x} y={y} width={w} height={hh} preserveAspectRatio="none" mask={`url(#${id})`} />
+  </>
+}
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k[0] === 'h' ? <HairPic key={k} h={k} /> : <Pic key={k} k={k} l={look} />)}</>
 
 /** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
 const FOCUS: Record<Slot | 'all', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
@@ -150,7 +163,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
 
 /** 고르는 칸의 작은 그림. 귀걸이·신발은 두 짝을 나란히, 손님은 얼굴만 */
 function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: boolean; hair?: string }) {
-  if (face) return <svg viewBox="300 40 400 400"><Pic k={k} />{hair && <Pic k={hair} />}</svg>
+  if (face) return <svg viewBox="300 40 400 400"><Pic k={k} />{hair && <HairPic h={hair} />}</svg>
   if (pair) return <span className="pair"><img src={SRC + k + 'R.webp'} alt="" draggable={false} /><img src={SRC + k + 'L.webp'} alt="" draggable={false} /></span>
   return <img src={SRC + k + '.webp'} alt="" draggable={false} />
 }
@@ -176,7 +189,13 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
       g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
       for (const id of layers(look)) {
         const [x, y, w, h] = boxOf(id, look), im = new Image(); im.src = SRC + id + '.webp'; await im.decode()
-        g.drawImage(im, x * k, y * k, w * k, h * k)
+        if (id[0] === 'h') {
+          // 머리는 따로 그린 뒤 지운 자리를 빼고 얹는다
+          const mi = new Image(); mi.src = cutOf(id); await mi.decode()
+          const o = document.createElement('canvas'); o.width = W; o.height = H; const og = o.getContext('2d')!
+          og.drawImage(im, x * k, y * k, w * k, h * k); og.globalCompositeOperation = 'destination-out'; og.drawImage(mi, x * k, y * k, w * k, h * k)
+          g.drawImage(o, 0, 0)
+        } else g.drawImage(im, x * k, y * k, w * k, h * k)
       }
       const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86))
       if (b) { await keepPhoto('salon', b, event.id); setShot(URL.createObjectURL(b)); say('와, 멋진 사진이야! 추억 방에 넣어 둘게.', 'What a lovely photo!'); award('photo') }
