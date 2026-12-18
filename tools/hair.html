@@ -54,7 +54,10 @@
     <div class="card">
       <h3>지우기 — 얼굴·턱에 걸친 머리카락을 지우거나 되살려요</h3>
       <div class="row"><button id="tMove" class="on">✋ 옮기기</button><button id="tErase">🧽 지우개</button><button id="tRestore">🖌️ 복구</button><button id="undo" title="한 번 되돌리기">↩</button></div>
-      <div class="row" style="margin-top:8px">붓 크기 <input type="range" id="brush" min="4" max="60" step="1" value="16" /><span class="val" id="bval"></span></div>
+      <div class="row" style="margin-top:8px">붓 크기 <input type="range" id="brush" min="2" max="60" step="1" value="16" /><span class="val" id="bval"></span></div>
+      <div class="row">붓 끝 <span class="val">흐릿</span><input type="range" id="hard" min="0" max="100" step="1" value="50" /><span class="val">또렷</span><span class="val" id="hval"></span></div>
+      <div class="row">머리 투명도 <span class="val">비침</span><input type="range" id="alpha" min="10" max="100" step="5" value="100" /><span class="val">그대로</span><span class="val" id="aval"></span></div>
+      <div class="row">세기 <span class="val">옅게</span><input type="range" id="flow" min="5" max="100" step="1" value="100" /><span class="val">진하게</span><span class="val" id="fval"></span></div>
     </div>
     <div class="card"><h3>손님 바꿔 보기</h3><div class="grid" id="guests"></div></div>
     <div class="card"><h3>열 명 모두에게 씌워 보기</h3><div class="all" id="all"></div></div>
@@ -67,7 +70,7 @@ let FIX = await (await fetch('/__hairfix')).json()
 const $ = (id) => document.getElementById(id)
 const NS = 'http://www.w3.org/2000/svg'
 const nn = (i) => String(i).padStart(2, '0')
-const S = { h: 'h01', g: 1, ghost: false, crown: false, dress: false, jaw: true, tool: 'move', brush: 16 }
+const S = { h: 'h01', g: 1, ghost: false, crown: false, dress: false, jaw: true, tool: 'move', brush: 16, hard: 0.5, flow: 1, alpha: 1 }
 let maskN = 0
 
 function hairBox(h) {
@@ -96,7 +99,7 @@ function draw(svg, g, h, opts = {}) {
   const dressed = S.dress
   svg.append(img((dressed ? 's' : 't') + nn(g)))
   if (dressed) { svg.append(img('p' + nn(g))); svg.append(img('d' + nn(((g - 1) % 30) + 1))) }
-  const hb = hairBox(h); const he = img(h, hb.slice(0, 4), opts.ghost ? { opacity: 0.55 } : {}); he.id = opts.id || ''
+  const hb = hairBox(h); const he = img(h, hb.slice(0, 4), opts.ghost ? { opacity: S.alpha } : {}); he.id = opts.id || ''
   if (S.jaw && CUTURL[h]) {
     // 놀이와 똑같이: 지운 자리만큼 머리를 빼고 그린다
     const id = 'nf' + (++maskN), mk = document.createElementNS(NS, 'mask'), r = document.createElementNS(NS, 'rect'), ci = img(h, hb.slice(0, 4))
@@ -110,6 +113,7 @@ function draw(svg, g, h, opts = {}) {
   if (opts.paint && opts.cursor) {
     const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', opts.cursor.x); c.setAttribute('cy', opts.cursor.y); c.setAttribute('r', S.brush)
     c.setAttribute('fill', 'none'); c.setAttribute('stroke', S.tool === 'erase' ? '#f28cb0' : '#7cc4a0'); c.setAttribute('stroke-width', 2); svg.append(c)
+    if (S.hard < 0.98) { const i = c.cloneNode(); i.setAttribute('r', Math.max(1, S.brush * S.hard)); i.setAttribute('stroke-dasharray', '4 4'); svg.append(i) }
   }
   if (S.crown) { const [x, y, w, ch] = FIT.c01; svg.append(img('c01', [x, y + hb[4], w, ch])) }
 }
@@ -128,16 +132,17 @@ function save() {
 }
 let cursor = null
 function render(light) {
-  draw(svg, S.g, S.h, { ghost: S.ghost, id: 'hair', paint: S.tool !== 'move', cursor })
+  draw(svg, S.g, S.h, { ghost: S.alpha < 1, id: 'hair', paint: S.tool !== 'move', cursor })
   if (light) return
   const f = FIX[S.h] || { dx: 0, dy: 0, k: 1 }
   $('size').value = (f.k * 100).toFixed(1)
   $('val').textContent = `${S.h}  크기 ${(f.k * 100).toFixed(1)}%  가로 ${f.dx.toFixed(0)}  세로 ${f.dy.toFixed(0)}`
   for (const b of document.querySelectorAll('#guests button')) b.classList.toggle('on', +b.dataset.g === S.g)
   for (const b of document.querySelectorAll('#hairs button')) b.classList.toggle('on', b.dataset.h === S.h)
-  for (const [id, k] of [['ghost', 'ghost'], ['crown', 'crown'], ['dress', 'dress'], ['jaw', 'jaw']]) $(id).classList.toggle('on', S[k])
+  for (const [id, k] of [['crown', 'crown'], ['dress', 'dress'], ['jaw', 'jaw']]) $(id).classList.toggle('on', S[k])
   for (const [id, t] of [['tMove', 'move'], ['tErase', 'erase'], ['tRestore', 'restore']]) $(id).classList.toggle('on', S.tool === t)
-  $('bval').textContent = S.brush
+  $('ghost').classList.toggle('on', S.alpha < 1); $('alpha').value = Math.round(S.alpha * 100); $('aval').textContent = Math.round(S.alpha * 100) + '%'
+  $('bval').textContent = S.brush; $('hval').textContent = Math.round(S.hard * 100) + '%'; $('fval').textContent = Math.round(S.flow * 100) + '%'
   const all = $('all'); all.replaceChildren()
   for (let g = 1; g <= 10; g++) {
     const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '300 40 400 440'); draw(s, g, S.h); all.append(s)
@@ -175,28 +180,39 @@ $('bigger').onclick = () => scale(fix().k + 0.01)
 $('size').oninput = (e) => scale(e.target.value / 100)
 $('center').onclick = () => { fix().dx = 0; render(); save() }
 $('reset').onclick = () => { delete FIX[S.h]; render(); save() }
-$('ghost').onclick = () => { S.ghost = !S.ghost; render() }
+$('ghost').onclick = () => { S.alpha = S.alpha < 1 ? 1 : 0.5; render() }
+$('alpha').oninput = (e) => { S.alpha = e.target.value / 100; render() }
 $('crown').onclick = () => { S.crown = !S.crown; render() }
 $('dress').onclick = () => { S.dress = !S.dress; render() }
 $('jaw').onclick = () => { S.jaw = !S.jaw; render() }
 // 지우개·복구 붓
 for (const [id, t] of [['tMove', 'move'], ['tErase', 'erase'], ['tRestore', 'restore']]) $(id).onclick = () => { S.tool = t; S.jaw = true; render() }
-$('brush').oninput = (e) => { S.brush = +e.target.value; render(true); $('bval').textContent = S.brush }
+$('brush').oninput = (e) => { S.brush = +e.target.value; render() }
+$('hard').oninput = (e) => { S.hard = e.target.value / 100; render() }
+$('flow').oninput = (e) => { S.flow = e.target.value / 100; render() }
 const undoStack = []
 $('undo').onclick = () => { const u = undoStack.pop(); if (!u || u.h !== S.h) return; CUT[u.h].getContext('2d').putImageData(u.d, 0, 0); CUTURL[u.h] = CUT[u.h].toDataURL(); render(); saveCut(u.h) }
+// 한 번 긋는 동안은 따로 모은 붓 자국(stk)을, 긋기 전 모습(base) 위에 '세기'만큼 얹는다. 겹쳐 그어도 세기보다 진해지지 않는다
+let base = null, stk = null
 function dab(p) {
-  const c = CUT[S.h], g = c.getContext('2d'), [bx, by, bw, bh] = hairBox(S.h)
-  const sx = c.width / bw, x = (p.x - bx) * sx, y = (p.y - by) * (c.height / bh), r = S.brush * sx
-  const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
-  g.globalCompositeOperation = S.tool === 'erase' ? 'source-over' : 'destination-out'; g.fillStyle = gr
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'source-over'
+  const c = CUT[S.h], g = stk.getContext('2d'), [bx, by, bw, bh] = hairBox(S.h)
+  const sx = c.width / bw, x = (p.x - bx) * sx, y = (p.y - by) * (c.height / bh), r = Math.max(1, S.brush * sx)
+  const gr = g.createRadialGradient(x, y, 0, x, y, r), h = Math.min(0.99, S.hard)
+  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(h, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
+}
+function compose() {
+  const c = CUT[S.h], g = c.getContext('2d')
+  g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(base, 0, 0)
+  g.globalCompositeOperation = S.tool === 'erase' ? 'source-over' : 'destination-out'; g.globalAlpha = S.flow; g.drawImage(stk, 0, 0)
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1
 }
 function stroke(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (S.brush * 0.3)))
   for (let i = 1; i <= n; i++) dab({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n })
 }
 let raf = 0
-const repaint = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; CUTURL[S.h] = CUT[S.h].toDataURL(); render(true) }) }
+const repaint = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; compose(); CUTURL[S.h] = CUT[S.h].toDataURL(); render(true) }) }
 async function saveCut(h) {
   $('msg').textContent = '저장 중…'
   const r = await fetch('/__haircut?h=' + h.slice(1), { method: 'POST', body: CUT[h].toDataURL('image/png') })
@@ -209,6 +225,8 @@ svg.addEventListener('pointerdown', (e) => {
   svg.setPointerCapture(e.pointerId); const p = toSvg(e); pts.set(e.pointerId, p); last = null
   if (S.tool !== 'move' && pts.size === 1 && CUT[S.h]) {
     painting = true; const c = CUT[S.h]; undoStack.push({ h: S.h, d: c.getContext('2d').getImageData(0, 0, c.width, c.height) }); if (undoStack.length > 30) undoStack.shift()
+    base = document.createElement('canvas'); base.width = c.width; base.height = c.height; base.getContext('2d').drawImage(c, 0, 0)
+    stk = document.createElement('canvas'); stk.width = c.width; stk.height = c.height
     cursor = p; dab(p); repaint()
   } else painting = false
 })
@@ -228,7 +246,7 @@ svg.addEventListener('pointermove', (e) => {
 const up = (e) => {
   if (!pts.delete(e.pointerId)) return
   last = null
-  if (painting) { painting = false; if (!pts.size) { render(); saveCut(S.h) } } else save()
+  if (painting) { painting = false; if (!pts.size) { cancelAnimationFrame(raf); raf = 0; compose(); CUTURL[S.h] = CUT[S.h].toDataURL(); render(); saveCut(S.h) } } else save()
 }
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up)
 svg.addEventListener('wheel', (e) => { e.preventDefault(); scale(fix().k * (e.deltaY < 0 ? 1.01 : 0.99)) }, { passive: false })
