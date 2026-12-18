@@ -27,6 +27,6 @@ const right = await p.js("(()=>{const [a,b]=document.querySelector('.gate p').te
 await p.tap(`.answers button:nth-child(${right === 1 ? 2 : 1})`); ok('틀리면 안 열림', await p.js("!!document.querySelector('.gate')"))
 const again = await p.js("(()=>{const [a,b]=document.querySelector('.gate p').textContent.match(/\\d+/g).map(Number);return [...document.querySelectorAll('.answers button')].findIndex(x=>+x.textContent===a*b)+1})()")
 await p.tap(`.answers button:nth-child(${again})`); await p.sleep(500); ok('어른 확인', await p.js("!!document.querySelector('.parentbox')")); await shot('parent')
-await p.tap('.line:nth-of-type(4) input'); ok('영어 켜기', await S('s.set.english')); await p.tap('.back', 1100); await p.sleep(500); ok('되살리기', (await S('s.builds.length')) === b0 && (await S('s.trash.length')) === 0)
+await p.tap('.line:nth-of-type(4) input'); ok('영어 끄기 (처음에는 영어로 말한다)', !(await S('s.set.english'))); await p.tap('.back', 1100); await p.sleep(500); ok('되살리기', (await S('s.builds.length')) === b0 && (await S('s.trash.length')) === 0)
 const same = await p.js(`(async()=>{const m=files;const a=JSON.stringify(game.getState().s.builds),b=await m.exportFile();game.getState().edit(s=>{s.builds=[]});await m.importFile(new File([b],'a.json'));const k=JSON.stringify(game.getState().s.builds)===a;let bad=false;try{await m.importFile(new File(['{}'],'b.json'))}catch{bad=true}return k&&bad&&game.getState().s.photos.length===1})()`); ok('내보내고 가져오기', same)
 await p.close()

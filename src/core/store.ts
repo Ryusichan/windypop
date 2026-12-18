@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 6 // 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 둘 다 없어도 되는 칸이라 옮길 것은 없다
+const VERSION = 7 // 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다)
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -27,7 +27,7 @@ const fresh = (): Save => ({
   petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
   salon: { looks: {}, stars: [] },
   doll: 'd1', pet: 'choco',
-  set: { voice: true, sound: true, music: true, english: false, mic: true },
+  set: { voice: true, sound: true, music: true, english: true, mic: true },
 })
 
 /** 지난 판 저장을 지금 꼴로. 없는 칸은 새 것으로 채우고, 있는 것은 절대 버리지 않는다 */
@@ -35,7 +35,9 @@ function migrate(s: Partial<Save>): Save {
   const f = fresh()
   // 동물 네 마리는 집 안 곳곳에 자리가 정해져 있어 모자라면 채운다
   const pets = [...(s.pets ?? []), ...f.pets.filter((p) => !s.pets?.some((x) => x.id === p.id))]
-  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, set: { ...f.set, ...s.set }, v: VERSION }
+  // 판 7: 보호자가 안내를 영어로 바꾸기로 했다. 지난 판의 '영어 한마디'(꺼져 있던 것)를 '영어로 말하기'로 켠다
+  const set = { ...f.set, ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}) }
+  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, set, v: VERSION }
 }
 
 export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon'

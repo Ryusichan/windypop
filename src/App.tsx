@@ -5,6 +5,7 @@ import { ac } from './core/audio'
 import { hush } from './core/voice'
 import { Cloud } from './core/ui'
 import { StickerToast } from './core/stickers'
+import { Caption } from './core/Caption'
 
 // 방은 들어갈 때 내려받는다 (첫 화면을 가볍게)
 const ROOMS = {
@@ -48,5 +49,5 @@ export default function App() {
   if (Gallery && location.hash.startsWith('#gallery')) return <Suspense fallback={<Wait />}><Gallery /></Suspense>
   if (!ready) return <Wait />
   const R = ROOMS[room]
-  return <><Net room={room}><Suspense fallback={<Wait />}><R key={room} /></Suspense></Net><StickerToast /></>
+  return <><Net room={room}><Suspense fallback={<Wait />}><R key={room} /></Suspense></Net><StickerToast /><Caption /></>
 }

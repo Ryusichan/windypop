@@ -10,7 +10,7 @@ import { BuildPic } from '../blocks/Blocks'
 import { buildKey } from '../blocks/pic'
 
 const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진', beads: '목걸이' }
-const SET: ['voice' | 'sound' | 'music' | 'english' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['english', '영어 한마디', '한국어 뒤에 짧은 영어를 덧붙입니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
+const SET: ['voice' | 'sound' | 'music' | 'english' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['english', '영어로 말하기', '안내를 모두 영어로 말하고 화면에 영어 자막을 띄웁니다. 끄면 한국어로 말하고 한국어 자막이 나옵니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
 
 /** 보호자 방. 여기만 글자로 되어 있다 */
 export default function Parent() {

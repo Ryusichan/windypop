@@ -11,7 +11,7 @@ await p.send('Page.navigate', { url: 'about:blank' }); await sleep(500); await p
 const read = () => p.js(`new Promise(ok=>{const q=indexedDB.open('lwh');q.onsuccess=()=>{const g=q.result.transaction('save').objectStore('save').get('now');g.onsuccess=()=>ok(g.result)}})`)
 // 방을 누르면(동물 방) 저장이 새로 쓰인다
 await p.tap([610, 285]); await sleep(5000); const s = await read()
-ok('옛 작품이 남아 있다', s.dolls[0].name === '옛친구' && s.builds.length === 1 && s.pets[0].love >= 30 && !!s.stickers.photo); ok(`새 칸이 채워졌다 (판 ${s.v})`, s.v >= 4 && s.garden?.length === 8 && s.petHome?.items.length === 6 && Array.isArray(s.beads) && Array.isArray(s.salon?.stars))
+ok('옛 작품이 남아 있다', s.dolls[0].name === '옛친구' && s.builds.length === 1 && s.pets[0].love >= 30 && !!s.stickers.photo); ok(`새 칸이 채워졌다 (판 ${s.v}), 영어로 말하기가 켜졌다`, s.v >= 7 && s.set.english === true && s.garden?.length === 8 && s.petHome?.items.length === 6 && Array.isArray(s.beads) && Array.isArray(s.salon?.stars))
 // 서버를 끄고 다시
 await p.js('navigator.serviceWorker.ready.then(()=>1)'); await sleep(4000); execFileSync('taskkill', ['/PID', String(srv.pid), '/T', '/F'], { stdio: 'ignore' }); await sleep(500)
 await p.send('Page.navigate', { url }); await sleep(1500); await p.until("!!document.querySelector('canvas')", 30000); await sleep(2500); ok('인터넷 없이 열린다', await p.js("!!document.querySelector('canvas')"))

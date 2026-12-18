@@ -1,6 +1,9 @@
 // 안내 음성. 글을 모르는 아이를 위한 것이라 모든 방이 이걸로 말한다.
-// 기기에 들어 있는 읽기 기능을 쓴다. 한국어 목소리가 없으면 조용히 넘어간다 (그림만으로도 놀 수 있다).
+// 기기에 들어 있는 읽기 기능을 쓴다. 목소리가 없으면 조용히 넘어간다 (그림만으로도 놀 수 있다).
+// 보호자가 '영어'를 켜면(처음부터 켜져 있다) 모든 안내를 영어로 말하고, 말하는 동안 화면에 자막을 띄운다.
+// 방마다 한국어로 적힌 말은 en.json 사전(한국어 문장 → 영어 문장)으로 바꾼다. 사전에 없으면 부른 곳이 준 영어를 쓴다.
 import { save } from './store'
+import EN from './en.json'
 
 let last: [string, string?] = [''], turn = 0
 /** 몇 번째 말인지. 뒤에 이어 붙일 소리가 이미 지난 말의 것인지 가린다 */
@@ -10,28 +13,92 @@ function pick(lang: string) {
   // 기기 안 목소리 먼저 (문장이 밖으로 나가지 않는다)
   return vs.find((v) => v.localService) ?? vs[0]
 }
-/** 말한다. 앞말은 끊는다. en 은 보호자가 영어를 켰을 때 뒤에 붙는다. done 은 말이 끝났을 때 (말이 안 나오는 기기에서는 바로) */
+
+// ---------------------------------------------------------------- 영어로 바꾸기
+const DICT = EN as Record<string, string>
+/** 이름이 낱말과 같은 것 (구름 = 구름이, 나비 = 나비, 소리 = 인형 이름, 하나 = 살롱 손님): 이름일 때는 이름으로 읽는다 */
+const NAMES: Record<string, string> = { 구름: 'Gureum', 나비: 'Nabi', 소리: 'Sori', 하나: 'Hana', 루나: 'Luna', 하루: 'Haru', 초코: 'Choco', 호두: 'Hodu', 쿠키: 'Cookie', 솜이: 'Somi', 단풍: 'Danpung', 모카: 'Mocha', 밤이: 'Bami', 몽이: 'Mongi', 별이: 'Byeori' }
+/** 낱말 찾기: 이름 먼저, 그다음 사전 (빈 값 = 영어에서는 안 붙는 토씨) */
+const look = (t: string) => NAMES[t] ?? (t in DICT ? DICT[t] : undefined)
+const esc = (t: string) => t.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
+/** 이름·음식 이름 같은 것이 끼워진 말: "{0}가 놀자고 하네!" */
+// 한글 낱말이 들어 있는 틀만, 긴 것부터 ("{0}!" 같은 틀이 아무 말이나 삼키지 않게)
+const PATS = Object.entries(DICT).filter(([k]) => k.includes('{0}') && /[\uac00-\ud7a3]/.test(k)).sort((a, b) => b[0].replace(/\{\d\}/g, '').length - a[0].replace(/\{\d\}/g, '').length).map(([k, v]) => [new RegExp('^' + esc(k).replace(/\\\{(\d)\\\}/g, '(.+?)') + '$'), v] as const)
+const HANGUL = /[\uac00-\ud7a3\u3131-\u318e]/
+/** 한글 이름을 영어 목소리가 읽을 수 있게 로마자로 (구름 → Gureum) */
+export function romanize(t: string) {
+  const I = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h']
+  const V = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i']
+  const F = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't']
+  const r = t.replace(/[\uac00-\ud7a3]/g, (ch) => { const c = ch.charCodeAt(0) - 0xac00; return I[Math.floor(c / 588)] + V[Math.floor((c % 588) / 28)] + F[c % 28] })
+  return r.replace(/(^|\s)([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(HANGUL, '')
+}
+/** 앞뒤에 이어 붙이는 조각 (" 양념!" 처럼 띄어쓰기로 시작하거나 끝나는 것) */
+const GLUE = Object.entries(DICT).filter(([k]) => /[\uac00-\ud7a3]/.test(k) && !k.includes('{') && (k[0] === ' ' || k.endsWith(' '))).sort((a, b) => b[0].length - a[0].length)
+const cap1 = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t
+/** 낱말 하나: 사전 → 붙은 토씨를 떼고 사전 → 로마자 */
+function word(t: string): string {
+  t = t.trim(); if (!HANGUL.test(t)) return t
+  const w = look(t); if (w !== undefined) return w
+  const bare = t.replace(/(이가|이야|이랑|이도|이를|이는|이|가|야|아|도|랑|를|을|은|는|와|과)$/, '')
+  return look(bare) ?? romanize(bare)
+}
+/** 한국어 안내를 영어로. 못 바꾸면 null */
+export function toEnglish(ko: string, en?: string): string | null {
+  const t = ko.trim()
+  if (!t) return null
+  if (!HANGUL.test(t)) return t
+  if (DICT[t]) return DICT[t]
+  for (const [re, v] of PATS) { const m = t.match(re); if (m) return v.replace(/\{(\d)\}/g, (_, i) => word(m[+i + 1])) }
+  // 이어 붙인 말: "빨강" + " 양념!", "안녕! 나는 " + 이름
+  for (const [k, v] of GLUE) {
+    if (k[0] === ' ' && t.endsWith(k.trim()) && t.length > k.trim().length) return cap1(word(t.slice(0, -k.trim().length)) + v)
+    if (k.endsWith(' ') && t.startsWith(k.trim()) && t.length > k.trim().length) return v + word(t.slice(k.trim().length))
+  }
+  // 문장 여럿: 하나씩
+  const parts = t.split(/(?<=[!?.~])\s+/)
+  if (parts.length > 1) { const tr = parts.map((x) => toEnglish(x)); if (tr.every(Boolean)) return tr.join(' ') }
+  // "딸기!" 처럼 낱말 + 느낌표
+  const m = t.match(/^(.+?)([!?.~]*)$/)
+  const one = m ? look(m[1]) : undefined
+  if (m && one) return one[0].toUpperCase() + one.slice(1) + (m[2] || '!')
+  if (en) return en
+  // 짧은 이음말 ("빨강 양념!"): 낱말마다
+  const ws = m ? m[1].split(/\s+/) : []
+  if (m && ws.length <= 3 && ws.every((w) => DICT[w])) { const s = ws.map((w) => DICT[w]).join(' '); return s[0].toUpperCase() + s.slice(1) + (m[2] || '!') }
+  if (import.meta.env.DEV) console.warn('[영어 없음]', ko)
+  return null
+}
+
+// ---------------------------------------------------------------- 자막
+type Cap = { t: string; n: number; ms: number }
+let cap: Cap = { t: '', n: 0, ms: 0 }
+const subs = new Set<(c: Cap) => void>()
+function caption(t: string) { cap = { t, n: cap.n + 1, ms: Math.max(2600, t.length * 75 + 1200) }; subs.forEach((f) => f(cap)) }
+/** 자막 받기 (core/Caption.tsx) */
+export const onCaption = (f: (c: Cap) => void) => { subs.add(f); return () => { subs.delete(f) } }
+export const english = () => save().set.english
+
+/** 말한다. 앞말은 끊는다. 영어가 켜져 있으면 영어로만 말한다 (en 은 사전에 없을 때 쓸 영어). done 은 말이 끝났을 때 (말이 안 나오는 기기에서는 바로) */
 export function say(ko: string, en?: string, done?: () => void) {
   last = [ko, en]; turn++
+  const set = save().set, lang = set.english ? 'en' : 'ko'
+  const line = lang === 'en' ? toEnglish(ko, en) : ko
+  if (line) caption(line)
   if (!('speechSynthesis' in window)) return done?.()
   speechSynthesis.cancel()
-  const set = save().set
-  if (!set.voice) return done?.()
-  const speak = (t: string, lang: string) => {
-    const v = pick(lang), u = new SpeechSynthesisUtterance(t)
-    if (!v && speechSynthesis.getVoices().length) return lang === 'ko' ? done?.() : undefined
-    if (v) u.voice = v
-    u.lang = lang === 'ko' ? 'ko-KR' : 'en-US'
-    u.pitch = 1.25; u.rate = 0.95
-    if (lang === 'ko' && done) u.onend = done
-    speechSynthesis.speak(u)
-  }
-  speak(ko, 'ko')
-  if (en && set.english) speak(en, 'en')
+  if (!set.voice || !line) return done?.()
+  const v = pick(lang), u = new SpeechSynthesisUtterance(line)
+  if (!v && speechSynthesis.getVoices().length) return done?.()
+  if (v) u.voice = v
+  u.lang = lang === 'ko' ? 'ko-KR' : 'en-US'
+  u.pitch = 1.25; u.rate = lang === 'en' ? 0.9 : 0.95
+  if (done) u.onend = done
+  speechSynthesis.speak(u)
 }
 export const again = () => say(...last)
 export const lastLine = () => last[0]
-export const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel() }
+export const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); caption('') }
 
 /** 받침이 있는 이름은 "구름이"처럼 부른다 (뒤에 가·랑·를·도·야 가 자연스럽게 붙는다) */
 const closed = (n: string) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0 }

@@ -19,12 +19,14 @@ export async function open(url, { w = 1024, h = 700, out = '.', safe, args = [] 
   const ws = new WebSocket(t.webSocketDebuggerUrl)
   await new Promise((r) => (ws.onopen = r))
   let id = 0
-  const wait = new Map(), errors = []
+  const wait = new Map(), errors = [], noEn = new Set()
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data)
     if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id) }
     else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text)
     else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 400))
+    // 영어 사전에 없는 안내 (voice.ts): 끝날 때 모아서 보여 준다
+    else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'warning' && d.params.args[0]?.value === '[영어 없음]') noEn.add(String(d.params.args[1]?.value))
   }
   const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })) })
   await send('Page.enable'); await send('Runtime.enable')
@@ -56,7 +58,7 @@ export async function open(url, { w = 1024, h = 700, out = '.', safe, args = [] 
     async where(x, y, z) { return js(`(()=>{const r=eye.el.getBoundingClientRect(),v=eye.camera.position.clone().set(${x},${y},${z}).project(eye.camera);return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]})()`) },
     async shot(name) { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, name + '.png'), Buffer.from(r.result.data, 'base64')) },
     async until(expr, ms = 20000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await js(expr)) return true; await sleep(200) } console.log('⚠ 기다렸지만 안 됨:', expr, [...new Set(errors)].slice(0, 3).join('\n')); return false },
-    async close() { if (errors.length) console.log('오류 ' + errors.length + '개\n' + [...new Set(errors)].slice(0, 6).join('\n---\n')); ws.close(); try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } await sleep(400); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { /* 임시 폴더 */ } },
+    async close() { if (noEn.size) console.log('영어 없음 ' + noEn.size + '개\n' + [...noEn].join('\n')); if (errors.length) console.log('오류 ' + errors.length + '개\n' + [...new Set(errors)].slice(0, 6).join('\n---\n')); ws.close(); try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } await sleep(400); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { /* 임시 폴더 */ } },
   }
   return p
 }

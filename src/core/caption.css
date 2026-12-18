@@ -1,0 +1,10 @@
+/* 자막: 하얀 둥근 띠, 위쪽 가운데 (버튼과 카드를 가리지 않게, 손가락이 닿지 않게) */
+.caption {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translateX(-50%);
+  max-width: min(60vw, 600px); padding: 8px 20px; border-radius: 26px;
+  background: #fffdf9ee; color: #6a4a5a; font: 700 clamp(16px, 2.1vw, 22px)/1.28 system-ui, sans-serif; text-align: center;
+  box-shadow: 0 4px 14px #d9a0b33d; pointer-events: none; z-index: 60;
+  animation: capin .25s ease-out both;
+}
+@keyframes capin { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .caption { animation: none; } }
