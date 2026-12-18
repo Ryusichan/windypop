@@ -38,7 +38,8 @@ export default function Home() {
     if (busy.current) return
     busy.current = true; setInto(true); sfx.twinkle(); say(...line)
     view.current = { ...view.current, yaw: 0, pitch: 0.12, dist: land ? 5 : 3, at: p }
-    setTimeout(() => go(k as Room), 820)
+    // 꾸미기방은 바로 드레스 살롱(그림 손님들)으로 연다. 예전 인형 꾸미기는 살롱의 '인형 꾸미기' 단추로 간다
+    setTimeout(() => go((k === 'fashion' ? 'salon' : k) as Room), 820)
   }
   const tap = (e: { clientX: number; clientY: number }) => {
     const r = rayAt(eye.current, e)?.ray; if (!r) return

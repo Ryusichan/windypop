@@ -116,7 +116,7 @@ function Book({ open }: { open: (ev: string) => void }) {
   const s = useGame((g) => g.s)
   return <div className="room full salon">
     <div className="stage"><svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg></div>
-    <RoomBar back={() => go('fashion')} />
+    <RoomBar back={() => go('home')}><Btn label="인형 꾸미기" onTap={() => { sfx.pop(); go('fashion') }}><DollIcon /></Btn></RoomBar>
     <div className="invites">
       {EVENTS.map((e) => { const l = s.salon.looks[e.id] ?? fresh(e.g), star = s.salon.stars.includes(e.id)
         return <button key={e.id} className={`card invite ${star ? 'done' : ''}`} aria-label={e.name[0]} onClick={() => { sfx.pop(); say(`${e.name[0]} 초대장이야!`, e.name[1]); open(e.id) }}>
@@ -173,6 +173,9 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     </div>
   </div>
 }
+
+/** 예전 인형 꾸미기로 가는 단추 그림: 양 갈래 머리 인형 얼굴 */
+const DollIcon = () => <svg viewBox="-50 -50 100 100"><circle cx="-30" cy="-6" r="16" fill="#8a5a3c" /><circle cx="30" cy="-6" r="16" fill="#8a5a3c" /><circle r="30" fill="#ffe0cc" /><path d="M-30-6a30 30 0 0 1 60 0c-8-14-22-18-30-10-8-8-22-4-30 10Z" fill="#8a5a3c" /><circle cx="-11" cy="4" r="4" fill="#4a3426" /><circle cx="11" cy="4" r="4" fill="#4a3426" /><ellipse cx="-18" cy="14" rx="6" ry="4" fill="#ffa8b8" /><ellipse cx="18" cy="14" rx="6" ry="4" fill="#ffa8b8" /><path d="M-6 16q6 6 12 0" stroke="#e06a7a" strokeWidth="3" fill="none" strokeLinecap="round" /><circle cx="-26" cy="-30" r="7" fill="#ff8fb1" /></svg>
 
 /** 고르는 칸의 작은 그림. 귀걸이·신발은 두 짝을 나란히, 손님은 얼굴만 */
 function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: boolean; hair?: string }) {
