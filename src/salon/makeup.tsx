@@ -10,7 +10,7 @@ const FITS = FIT as unknown as Record<string, number[]>
 const SRC = import.meta.env.BASE_URL + 'salon/'
 const bodyOf = (l: Look) => (l.d ? 's' : 't') + String(l.g).padStart(2, '0')
 
-export type MkCat = 'l' | 'b' | 'y' | 's' | 'g'
+export type MkCat = 'l' | 'b' | 'y' | 's' | 'g' | 'a'
 /** 얼굴 스티커 자리: 오른쪽(보는 쪽) 눈에서 [옆, 아래, 크기] × 눈 사이 */
 const STK = [0.0, 0.5, 0.0042]
 export const MK: { cat: MkCat; name: [string, string]; list: [string, string][] }[] = [
@@ -18,13 +18,16 @@ export const MK: { cat: MkCat; name: [string, string]; list: [string, string][] 
   { cat: 'b', name: ['볼터치', 'Blush'], list: [['b1', '#ff7fa8'], ['b2', '#ff9a6b'], ['b3', '#ff5c7c'], ['b4', '#c89bff'], ['b5', '#ffb3c7']] },
   { cat: 'y', name: ['눈 화장', 'Eyeshadow'], list: [['y1', '#ff8fc8'], ['y2', '#a879ff'], ['y3', '#6fb8ff'], ['y4', '#f2bd3a'], ['y5', '#4fd1a8'], ['y6', '#ff9f62']] },
   { cat: 'g', name: ['반짝이', 'Glitter'], list: [['g1', '#ffd23f'], ['g2', '#ff8fc8'], ['g3', '#8fd3ff']] },
+  // 얼굴 스티커: 보호자가 준 그림 30개 (tools/salon-stickers.py → aNN.webp)
+  { cat: 'a', name: ['얼굴 스티커', 'Face stickers'], list: Array.from({ length: 30 }, (_, i) => ['a' + String(i + 1).padStart(2, '0'), '#ff8fb1'] as [string, string]) },
+  // 예전에 그린 스티커 (고르는 칸에는 없고, 예전 화장에 남은 것만 그린다)
   { cat: 's', name: ['얼굴 스티커', 'Face stickers'], list: [['s1', '#ff6f9e'], ['s2', '#ffd23f'], ['s3', '#ff9ad0'], ['s4', '#8fd3ff'], ['s5', '#b98bff'], ['s6', '#ffe27a'], ['s7', '#ff8a8a'], ['s8', '#ff7fb6']] },
 ]
 export const mkColor = (id: string) => MK.flatMap((m) => m.list).find(([k]) => k === id)?.[1] ?? '#ff7fa8'
 export const mkCat = (id: string) => MK.find((m) => m.list.some(([k]) => k === id))!
 
 /** 손가락 화장 크기 (1번 손님 얼굴 틀): 입술·눈 붓 굵기, 볼터치 한 번의 반지름, 반짝이 한 알, 스티커 크기 */
-export const PEN = { l: 12, y: 9, b: 22, g: 4.2, s: 0.3 }
+export const PEN = { l: 12, y: 9, b: 22, g: 4.2, s: 0.3, a: 34 }
 /** 1번 손님 얼굴 틀 ↔ 이 손님 얼굴 */
 const faceOf = (l: Look) => { const [gx, gy, k] = FITS['g' + bodyOf(l)], [rx, ry] = FITS.gref; return { gx, gy, k, rx, ry } }
 export const toRef = (l: Look, x: number, y: number) => { const f = faceOf(l); return [f.rx + (x - f.gx) / f.k, f.ry + (y - f.gy) / f.k] }
@@ -35,7 +38,7 @@ export function paintZone(cat: MkCat | 'x', l: Look): number[] {
   switch (cat) {
     case 'l': case 'y': return grow(FITS[cat + b], 18)
     case 'b': return [gx - 105, gy + 5, 210, 95]
-    case 's': return [gx - 110, gy - 100, 220, 230]
+    case 's': case 'a': return [gx - 110, gy - 100, 220, 230]
     default: return [gx - 140, gy - 170, 280, 330]
   }
 }
@@ -76,10 +79,11 @@ export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
       </g></g>
     </g>
   }
-  const dabs = of('b'), glits = of('g'), stks = of('s')
+  const dabs = of('b'), glits = of('g'), stks = of('s'), pics = of('a')
   if (top) return <g className="makeup">
     {glits.length > 0 && <g transform={T}>{glits.map((m, i) => <g key={i}>{pts(m).map(([x, y], j) => <path key={j} d={GLINT} fill={glintColor(m.c, j)} transform={`translate(${x} ${y}) rotate(${(j * 37) % 90}) scale(${PEN.g * (0.7 + (j % 4) * 0.2)})`} />)}</g>)}</g>}
     {stks.length > 0 && <g transform={T}>{stks.map((m, i) => <g key={i} transform={`translate(${m.p[0]} ${m.p[1]}) rotate(${-14 + (i % 3) * 10}) scale(${PEN.s})`}><StickerArt id={m.c} /></g>)}</g>}
+    {pics.length > 0 && <g transform={T}>{pics.map((m, i) => <image key={i} href={SRC + m.c + '.webp'} x={-PEN.a / 2} y={-PEN.a / 2} width={PEN.a} height={PEN.a} transform={`translate(${m.p[0]} ${m.p[1]}) rotate(${-12 + (i % 3) * 10})`} />)}</g>}
   </g>
   const [lx, ly, rx, ry, d] = FITS['o' + b]
   const part = (k: string, col: string, op: number) => {
@@ -124,6 +128,7 @@ export function MkThumb({ id }: { id: string }) {
     {cat === 'b' && <><circle r="50" fill="#ffe3d2" /><ellipse cx="-26" cy="14" rx="16" ry="10" fill={c} opacity=".8" /><ellipse cx="26" cy="14" rx="16" ry="10" fill={c} opacity=".8" /><path d="M-30-8a8 8 0 0 1 14 0M16-8a8 8 0 0 1 14 0" stroke="#9a6a5a" strokeWidth="4" fill="none" strokeLinecap="round" /><path d="M-8 26q8 7 16 0" stroke="#e06a7a" strokeWidth="4" fill="none" strokeLinecap="round" /></>}
     {cat === 'y' && <><path d="M-48 8C-30-34 30-34 48 8" fill={c} opacity=".85" /><path d="M-48 8C-26-14 26-14 48 8C26 30-26 30-48 8Z" fill="#fff" /><circle cy="8" r="17" fill="#8a5a3c" /><circle cy="8" r="8" fill="#3a2418" /><circle cx="6" cy="2" r="5" fill="#fff" /></>}
     {cat === 's' && <g transform="scale(.95)"><StickerArt id={id} /></g>}
+    {cat === 'a' && <image href={SRC + id + '.webp'} x="-52" y="-52" width="104" height="104" />}
     {cat === 'g' && <>{[[-22, -18, 20], [20, -4, 26], [-8, 26, 16], [30, 32, 10], [-36, 16, 9]].map(([x, y, r], i) => <path key={i} d={GLINT} fill={i % 2 ? '#fff' : c} stroke={i % 2 ? c : '#fff'} strokeWidth={2.5 / r} transform={`translate(${x} ${y}) scale(${r})`} />)}</>}
   </svg>
 }
@@ -189,5 +194,10 @@ async function drawTop(g: CanvasRenderingContext2D, l: Look, k: number, sticker:
   for (const [i, m] of of('s').entries()) {
     const s = PEN.s * 110 * K, im = await sticker(m.c, s), [X, Y] = P(m.p[0], m.p[1])
     g.save(); g.translate(X, Y); g.rotate((-14 + (i % 3) * 10) * Math.PI / 180); g.drawImage(im, -s / 2, -s / 2, s, s); g.restore()
+  }
+  for (const [i, m] of of('a').entries()) {
+    const im = new Image(); im.src = SRC + m.c + '.webp'; try { await im.decode() } catch { continue }
+    const S = PEN.a * K, r = Math.min(S / im.width, S / im.height), [X, Y] = P(m.p[0], m.p[1])
+    g.save(); g.translate(X, Y); g.rotate((-12 + (i % 3) * 10) * Math.PI / 180); g.drawImage(im, -im.width * r / 2, -im.height * r / 2, im.width * r, im.height * r); g.restore()
   }
 }

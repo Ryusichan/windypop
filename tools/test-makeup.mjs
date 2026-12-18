@@ -19,7 +19,7 @@ await p.js("game.getState().go('salon')"); await p.until("!!document.querySelect
 await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
 await drag(2, 'd02')
 await p.tap('[aria-label="화장"]'); await p.sleep(1500)
-ok(await p.js("document.querySelectorAll('.cards .card').length") === 29, '화장 칸 29개 (입술 6, 볼 5, 눈 6, 반짝이 3, 스티커 8, 지우개)')
+ok(await p.js("document.querySelectorAll('.cards .card').length") === 51, '화장 칸 51개 (입술 6, 볼 5, 눈 6, 반짝이 3, 스티커 30, 지우개)')
 const n0 = (await marks()).length
 // 도구 없이 얼굴을 만지면 아무 일도 없다
 let z = await zone('l1'); await p.tap([z[0], z[1]]); await p.sleep(300)
@@ -46,8 +46,9 @@ await p.path([[z[0], z[1] - z[3] * 0.2], [z[0] + 1, z[1] - z[3] * 0.2]], 1200); 
 const gl = (await marks()).find((m) => m.c === 'g1')
 ok(!!gl && gl.p.length >= 20, '꾹 누르고 있으면 반짝이가 뿌려진다 ' + (gl?.p.length ?? 0) / 2 + '알')
 // 스티커 톡
-await card('얼굴 스티커', 1); z = await zone('s1'); await p.tap([z[0] + z[2] * 0.25, z[1] + z[3] * 0.05]); await p.sleep(500)
-ok(await count('s') === 1, '누른 곳에 스티커를 붙인다')
+await card('얼굴 스티커', 1); z = await zone('a01'); await p.tap([z[0] + z[2] * 0.25, z[1] + z[3] * 0.05]); await p.sleep(500)
+await card('얼굴 스티커', 22); await p.tap([z[0] - z[2] * 0.25, z[1] - z[3] * 0.3]); await p.sleep(500)
+ok(await count('a') === 2, '누른 곳에 스티커를 붙인다')
 ok(await p.js("!!document.querySelector('svg.guest .makeup')"), '얼굴에 화장이 보인다')
 await p.sleep(800); await p.shot(w + '_mk1')
 // 지우개로 입술 문지르기
@@ -58,7 +59,7 @@ await card('입술', 4); z = await zone('l4')
 await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0], z[1] + 2], [z[0] + z[2] * 0.3, z[1]]], 500); await p.sleep(900); await p.shot(w + '_mk2')
 // 다른 손님(내 마음대로가 아니라서 손님은 그대로) — 저장된 화장이 다시 그려지는지 화면을 나갔다 와서 본다
 await p.tap('[aria-label="뒤로"]'); await p.sleep(1200); await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
-ok((await marks()).length === n0 + 9, '나갔다 와도 화장이 그대로 ' + (await marks()).length)
+ok((await marks()).length === n0 + 10, '나갔다 와도 화장이 그대로 ' + (await marks()).length)
 await p.tap('[aria-label="다 했어요"]'); await p.sleep(3000)
 await p.tap('[aria-label="사진 찍기"]'); await p.sleep(4000)
 const ph = await p.js("game.getState().s.photos.filter(x=>x.kind==='salon').length")
