@@ -79,6 +79,13 @@ function hairBox(h) {
   const cx = x + w / 2, cy = y + hh / 2, top = 150 + seat
   return [cx - (w * f.k) / 2 + f.dx, cy - (hh * f.k) / 2 + f.dy, w * f.k, hh * f.k, cy + (top - cy) * f.k + f.dy - 150]
 }
+// 머리·왕관은 1번 손님(gref) 자리에서 맞춘다. 손님마다 머리 가운데·눈 높이·머리 폭(gt01 등)으로 옮기고 키워서 보여 준다
+const bodyN = (g) => (S.dress ? 's' : 't') + nn(g)
+function toGuest(b, g) {
+  const [gx, gy, k] = FIT['g' + bodyN(g)], [rx, ry] = FIT.gref
+  return [gx + (b[0] - rx) * k, gy + (b[1] - ry) * k, b[2] * k, b[3] * k]
+}
+const kOf = (g) => FIT['g' + bodyN(g)][2]
 function img(k, box, extra = {}) {
   const e = document.createElementNS(NS, 'image'), [x, y, w, h] = box || FIT[k]
   e.setAttribute('href', SRC + k + '.webp'); Object.assign(e.style, extra)
@@ -104,16 +111,16 @@ function draw(svg, g, h, opts = {}) {
   const dressed = S.dress
   svg.append(img((dressed ? 's' : 't') + nn(g)))
   if (dressed) { svg.append(img('p' + nn(g))); svg.append(img('d' + nn(((g - 1) % 30) + 1))) }
-  const hb = hairBox(h); const he = img(h, hb.slice(0, 4), opts.ghost ? { opacity: S.alpha } : {}); he.id = opts.id || ''
+  const hb = hairBox(h), gb = toGuest(hb, g); const he = img(h, gb, opts.ghost ? { opacity: S.alpha } : {}); he.id = opts.id || ''
   if (S.jaw && URL_[h]) {
     // 놀이와 똑같이: 손님 턱선 → 되살림 → 더 지움
     const id = 'nf' + (++maskN), mk = document.createElementNS(NS, 'mask'), r = document.createElementNS(NS, 'rect')
     mk.id = id; mk.setAttribute('maskUnits', 'userSpaceOnUse'); for (const [a, v] of Object.entries({ x: 0, y: 0, width: 1000, height: 1300 })) { mk.setAttribute(a, v); r.setAttribute(a, v) }
-    r.setAttribute('fill', 'white'); mk.append(r, img('m' + nn(g)))
-    for (const part of ['k', 'x']) { const ci = img(h, hb.slice(0, 4)); ci.setAttribute('href', URL_[h][part]); ci.setAttribute('preserveAspectRatio', 'none'); mk.append(ci) }
+    r.setAttribute('fill', 'white'); mk.append(r, img('m' + bodyN(g)))
+    for (const part of ['k', 'x']) { const ci = img(h, gb); ci.setAttribute('href', URL_[h][part]); ci.setAttribute('preserveAspectRatio', 'none'); mk.append(ci) }
     he.setAttribute('preserveAspectRatio', 'none'); svg.append(mk); he.setAttribute('mask', `url(#${id})`)
     // 지우는 중에는 지운 머리카락을 흐리게 보여 준다
-    if (opts.paint) { const u = img(h, hb.slice(0, 4), { opacity: 0.22 }); u.setAttribute('preserveAspectRatio', 'none'); svg.append(u) }
+    if (opts.paint) { const u = img(h, gb, { opacity: 0.22 }); u.setAttribute('preserveAspectRatio', 'none'); svg.append(u) }
   }
   svg.append(he)
   if (opts.paint && opts.cursor) {
@@ -121,7 +128,7 @@ function draw(svg, g, h, opts = {}) {
     c.setAttribute('fill', 'none'); c.setAttribute('stroke', S.tool === 'erase' ? '#f28cb0' : '#7cc4a0'); c.setAttribute('stroke-width', 2); svg.append(c)
     if (S.hard < 0.98) { const i = c.cloneNode(); i.setAttribute('r', Math.max(1, S.brush * S.hard)); i.setAttribute('stroke-dasharray', '4 4'); svg.append(i) }
   }
-  if (S.crown) { const [x, y, w, ch] = FIT.c01; svg.append(img('c01', [x, y + hb[4], w, ch])) }
+  if (S.crown) { const [x, y, w, ch] = FIT.c01; svg.append(img('c01', toGuest([x, y + hb[4], w, ch], g))) }
 }
 const svg = $('svg')
 svg.setAttribute('viewBox', '280 20 440 520'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
@@ -201,7 +208,7 @@ $('undo').onclick = () => { const u = undoStack.pop(); if (!u || u.h !== S.h) re
 // 한 번 긋는 동안은 따로 모은 붓 자국(stk)을, 긋기 전 모습(base) 위에 '세기'만큼 얹는다. 겹쳐 그어도 세기보다 진해지지 않는다
 let base = null, stk = null
 function dab(p) {
-  const c = CUT[S.h].x, g = stk.getContext('2d'), [bx, by, bw, bh] = hairBox(S.h)
+  const c = CUT[S.h].x, g = stk.getContext('2d'), [bx, by, bw, bh] = toGuest(hairBox(S.h), S.g)
   const sx = c.width / bw, x = (p.x - bx) * sx, y = (p.y - by) * (c.height / bh), r = Math.max(1, S.brush * sx)
   const gr = g.createRadialGradient(x, y, 0, x, y, r), h = Math.min(0.99, S.hard)
   gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(h, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
@@ -251,7 +258,7 @@ svg.addEventListener('pointermove', (e) => {
   const prev = pts.get(e.pointerId); pts.set(e.pointerId, p)
   const f = fix()
   if (painting && pts.size === 1) { cursor = p; stroke(prev, p); repaint(); return }
-  if (pts.size === 1 && S.tool === 'move') { f.dx += p.x - prev.x; f.dy += p.y - prev.y; render() }
+  if (pts.size === 1 && S.tool === 'move') { const k = kOf(S.g); f.dx += (p.x - prev.x) / k; f.dy += (p.y - prev.y) / k; render() }
   else if (pts.size === 2) {
     const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y)
     if (last) f.k = Math.max(0.5, Math.min(1.5, f.k * d / last)); last = d; render()
