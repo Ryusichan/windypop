@@ -42,24 +42,30 @@ def guest_mask(n):
     ear &= (np.abs(xs_ - hcx) > hw2 + 1) & (np.abs(xs_ - hcx) < hw2 * 1.5)  # 관자놀이 폭 바깥으로 튀어나온 살결 = 귀
     lab, k = ndimage.label(ear)
     if k: ear = np.isin(lab, [i + 1 for i, z in enumerate(ndimage.sum(ear, lab, range(1, k + 1))) if z > 60])
-    # 귀 오려내기: 몸 그림에서 귀를 테두리 그대로 따서, '귀 보이기'를 켠 머리 위에 얹는다 (머리를 지우지 않아 번지지 않는다).
-    # 귀가 있는 줄에서는 볼 옆선(관자놀이 폭의 0.78)부터 귀 끝까지 몸 그림을 그대로 가져온다: 귀와 얼굴 사이에 머리가 남지 않는다.
-    # 안쪽 이음새만 6칸에 걸쳐 흐려 붙인다
+    # 귀 오려내기: 몸 그림에서 귀를 제 자리·제 크기 그대로 따서, '귀 보이기'를 켠 머리 위에 얹는다.
+    # 귀 위·아래 줄의 얼굴 윤곽을 이어 '귀가 없을 때의 얼굴선'을 만들고, 그 선 바깥 살결(= 귀 전체)을 가져온다.
+    # 얼굴 쪽으로 6칸 더 들어와 귀와 얼굴 사이에 머리가 남지 않게 하고, 그 안쪽 이음새만 흐린다
     AL = np.zeros((1300, 1000)); AL[y:y + h, x:x + w] = im[..., 3] / 255
     RGB = np.zeros((1300, 1000, 3)); RGB[y:y + h, x:x + w] = im[..., :3]
     out = np.zeros((1300, 1000, 4))
-    d = np.abs(xs_ - hcx).astype(float) * np.ones((1300, 1))
+    Af = AL > 0.5
     for side in (-1, 1):
         part = ear & ((xs_ - hcx) * side > 0)
         rows = np.nonzero(part.any(1))[0]
         if len(rows) == 0: continue
-        r0, r1 = rows[0] - 6, rows[-1] + 7
-        inner = hw2 * 0.78
-        region = np.zeros_like(A); region[r0:r1] = True; region &= ((xs_ - hcx) * side > 0) & (d > inner) & (d < hw2 * 1.5)
-        ramp = np.clip((d - inner) / 6, 0, 1)
-        vr = np.ones(1300); vr[r0:r0 + 10] = np.linspace(0, 1, 10) ** 1.5; vr[r1 - 10:r1] = np.linspace(1, 0, 10) ** 1.5  # 위아래 이음새는 길게 흐려 네모 모서리가 안 보이게
-        a = AL * ramp * vr[:, None] * region
-        out[..., 3] = np.maximum(out[..., 3], a)
+        def edge(r):  # 그 줄 살결의 바깥 끝까지 거리
+            c_ = np.nonzero(Af[r])[0]; c_ = c_[(c_ - hcx) * side > 0]
+            return np.abs(c_ - hcx).max() if len(c_) else hw2
+        rt, rb = rows[0] - 2, rows[-1] + 2
+        while rt > brow - 20 and edge(rt - 1) < edge(rt): rt -= 1  # 귀 윗부분이 얼굴선에 붙는 곳까지
+        while rb < neck and edge(rb + 1) < edge(rb): rb += 1
+        et, eb = edge(rt), edge(rb)
+        for r in range(rt, rb + 1):
+            base = et + (eb - et) * (r - rt) / max(1, rb - rt)  # 귀가 없을 때의 얼굴선
+            d = np.abs(np.arange(1000) - hcx); sidem = (np.arange(1000) - hcx) * side > 0
+            inner = base - 6
+            a = AL[r] * np.clip((d - inner) / 4, 0, 1) * sidem * (d < hw2 * 1.6)
+            out[r, :, 3] = np.maximum(out[r, :, 3], a)
     out[..., :3] = RGB
     EAR[n] = out
     return np.clip(ndimage.gaussian_filter(M.astype(float), 1.6) * 1.25, 0, 1), ((hc[0] + hc[-1]) / 2, float(ey), float(hc[-1] - hc[0]))
