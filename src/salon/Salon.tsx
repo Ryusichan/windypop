@@ -1,0 +1,179 @@
+// 드레스 살롱: 초대장을 들고 온 손님을 꾸며서 그곳에 보내 준다.
+// 그림은 public/salon 에 있고, 자리는 fit.json (tools/salon-fit.py 가 만든다). 모든 그림이 1000×1300 한 틀에 맞춰져 있다.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { award, edit, go, keepPhoto, useGame } from '../core/store'
+import type { Look } from '../core/types'
+import { say } from '../core/voice'
+import { sfx } from '../core/sfx'
+import { Btn, CameraIcon, CheckIcon, Confetti, Hand, NextIcon, RoomBar } from '../core/ui'
+import { svgImage } from '../doll/paper'
+import FIT from './fit.json'
+import { SCENE_BOX, Scene, type SceneId } from './scenes'
+
+const FITS = FIT as unknown as Record<string, [number, number, number, number]>
+const SRC = import.meta.env.BASE_URL + 'salon/'
+const nums = (p: string, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0'))
+
+/** 손님 열 명. 이름과 처음 머리 */
+export const GUESTS: { name: string; hair: string }[] = [
+  { name: '소라', hair: 'h11' }, { name: '루비', hair: 'h03' }, { name: '하나', hair: 'h09' }, { name: '미미', hair: 'h02' }, { name: '나리', hair: 'h12' },
+  { name: '다온', hair: 'h14' }, { name: '유나', hair: 'h16' }, { name: '리아', hair: 'h07' }, { name: '보라', hair: 'h01' }, { name: '별이', hair: 'h20' },
+]
+
+type Slot = 'd' | 'h' | 'c' | 'n' | 'e' | 'f'
+const SLOTS: { k: Slot; name: [string, string]; list: string[]; icon: string }[] = [
+  { k: 'd', name: ['드레스', 'Dresses'], list: nums('d', 1, 30), icon: 'd07' },
+  { k: 'h', name: ['머리', 'Hair'], list: nums('h', 1, 20), icon: 'h06' },
+  { k: 'c', name: ['왕관', 'Crowns'], list: nums('c', 1, 20), icon: 'c05' },
+  { k: 'n', name: ['목걸이', 'Necklaces'], list: nums('n', 1, 20), icon: 'n01' },
+  { k: 'e', name: ['귀걸이', 'Earrings'], list: nums('e', 1, 20), icon: 'e01' },
+  { k: 'f', name: ['신발', 'Shoes'], list: nums('f', 1, 20), icon: 'f01' },
+]
+
+/** 초대장 다섯 장. 그날에 어울리는 드레스가 먼저 나오지만, 무엇을 입어도 된다 */
+export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: string[]; ask: [string, string]; done: [string, string] }[] = [
+  { id: 'picnic', g: 3, name: ['소풍 가는 날', 'Picnic day'], dresses: nums('d', 13, 18), ask: ['안녕! 나는 하나야. 오늘 소풍을 가. 예쁘게 꾸며 줄래?', "Hi! I'm going on a picnic!"], done: ['소풍 가기 딱 좋은 옷이야! 고마워!', 'Perfect for a picnic! Thank you!'] },
+  { id: 'birthday', g: 2, name: ['생일 파티', 'Birthday party'], dresses: nums('d', 7, 12), ask: ['안녕! 나는 루비야. 오늘 내 생일 파티가 있어. 꾸며 줄래?', "It's my birthday party today!"], done: ['내 생일 파티 최고야! 다들 예쁘대!', 'Best birthday ever!'] },
+  { id: 'fairy', g: 10, name: ['요정 숲 축제', 'Fairy festival'], dresses: nums('d', 19, 24), ask: ['안녕! 나는 별이야. 요정 숲에서 축제가 열려. 요정처럼 꾸며 줘!', 'Make me look like a fairy!'], done: ['반딧불이 반짝반짝, 요정들이 반겨 줘!', 'The fairies love it!'] },
+  { id: 'concert', g: 5, name: ['꽃 음악회', 'Flower concert'], dresses: nums('d', 25, 30), ask: ['안녕! 나는 나리야. 오늘 무대에서 노래를 불러. 멋지게 꾸며 줄래?', "I'm singing on stage today!"], done: ['박수 소리가 들려! 무대에서 반짝반짝 빛났어!', 'Everyone is clapping!'] },
+  { id: 'ball', g: 1, name: ['왕궁 무도회', 'Royal ball'], dresses: nums('d', 1, 6), ask: ['안녕! 나는 소라야. 왕궁 무도회에 초대받았어. 공주님처럼 꾸며 줘!', "I'm invited to the royal ball!"], done: ['샹들리에 아래에서 빙글빙글 춤을 춰요!', 'Dancing under the chandelier!'] },
+]
+const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 잘 어울려!', 'It suits you!'], ['반짝반짝해!', 'Sparkly!'], ['마음에 쏙 들어!', 'I love it!'], ['멋져!', 'Wonderful!']]
+
+const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
+/** 차림을 그리는 차례: 몸 → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
+function layers(l: Look) {
+  const out: string[] = [(l.d ? 's' : 't') + String(l.g).padStart(2, '0')]
+  if (l.f) out.push(l.f + 'L', l.f + 'R')
+  if (l.d) out.push(l.d)
+  if (l.n) out.push(l.n)
+  if (l.h) out.push(l.h)
+  if (l.e) out.push(l.e + 'L', l.e + 'R')
+  if (l.c) out.push(l.c)
+  return out
+}
+const Pic = ({ k }: { k: string }) => { const [x, y, w, h] = FITS[k]; return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => <Pic key={k} k={k} />)}</>
+
+/** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
+const FOCUS: Record<Slot | 'all', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
+function focus(r: [number, number, number, number]) {
+  const [x, y, w, h] = r, s = Math.min(1000 / w, 1300 / h), tx = (1000 - w * s) / 2 - x * s, ty = (1300 - h * s) / 2 - y * s
+  return `translate(${tx}px, ${ty}px) scale(${s})`
+}
+
+export default function Salon() {
+  const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
+  // 'book' 초대장 고르기, 'dress' 꾸미기, 'go' 그곳에 가기
+  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go'; ev: string }>(() => ({ v: 'book', ev: arg ?? '' }))
+  const event = EVENTS.find((e) => e.id === at.ev)
+  useEffect(() => { if (at.v === 'book') say('드레스 살롱에 손님들이 초대장을 들고 왔어! 누구를 꾸며 줄까?', 'Guests are here with invitations!') }, [at.v])
+  if (at.v === 'book') return <Book open={(ev) => setAt({ v: 'dress', ev })} />
+  const key = event ? event.id : 'free'
+  const look = s.salon.looks[key] ?? fresh(event ? event.g : 1)
+  if (at.v === 'go' && event) return <Outing event={event} look={look} back={() => setAt({ v: 'book', ev: '' })} />
+  return <Dress ev={event} look={look} save={(l) => edit((g) => { g.salon = { ...g.salon, looks: { ...g.salon.looks, [key]: l } } })}
+    back={() => setAt({ v: 'book', ev: '' })} done={() => { setAt({ v: 'go', ev: at.ev }) }} />
+}
+
+// ---------------------------------------------------------------- 초대장 고르기
+function Book({ open }: { open: (ev: string) => void }) {
+  const s = useGame((g) => g.s)
+  return <div className="room full salon">
+    <div className="stage"><svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg></div>
+    <RoomBar back={() => go('fashion')} />
+    <div className="invites">
+      {EVENTS.map((e) => { const l = s.salon.looks[e.id] ?? fresh(e.g), star = s.salon.stars.includes(e.id)
+        return <button key={e.id} className={`card invite ${star ? 'done' : ''}`} aria-label={e.name[0]} onClick={() => { sfx.pop(); say(`${e.name[0]} 초대장이야!`, e.name[1]); open(e.id) }}>
+          <svg viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid slice"><Scene k={e.id} /><g transform="translate(500 1262) scale(.86) translate(-500 -1262)"><Figure look={l} /></g></svg>
+          {star && <span className="stamp"><svg viewBox="-20 -20 40 40"><path d="M0-16 4.700-6.500 15-5 7.500 2.300 9.300 12.700 0 7.800-9.300 12.700-7.500 2.300-15-5-4.700-6.500Z" fill="#ffd56b" stroke="#fff" strokeWidth="2.500" strokeLinejoin="round" /></svg></span>}
+        </button> })}
+      <button className="card invite free" aria-label="내 마음대로" onClick={() => { sfx.pop(); say('내 마음대로 꾸며 보자!', "Let's dress up!"); open('') }}>
+        <svg viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid slice"><Scene k="salon" /><g transform="translate(500 1262) scale(.86) translate(-500 -1262)"><Figure look={s.salon.looks.free ?? fresh(1)} /></g></svg>
+      </button>
+    </div>
+  </div>
+}
+
+// ---------------------------------------------------------------- 꾸미기
+function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; look: Look; save: (l: Look) => void; back: () => void; done: () => void }) {
+  const [slot, setSlot] = useState<Slot | 'g'>('d'), [hop, setHop] = useState(0)
+  const said = useRef(false)
+  useEffect(() => { if (!said.current) { said.current = true; if (ev) say(...ev.ask); else say('누구를 꾸며 줄까? 친구를 골라 봐!', 'Pick a friend!') } }, [ev])
+  const def = SLOTS.find((x) => x.k === slot)
+  const list = useMemo(() => def ? (def.k === 'd' && ev ? [...ev.dresses, ...def.list.filter((d) => !ev.dresses.includes(d))] : def.list) : [], [def, ev])
+  const wear = (k: Slot, id: string) => {
+    const on = look[k] === id && k !== 'h'
+    save({ ...look, [k]: on ? undefined : id })
+    sfx.wear(); setHop((n) => n + 1)
+    if (!on) say(...PRAISE[(hop + id.charCodeAt(2)) % PRAISE.length])
+  }
+  const tabs: [Slot | 'g', ReactNode][] = [...(ev ? [] : [['g', <Thumb k={'t' + String(look.g).padStart(2, '0')} face />] as [Slot | 'g', ReactNode]]), ...SLOTS.map((x) => [x.k, <Thumb k={x.icon} pair={x.k === 'e' || x.k === 'f'} />] as [Slot, ReactNode])]
+  return <div className="room salon">
+    <div className="stage">
+      <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg>
+      <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid meet">
+        <g className="zoom" style={{ transform: focus(FOCUS[slot === 'g' ? 'all' : slot]) }}>
+          <g key={hop} className={hop ? 'hop' : ''} style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g>
+        </g>
+        {!look.d && slot === 'd' && <Hand x={860} y={640} d="right" />}
+      </svg>
+      <Confetti k={hop} />
+    </div>
+    <RoomBar back={back}>{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
+    <div className="tray">
+      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} onTap={() => { setSlot(k); const n = SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
+      <div className="cards">
+        {slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
+          : list.map((id) => <button key={id} className={`card ${look[slot] === id ? 'on' : ''} ${ev?.dresses.includes(id) ? 'pick' : ''}`} aria-label={def!.name[0]} onClick={() => wear(slot, id)}><Thumb k={id} pair={slot === 'e' || slot === 'f'} /></button>)}
+      </div>
+    </div>
+  </div>
+}
+
+/** 고르는 칸의 작은 그림. 귀걸이·신발은 두 짝을 나란히, 손님은 얼굴만 */
+function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: boolean; hair?: string }) {
+  if (face) return <svg viewBox="300 40 400 400"><Pic k={k} />{hair && <Pic k={hair} />}</svg>
+  if (pair) return <span className="pair"><img src={SRC + k + 'R.webp'} alt="" draggable={false} /><img src={SRC + k + 'L.webp'} alt="" draggable={false} /></span>
+  return <img src={SRC + k + '.webp'} alt="" draggable={false} />
+}
+
+// ---------------------------------------------------------------- 그곳에 가기
+function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: Look; back: () => void }) {
+  const [shot, setShot] = useState<string | null>(null), [flash, setFlash] = useState(0), busy = useRef(false)
+  useEffect(() => {
+    sfx.twinkle(); say(...event.done)
+    const was = useGame.getState().s.salon.stars
+    if (!was.includes(event.id)) {
+      edit((g) => { g.salon = { ...g.salon, stars: [...g.salon.stars, event.id] } })
+      award('salon'); if (was.length + 1 >= EVENTS.length) award('gown')
+    }
+  }, [event])
+  useEffect(() => () => { if (shot) URL.revokeObjectURL(shot) }, [shot])
+  const snap = async () => {
+    if (busy.current) return
+    busy.current = true; sfx.snap(); setFlash((n) => n + 1)
+    try {
+      const W = 900, H = 1170, c = document.createElement('canvas'); c.width = W; c.height = H
+      const g = c.getContext('2d')!, k = W / 1000
+      g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
+      for (const id of layers(look)) {
+        const [x, y, w, h] = FITS[id], im = new Image(); im.src = SRC + id + '.webp'; await im.decode()
+        g.drawImage(im, x * k, y * k, w * k, h * k)
+      }
+      const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86))
+      if (b) { await keepPhoto('salon', b, event.id); setShot(URL.createObjectURL(b)); say('와, 멋진 사진이야! 추억 방에 넣어 둘게.', 'What a lovely photo!'); award('photo') }
+    } finally { busy.current = false }
+  }
+  return <div className="room full salon">
+    <div className="stage">
+      <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k={event.id} /></svg>
+      <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMax meet"><g transform="translate(500 1262) scale(.8) translate(-500 -1262)"><g className="arrive" style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g></g></svg>
+      <Confetti k={1} />
+    </div>
+    <RoomBar back={back}><Btn label="사진 찍기" className="snap big" onTap={snap}><CameraIcon /></Btn></RoomBar>
+    <div className="foot right"><Btn label="초대장으로" className="go big" onTap={back}><NextIcon /></Btn></div>
+    {flash > 0 && <div className="flash" key={flash} />}
+    {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
+  </div>
+}

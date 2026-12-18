@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react'
-import { useGame, edit, upsert, newDoll, award, keepPhoto } from '../core/store'
+import { useGame, edit, upsert, newDoll, award, keepPhoto, go } from '../core/store'
 import type { Doll, Slot, Stroke, Worn } from '../core/types'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { named, say } from '../core/voice'
@@ -74,7 +74,7 @@ export default function Studio() {
   const tabs: [Tab, ReactNode][] = [['doll', <DollSvg d={d} box={faceBox} />], ['hair', <ToolIcon k="comb" />], ['makeup', <ToolIcon k="lip" />], ['nail', <NailIcon />], ['clothes', <WearIcon id="princess" />], ['acc', <WearIcon id="crown" />]]
 
   return <div className="room">
-    <RoomBar>{tab !== 'photo' && past.current.length > 0 && <Btn label="되돌리기" onTap={undo}><UndoIcon /></Btn>}</RoomBar>
+    <RoomBar>{tab !== 'photo' && past.current.length > 0 && <Btn label="되돌리기" onTap={undo}><UndoIcon /></Btn>}<Btn label="드레스 살롱" className="salonbtn" onTap={() => go('salon')}><img src={import.meta.env.BASE_URL + 'salon/d01.webp'} alt="" draggable={false} /></Btn></RoomBar>
     {tab === 'nail' ? <NailStage d={d} color={color} deco={tool === 'sticker' ? deco : null} change={change} />
       : tab === 'photo' ? <PhotoStage d={d} bg={bg} />
         : <DollStage d={d} tab={tab} tool={tab === 'makeup' ? tool : tab === 'hair' ? hairTool : null} color={color} deco={deco} change={change} hop={hop} bg={asked} nextHair={setHairTool} />}

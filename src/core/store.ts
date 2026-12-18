@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 3
+const VERSION = 4
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -25,6 +25,7 @@ const fresh = (): Save => ({
   pets: [pet('choco', '초코'), pet('gureum', '구름'), pet('nabi', '나비'), pet('hodu', '호두')],
   photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [],
   petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
+  salon: { looks: {}, stars: [] },
   doll: 'd1', pet: 'choco',
   set: { voice: true, sound: true, music: true, english: false, mic: true },
 })
@@ -34,10 +35,10 @@ function migrate(s: Partial<Save>): Save {
   const f = fresh()
   // 동물 네 마리는 집 안 곳곳에 자리가 정해져 있어 모자라면 채운다
   const pets = [...(s.pets ?? []), ...f.pets.filter((p) => !s.pets?.some((x) => x.id === p.id))]
-  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, set: { ...f.set, ...s.set }, v: VERSION }
+  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, set: { ...f.set, ...s.set }, v: VERSION }
 }
 
-export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art'
+export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon'
 
 interface Game {
   s: Save
