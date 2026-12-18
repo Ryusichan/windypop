@@ -122,6 +122,8 @@ function draw(svg, g, h, opts = {}) {
     // 지우는 중에는 지운 머리카락을 흐리게 보여 준다
     if (opts.paint) { const u = img(h, gb, { opacity: 0.22 }); u.setAttribute('preserveAspectRatio', 'none'); svg.append(u) }
   }
+  // 뒷머리: 같은 머리를 같은 자리·크기로 몸 뒤에 한 장 더 (지우지 않음). 턱 뒤로 흰 틈이 보이지 않게
+  if (S.jaw) { const bk = img(h, gb, opts.ghost ? { opacity: S.alpha } : {}); bk.setAttribute('preserveAspectRatio', 'none'); svg.prepend(bk) }
   svg.append(he)
   if (S.jaw && FIX[h]?.ears) svg.append(img('q' + bodyN(g)))  // 귀: 몸에서 오려 낸 귀를 머리 위에
   if (opts.paint && opts.cursor) {

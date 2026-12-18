@@ -64,11 +64,12 @@ export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: 
 const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 잘 어울려!', 'It suits you!'], ['반짝반짝해!', 'Sparkly!'], ['마음에 쏙 들어!', 'I love it!'], ['멋져!', 'Wonderful!']]
 
 const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
-/** 차림을 그리는 차례: 몸(덮개) → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
+/** 차림을 그리는 차례: 뒷머리 → 몸(덮개) → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
 function layers(l: Look) {
   const n = String(l.g).padStart(2, '0')
   // 드레스를 입으면 어깨끈 없는 몸 + 흰 윗속옷을 피부색으로 덮는 조각
-  const out: string[] = l.d ? ['s' + n, 'p' + n] : ['t' + n]
+  // 맨 뒤에 뒷머리: 같은 머리를 같은 자리·크기로, 지우지 않고 몸 뒤에 깐다 (턱 뒤로 흰 틈이 보이지 않게)
+  const out: string[] = [...(l.h ? ['_' + l.h] : []), ...(l.d ? ['s' + n, 'p' + n] : ['t' + n])]
   if (l.f) out.push(l.f + 'L', l.f + 'R')
   if (l.d) out.push(l.d)
   if (l.n) out.push(l.n)
@@ -79,7 +80,7 @@ function layers(l: Look) {
   if (l.c) out.push(l.c)
   return out
 }
-const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
+const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} preserveAspectRatio={k[0] === 'h' ? 'none' : undefined} /> }
 /** 머리 지우기 두 겹 (tools/salon-face.py, tools/hair.html):
  * 손님 턱선 mt01 등(몸마다 자기 얼굴·턱·목) → 머리마다 되살림 kNN(흰 칠) → 머리마다 더 지움 xNN(검은 칠). 검게 남은 만큼 머리를 빼고 그린다 */
 const PART = (p: string, h: string) => SRC + p + h.slice(1) + '.png'
@@ -108,7 +109,7 @@ async function cutCanvas(h: string, l: Look, W: number, H: number, k: number, bo
   if (xp) { cg.globalCompositeOperation = 'source-over'; cg.drawImage(xp, x * k, y * k, w * k, hh * k) }
   return c
 }
-export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k[0] === 'h' ? <HairPic key={k} h={k} l={look} /> : <Pic key={k} k={k} l={look} />)}</>
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k[0] === 'h' ? <HairPic key={k} h={k} l={look} /> : <Pic key={k} k={k[0] === '_' ? k.slice(1) : k} l={look} />)}</>
 
 /** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
 const FOCUS: Record<Slot | 'all', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
@@ -188,7 +189,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
 
 /** 고르는 칸의 작은 그림. 귀걸이·신발은 두 짝을 나란히, 손님은 얼굴만 */
 function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: boolean; hair?: string }) {
-  if (face) return <svg viewBox="300 40 400 400"><Pic k={k} />{hair && <HairPic h={hair} l={{ g: +k.slice(1), h: hair }} />}</svg>
+  if (face) return <svg viewBox="300 40 400 400">{hair && <Pic k={hair} l={{ g: +k.slice(1), h: hair }} />}<Pic k={k} />{hair && <HairPic h={hair} l={{ g: +k.slice(1), h: hair }} />}</svg>
   if (pair) return <span className="pair"><img src={SRC + k + 'R.webp'} alt="" draggable={false} /><img src={SRC + k + 'L.webp'} alt="" draggable={false} /></span>
   return <img src={SRC + k + '.webp'} alt="" draggable={false} />
 }
@@ -213,7 +214,7 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
       const g = c.getContext('2d')!, k = W / 1000
       g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
       for (const id of layers(look)) {
-        const [x, y, w, h] = boxOf(id, look), im = new Image(); im.src = SRC + id + '.webp'; await im.decode()
+        const src = id[0] === '_' ? id.slice(1) : id, [x, y, w, h] = boxOf(src, look), im = new Image(); im.src = SRC + src + '.webp'; await im.decode()
         if (id[0] === 'h') {
           // 머리는 따로 그린 뒤 지운 자리를 빼고 얹는다
           const mi = await cutCanvas(id, look, W, H, k, [x, y, w, h])
