@@ -1,31 +1,64 @@
 // 드레스 살롱 화장을 진짜 터치로 해 본다: node tools/test-makeup.mjs <폴더> [폭 높이]
+// 도구를 고르고 얼굴에 직접: 입술·눈은 칠하기, 볼터치는 톡톡, 반짝이는 꾹, 스티커는 톡, 지우개는 문지르기
 import { open } from './cdp.mjs'
 const [out, w = 1180, h = 820] = process.argv.slice(2)
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out, safe: { left: 0, right: 0, top: 24, bottom: 20 } })
 const ok = (c, m) => console.log(c ? '✓' : '✗', m)
-const mk = () => p.js('game.getState().s.salon.looks.ball?.mk ?? {}')
-// 카드를 손가락으로 끌어서 그 물건 자리(목걸이는 목…)에 놓는다. to 를 주면 그 화면 점에 놓는다
-const drag = async (n, id, to) => {
+const marks = async () => (await p.js('game.getState().s.salon.looks.ball?.mk?.p ?? []'))
+const count = async (c) => (await marks()).filter((m) => m.c[0] === c).length
+// 카드를 손가락으로 끌어서 그 물건 자리에 놓는다
+const drag = async (n, id) => {
   const a = await p.js(`(()=>{const c=document.querySelector('.cards .card:nth-child(${n})');c.scrollIntoView({block:'nearest',inline:'nearest'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`)
-  const b = to ?? await p.js(`salonZone('${id}')`), y = (v) => v + 24 // 놓는 점은 손끝보다 24 위
-  await p.path([a, [a[0], a[1] - 60], [(a[0] + b[0]) / 2, (a[1] + y(b[1])) / 2], [b[0], y(b[1])]], 500); await p.sleep(700)
+  const b = await p.js(`salonZone('${id}')`)
+  await p.path([a, [a[0], a[1] - 60], [(a[0] + b[0]) / 2, (a[1] + b[1] + 24) / 2], [b[0], b[1] + 24]], 500); await p.sleep(700)
 }
+const card = async (label, n = 1) => { await p.js(`[...document.querySelectorAll('.cards .card')].filter(c=>c.getAttribute('aria-label')==='${label}')[${n - 1}].scrollIntoView({block:'nearest'})`); await p.sleep(200); await p.tap(`.cards .card[aria-label="${label}"]:nth-child(${await p.js(`[...document.querySelectorAll('.cards .card')].indexOf([...document.querySelectorAll('.cards .card')].filter(c=>c.getAttribute('aria-label')==='${label}')[${n - 1}])+1`)})`); await p.sleep(500) }
+const zone = (id) => p.js(`salonZone('${id}')`)
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().go('fashion')"); await p.until("!!document.querySelector('[aria-label=\"드레스 살롱\"]')"); await p.sleep(800)
-await p.tap('[aria-label="드레스 살롱"]'); await p.sleep(2500)
+await p.js("game.getState().go('salon')"); await p.until("!!document.querySelector('[aria-label=\"왕궁 무도회\"]')"); await p.sleep(800)
 await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
 await drag(2, 'd02')
-await p.tap('[aria-label="화장"]'); await p.sleep(1200)
-ok(await p.js("document.querySelectorAll('.cards .card').length") === 25, '화장 칸 25개 (입술 6, 볼 5, 눈 6, 스티커 8)')
-for (const [n, id] of [[1, 'l1'], [8, 'b2'], [13, 'y2'], [18, 's1']]) await drag(n, id)
-const m = await mk()
-ok(m.l === 'l1' && m.b === 'b2' && m.y === 'y2' && m.s === 's1', '입술·볼·눈·스티커를 고른다 ' + JSON.stringify(m))
+await p.tap('[aria-label="화장"]'); await p.sleep(1500)
+ok(await p.js("document.querySelectorAll('.cards .card').length") === 29, '화장 칸 29개 (입술 6, 볼 5, 눈 6, 반짝이 3, 스티커 8, 지우개)')
+const n0 = (await marks()).length
+// 도구 없이 얼굴을 만지면 아무 일도 없다
+let z = await zone('l1'); await p.tap([z[0], z[1]]); await p.sleep(300)
+ok((await marks()).length === n0, '도구를 고르기 전에는 칠해지지 않는다')
+// 입술: 손가락으로 왔다 갔다
+await card('입술', 1); z = await zone('l1')
+await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0] - z[2] * 0.1, z[1] - z[3] * 0.15], [z[0] + z[2] * 0.1, z[1] + z[3] * 0.1], [z[0] + z[2] * 0.3, z[1]]], 600); await p.sleep(400)
+ok(await count('l') === 1 && (await marks()).find((m) => m.c === 'l1').p.length >= 8, '입술을 손가락으로 칠한다')
+// 엉뚱한 곳(머리 위)에 칠하면 칠해지지 않고 자리를 알려 준다
+await p.path([[z[0], z[1] - z[3] * 2.2], [z[0] + 30, z[1] - z[3] * 2.2]], 300); await p.sleep(400)
+ok(await count('l') === 1 && await p.js("!!document.querySelector('.salon .aim')"), '입술 밖에서 칠하면 입술 자리를 알려 준다')
+// 눈 화장
+await card('눈 화장', 2); z = await zone('y2')
+await p.path([[z[0] - z[2] * 0.35, z[1]], [z[0] - z[2] * 0.2, z[1] - 4], [z[0] - z[2] * 0.05, z[1]]], 500)
+await p.path([[z[0] + z[2] * 0.05, z[1]], [z[0] + z[2] * 0.2, z[1] - 4], [z[0] + z[2] * 0.35, z[1]]], 500); await p.sleep(400)
+ok(await count('y') === 2, '눈 위를 칠한다 (두 번)')
+// 볼터치 톡톡
+await card('볼터치', 2); z = await zone('b2')
+for (const dx of [-0.3, -0.28, 0.3, 0.28]) { await p.tap([z[0] + z[2] * dx, z[1]]); await p.sleep(250) }
+ok(await count('b') === 4, '볼을 톡톡 두드리면 볼터치가 묻는다')
+// 반짝이: 꾹 누르고 있기
+await card('반짝이', 1); z = await zone('g1')
+await p.path([[z[0], z[1] - z[3] * 0.2], [z[0] + 1, z[1] - z[3] * 0.2]], 1200); await p.sleep(400)
+const gl = (await marks()).find((m) => m.c === 'g1')
+ok(!!gl && gl.p.length >= 20, '꾹 누르고 있으면 반짝이가 뿌려진다 ' + (gl?.p.length ?? 0) / 2 + '알')
+// 스티커 톡
+await card('얼굴 스티커', 1); z = await zone('s1'); await p.tap([z[0] + z[2] * 0.25, z[1] + z[3] * 0.05]); await p.sleep(500)
+ok(await count('s') === 1, '누른 곳에 스티커를 붙인다')
 ok(await p.js("!!document.querySelector('svg.guest .makeup')"), '얼굴에 화장이 보인다')
 await p.sleep(800); await p.shot(w + '_mk1')
-await p.tap('.cards .card:nth-child(1)'); await p.sleep(700)
-ok(!(await mk()).l, '같은 입술을 다시 누르면 지운다')
-for (const [n, id] of [[4, 'l4'], [12, 'y1'], [17, 'y6'], [22, 's5']]) await drag(n, id)
-await p.sleep(300); await p.shot(w + '_mk2')
+// 지우개로 입술 문지르기
+await card('지우개'); z = await zone('l1')
+await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0], z[1]], [z[0] + z[2] * 0.3, z[1]]], 500); await p.sleep(500)
+ok(await count('l') === 0 && await count('y') === 2, '지우개로 문지르면 입술만 지워진다')
+await card('입술', 4); z = await zone('l4')
+await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0], z[1] + 2], [z[0] + z[2] * 0.3, z[1]]], 500); await p.sleep(900); await p.shot(w + '_mk2')
+// 다른 손님(내 마음대로가 아니라서 손님은 그대로) — 저장된 화장이 다시 그려지는지 화면을 나갔다 와서 본다
+await p.tap('[aria-label="뒤로"]'); await p.sleep(1200); await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
+ok((await marks()).length === n0 + 9, '나갔다 와도 화장이 그대로 ' + (await marks()).length)
 await p.tap('[aria-label="다 했어요"]'); await p.sleep(3000)
 await p.tap('[aria-label="사진 찍기"]'); await p.sleep(4000)
 const ph = await p.js("game.getState().s.photos.filter(x=>x.kind==='salon').length")

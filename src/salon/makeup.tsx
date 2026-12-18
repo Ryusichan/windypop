@@ -1,25 +1,47 @@
-// 드레스 살롱 화장: 입술 색, 볼터치, 눈 화장, 얼굴 스티커.
+// 드레스 살롱 화장: 입술·눈 화장은 손가락으로 칠하고, 볼터치는 톡톡, 반짝이는 꾹 눌러 뿌리고, 스티커는 톡 붙인다.
+// 칠한 것은 입술·눈두덩 가리개 안에만 보인다. 예전(판 5)에 한 번에 칠한 색(l·b·y·s)도 그대로 그린다.
 // 손님 몸마다 입술·눈두덩 가리개(lt01·yt01 …)와 두 눈 자리(fit 'ot01' = [왼눈 x, y, 오른눈 x, y, 눈 사이])는 tools/salon-makeup.py 가 만든다.
 // 스티커·아이콘은 여기서 그린 새 그림이다.
 import { useId, type ReactNode } from 'react'
-import type { Look, Makeup } from '../core/types'
+import type { Look, Mark } from '../core/types'
 import FIT from './fit.json'
 
 const FITS = FIT as unknown as Record<string, number[]>
 const SRC = import.meta.env.BASE_URL + 'salon/'
 const bodyOf = (l: Look) => (l.d ? 's' : 't') + String(l.g).padStart(2, '0')
 
-export type MkCat = keyof Makeup
+export type MkCat = 'l' | 'b' | 'y' | 's' | 'g'
 /** 얼굴 스티커 자리: 오른쪽(보는 쪽) 눈에서 [옆, 아래, 크기] × 눈 사이 */
 const STK = [0.0, 0.5, 0.0042]
 export const MK: { cat: MkCat; name: [string, string]; list: [string, string][] }[] = [
   { cat: 'l', name: ['입술', 'Lips'], list: [['l1', '#ff4f86'], ['l2', '#e8344e'], ['l3', '#ff8a6b'], ['l4', '#b56cff'], ['l5', '#ff9ec8'], ['l6', '#d0215f']] },
   { cat: 'b', name: ['볼터치', 'Blush'], list: [['b1', '#ff7fa8'], ['b2', '#ff9a6b'], ['b3', '#ff5c7c'], ['b4', '#c89bff'], ['b5', '#ffb3c7']] },
   { cat: 'y', name: ['눈 화장', 'Eyeshadow'], list: [['y1', '#ff8fc8'], ['y2', '#a879ff'], ['y3', '#6fb8ff'], ['y4', '#f2bd3a'], ['y5', '#4fd1a8'], ['y6', '#ff9f62']] },
+  { cat: 'g', name: ['반짝이', 'Glitter'], list: [['g1', '#ffd23f'], ['g2', '#ff8fc8'], ['g3', '#8fd3ff']] },
   { cat: 's', name: ['얼굴 스티커', 'Face stickers'], list: [['s1', '#ff6f9e'], ['s2', '#ffd23f'], ['s3', '#ff9ad0'], ['s4', '#8fd3ff'], ['s5', '#b98bff'], ['s6', '#ffe27a'], ['s7', '#ff8a8a'], ['s8', '#ff7fb6']] },
 ]
 export const mkColor = (id: string) => MK.flatMap((m) => m.list).find(([k]) => k === id)?.[1] ?? '#ff7fa8'
 export const mkCat = (id: string) => MK.find((m) => m.list.some(([k]) => k === id))!
+
+/** 손가락 화장 크기 (1번 손님 얼굴 틀): 입술·눈 붓 굵기, 볼터치 한 번의 반지름, 반짝이 한 알, 스티커 크기 */
+export const PEN = { l: 12, y: 9, b: 22, g: 4.2, s: 0.3 }
+/** 1번 손님 얼굴 틀 ↔ 이 손님 얼굴 */
+const faceOf = (l: Look) => { const [gx, gy, k] = FITS['g' + bodyOf(l)], [rx, ry] = FITS.gref; return { gx, gy, k, rx, ry } }
+export const toRef = (l: Look, x: number, y: number) => { const f = faceOf(l); return [f.rx + (x - f.gx) / f.k, f.ry + (y - f.gy) / f.k] }
+const refT = (l: Look) => { const f = faceOf(l); return `translate(${f.gx} ${f.gy}) scale(${f.k}) translate(${-f.rx} ${-f.ry})` }
+/** 손가락 화장을 할 수 있는 곳 (이 손님 1000×1300 틀). 입술·눈은 가리개 둘레, 나머지는 얼굴 둘레 */
+export function paintZone(cat: MkCat | 'x', l: Look): number[] {
+  const b = bodyOf(l), [gx, gy] = FITS['g' + b], grow = (r: number[], m: number) => [r[0] - m, r[1] - m, r[2] + m * 2, r[3] + m * 2]
+  switch (cat) {
+    case 'l': case 'y': return grow(FITS[cat + b], 18)
+    case 'b': return [gx - 105, gy + 5, 210, 95]
+    case 's': return [gx - 110, gy - 100, 220, 230]
+    default: return [gx - 140, gy - 170, 280, 330]
+  }
+}
+/** 반짝이 한 알 (가운데 0,0) */
+const GLINT = 'M0-1C.25-.25.25-.25 1 0 .25.25.25.25 0 1-.25.25-.25.25-1 0-.25-.25-.25-.25 0-1Z'
+const glintColor = (c: string, i: number) => (i % 3 === 2 ? '#ffffff' : mkColor(c))
 
 /** 얼굴 스티커 그림 (가운데 0,0, 크기 약 ±50). 테두리는 흰색으로 스티커처럼 */
 export function StickerArt({ id }: { id: string }): ReactNode {
@@ -37,9 +59,28 @@ export function StickerArt({ id }: { id: string }): ReactNode {
 }
 
 /** 화장한 얼굴: 몸 위, 머리 아래에 그린다 */
-export function MakeupPic({ l }: { l: Look }) {
+/** top: 반짝이·스티커만 (머리카락 위). 아니면 나머지 (얼굴 위, 머리 아래) */
+export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
   const id = 'mk' + useId().replace(/:/g, ''), b = bodyOf(l), mk = l.mk
   if (!mk || !FITS['o' + b]) return null
+  const marks = mk.p ?? [], of = (c: string) => marks.filter((m) => m.c[0] === c), T = refT(l)
+  // 손가락으로 칠한 입술·눈 화장: 가리개 안에만. 곱하기 한 번 + 그냥 한 번 (같은 붓 자국끼리는 겹쳐도 한 겹)
+  const strokes = (c: 'l' | 'y', op: number) => {
+    const list = of(c); if (!list.length) return null
+    const [x, y, w, h] = FITS[c + b], st = { fill: 'none', strokeWidth: PEN[c], strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+    return <g key={'p' + c}>
+      <mask id={id + 'p' + c} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}><image href={SRC + c + b + '.webp'} x={x} y={y} width={w} height={h} /></mask>
+      <g mask={`url(#${id}p${c})`}><g transform={T} {...st}>
+        <g opacity={op} style={{ mixBlendMode: 'multiply' }}>{list.map(line)}</g>
+        <g opacity={op * 0.55}>{list.map(line)}</g>
+      </g></g>
+    </g>
+  }
+  const dabs = of('b'), glits = of('g'), stks = of('s')
+  if (top) return <g className="makeup">
+    {glits.length > 0 && <g transform={T}>{glits.map((m, i) => <g key={i}>{pts(m).map(([x, y], j) => <path key={j} d={GLINT} fill={glintColor(m.c, j)} transform={`translate(${x} ${y}) rotate(${(j * 37) % 90}) scale(${PEN.g * (0.7 + (j % 4) * 0.2)})`} />)}</g>)}</g>}
+    {stks.length > 0 && <g transform={T}>{stks.map((m, i) => <g key={i} transform={`translate(${m.p[0]} ${m.p[1]}) rotate(${-14 + (i % 3) * 10}) scale(${PEN.s})`}><StickerArt id={m.c} /></g>)}</g>}
+  </g>
   const [lx, ly, rx, ry, d] = FITS['o' + b]
   const part = (k: string, col: string, op: number) => {
     const [x, y, w, h] = FITS[k + b]
@@ -58,8 +99,18 @@ export function MakeupPic({ l }: { l: Look }) {
     {mk.y && part('y', mkColor(mk.y), 0.62)}
     {mk.l && <>{part('l', mkColor(mk.l), 0.7)}<Gloss b={b} d={d} /></>}
     {mk.s && <g transform={`translate(${STK[0] * d + rx} ${STK[1] * d + ry}) rotate(-12) scale(${d * STK[2]})`}><StickerArt id={mk.s} /></g>}
+    {marks.length > 0 && <>
+      {dabs.length > 0 && <g transform={T}>
+        <defs>{[...new Set(dabs.map((m) => m.c))].map((c) => <radialGradient key={c} id={id + c}><stop offset="0" stopColor={mkColor(c)} stopOpacity=".55" /><stop offset=".5" stopColor={mkColor(c)} stopOpacity=".3" /><stop offset="1" stopColor={mkColor(c)} stopOpacity="0" /></radialGradient>)}</defs>
+        {dabs.map((m, i) => <g key={i} fill={`url(#${id + m.c})`}>{pts(m).map(([x, y], j) => <circle key={j} cx={x} cy={y} r={PEN.b} />)}</g>)}
+      </g>}
+      {strokes('y', 0.62)}
+      {strokes('l', 0.7)}
+    </>}
   </g>
 }
+const pts = (m: Mark) => Array.from({ length: m.p.length >> 1 }, (_, i) => [m.p[i * 2], m.p[i * 2 + 1]])
+const line = (m: Mark, i: number) => <polyline key={i} points={m.p.length === 2 ? `${m.p[0]},${m.p[1]} ${m.p[0] + 0.1},${m.p[1]}` : m.p.join(' ')} stroke={mkColor(m.c)} />
 
 /** 입술 반짝: 아랫입술 가운데 조금 오른쪽 */
 const gloss = (b: string, d: number) => { const [x, y, w, h] = FITS['l' + b]; return [x + w / 2 + d * 0.05, y + h * 0.7] }
@@ -73,13 +124,18 @@ export function MkThumb({ id }: { id: string }) {
     {cat === 'b' && <><circle r="50" fill="#ffe3d2" /><ellipse cx="-26" cy="14" rx="16" ry="10" fill={c} opacity=".8" /><ellipse cx="26" cy="14" rx="16" ry="10" fill={c} opacity=".8" /><path d="M-30-8a8 8 0 0 1 14 0M16-8a8 8 0 0 1 14 0" stroke="#9a6a5a" strokeWidth="4" fill="none" strokeLinecap="round" /><path d="M-8 26q8 7 16 0" stroke="#e06a7a" strokeWidth="4" fill="none" strokeLinecap="round" /></>}
     {cat === 'y' && <><path d="M-48 8C-30-34 30-34 48 8" fill={c} opacity=".85" /><path d="M-48 8C-26-14 26-14 48 8C26 30-26 30-48 8Z" fill="#fff" /><circle cy="8" r="17" fill="#8a5a3c" /><circle cy="8" r="8" fill="#3a2418" /><circle cx="6" cy="2" r="5" fill="#fff" /></>}
     {cat === 's' && <g transform="scale(.95)"><StickerArt id={id} /></g>}
+    {cat === 'g' && <>{[[-22, -18, 20], [20, -4, 26], [-8, 26, 16], [30, 32, 10], [-36, 16, 9]].map(([x, y, r], i) => <path key={i} d={GLINT} fill={i % 2 ? '#fff' : c} stroke={i % 2 ? c : '#fff'} strokeWidth={2.5 / r} transform={`translate(${x} ${y}) scale(${r})`} />)}</>}
   </svg>
 }
 
+/** 지우개 칸 그림 */
+export const EraserThumb = () => <svg viewBox="-60 -60 120 120"><g transform="rotate(-30)"><rect x="-44" y="-22" width="88" height="44" rx="16" fill="#ffd0dc" /><rect x="-44" y="-22" width="36" height="44" rx="16" fill="#8fd3ff" /><rect x="-20" y="-22" width="12" height="44" fill="#8fd3ff" /></g><path d="M-40 44q20-10 40 0t40 0" stroke="#ffb3c7" strokeWidth="5" fill="none" strokeLinecap="round" /></svg>
+
 /** 사진 찍을 때: 화장을 캔버스에 그린다 (가리개 그림에 색을 입혀서) */
-export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number, sticker: (id: string, size: number) => Promise<CanvasImageSource>) {
+export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number, sticker: (id: string, size: number) => Promise<CanvasImageSource>, top = false) {
   const b = bodyOf(l), mk = l.mk
   if (!mk || !FITS['o' + b]) return
+  if (top) return drawTop(g, l, k, sticker)
   const [lx, ly, rx, ry, d] = FITS['o' + b], W = g.canvas.width, H = g.canvas.height
   if (mk.b) for (const [x, y] of [[lx - d * 0.1, ly + d * 0.5], [rx + d * 0.1, ry + d * 0.5]]) {
     g.save(); g.translate(x * k, y * k); g.scale(1, 0.22 / 0.34)
@@ -101,5 +157,37 @@ export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number
   if (mk.s) {
     const s = d * STK[2] * 110 * k, im = await sticker(mk.s, s)
     g.save(); g.translate((STK[0] * d + rx) * k, (STK[1] * d + ry) * k); g.rotate(-12 * Math.PI / 180); g.drawImage(im, -s / 2, -s / 2, s, s); g.restore()
+  }
+  // 손가락 화장: 얼굴 틀 → 이 손님 → 캔버스
+  const marks = mk.p ?? []; if (!marks.length) return
+  const f = faceOf(l), K = f.k * k, P = (x: number, y: number) => [(f.gx + (x - f.rx) * f.k) * k, (f.gy + (y - f.ry) * f.k) * k]
+  const of = (c: string) => marks.filter((m) => m.c[0] === c)
+  for (const m of of('b')) for (const [x, y] of pts(m)) {
+    const [X, Y] = P(x, y), r = PEN.b * K, gr = g.createRadialGradient(X, Y, 0, X, Y, r), c = mkColor(m.c)
+    gr.addColorStop(0, c + '8c'); gr.addColorStop(0.5, c + '4d'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(X, Y, r, 0, Math.PI * 2); g.fill()
+  }
+  for (const [c, op] of [['y', 0.62], ['l', 0.7]] as const) {
+    const list = of(c); if (!list.length) continue
+    const im = new Image(); im.src = SRC + c + b + '.webp'; try { await im.decode() } catch { continue }
+    const [x, y, w, h] = FITS[c + b], cv = document.createElement('canvas'); cv.width = W; cv.height = H
+    const cg = cv.getContext('2d')!; cg.lineCap = cg.lineJoin = 'round'; cg.lineWidth = PEN[c] * K
+    for (const m of list) { cg.strokeStyle = mkColor(m.c); cg.beginPath(); const q = pts(m); cg.moveTo(...(P(q[0][0], q[0][1]) as [number, number])); for (const [a, e] of q.length > 1 ? q : [[q[0][0] + 0.1, q[0][1]]]) cg.lineTo(...(P(a, e) as [number, number])); cg.stroke() }
+    cg.globalCompositeOperation = 'destination-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
+    g.save(); g.globalAlpha = op; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = op * 0.55; g.drawImage(cv, 0, 0); g.restore()
+  }
+}
+/** 사진: 반짝이·스티커 (머리카락 위) */
+async function drawTop(g: CanvasRenderingContext2D, l: Look, k: number, sticker: (id: string, size: number) => Promise<CanvasImageSource>) {
+  const marks = l.mk?.p ?? []; if (!marks.length) return
+  const f = faceOf(l), K = f.k * k, P = (x: number, y: number) => [(f.gx + (x - f.rx) * f.k) * k, (f.gy + (y - f.ry) * f.k) * k]
+  const of = (c: string) => marks.filter((m) => m.c[0] === c)
+  const glint = new Path2D(GLINT)
+  for (const m of of('g')) pts(m).forEach(([x, y], j) => {
+    const [X, Y] = P(x, y), s = PEN.g * (0.7 + (j % 4) * 0.2) * K
+    g.save(); g.translate(X, Y); g.rotate(((j * 37) % 90) * Math.PI / 180); g.scale(s, s); g.fillStyle = glintColor(m.c, j); g.fill(glint); g.restore()
+  })
+  for (const [i, m] of of('s').entries()) {
+    const s = PEN.s * 110 * K, im = await sticker(m.c, s), [X, Y] = P(m.p[0], m.p[1])
+    g.save(); g.translate(X, Y); g.rotate((-14 + (i % 3) * 10) * Math.PI / 180); g.drawImage(im, -s / 2, -s / 2, s, s); g.restore()
   }
 }

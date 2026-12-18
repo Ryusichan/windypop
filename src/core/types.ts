@@ -50,7 +50,11 @@ export interface Bed { k: string; c: string; g: number; at: number }
 export interface PetHome { wall: Worn; floor: Worn; rug: Worn; bed: Worn; items: (Worn | null)[] }
 /** 드레스 살롱 손님 한 명의 차림. g 는 손님(몸) 번호, 나머지는 그림 이름 (d07, h03, c01 …) */
 /** 살롱 화장. l 입술 색, b 볼터치, y 눈 화장, s 얼굴 스티커 (l1, b2 …) */
-export interface Makeup { l?: string; b?: string; y?: string; s?: string }
+/** 얼굴에 손가락으로 한 화장 한 번. c 는 도구(l1 입술 색, y2 눈 화장, b1 볼터치, s3 스티커, g1 반짝이),
+ * p 는 x, y, x, y … (1번 손님 얼굴 gref 에 맞춘 1000×1300 틀이라 손님이 바뀌어도 얼굴을 따라간다) */
+export interface Mark { c: string; p: number[] }
+/** l·b·y·s 는 예전(판 5)에 한 번에 칠한 색, p 는 손가락으로 한 화장(판 6) */
+export interface Makeup { l?: string; b?: string; y?: string; s?: string; p?: Mark[] }
 export interface Look { g: number; h?: string; d?: string; c?: string; n?: string; e?: string; f?: string; mk?: Makeup }
 /** 드레스 살롱: 초대장마다 마지막 차림, 다녀온 곳 */
 export interface Salon { looks: Record<string, Look>; stars: string[] }
