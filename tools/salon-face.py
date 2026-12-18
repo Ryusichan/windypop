@@ -43,28 +43,33 @@ def guest_mask(n):
     lab, k = ndimage.label(ear)
     if k: ear = np.isin(lab, [i + 1 for i, z in enumerate(ndimage.sum(ear, lab, range(1, k + 1))) if z > 60])
     # 귀 오려내기: 몸 그림에서 귀를 제 자리·제 크기 그대로 따서, '귀 보이기'를 켠 머리 위에 얹는다.
-    # 귀 위·아래 줄의 얼굴 윤곽을 이어 '귀가 없을 때의 얼굴선'을 만들고, 그 선 바깥 살결(= 귀 전체)을 가져온다.
-    # 얼굴 쪽으로 6칸 더 들어와 귀와 얼굴 사이에 머리가 남지 않게 하고, 그 안쪽 이음새만 흐린다
+    # 옆 윤곽이 툭 튀어나오는 줄(귀 위 끝)과 툭 들어가는 줄(귀 아래 끝)을 찾고, 그 바로 위·아래 윤곽을 이어
+    # '귀가 없을 때의 얼굴선'을 만든다. 그 선 바깥만 귀다(머리선·뺨 살결은 안 가져온다).
+    # 귀 가운데쯤만 얼굴 쪽으로 몇 칸 더 들어와 귀와 얼굴 사이에 머리가 남지 않게 하고, 위·아래 끝은 0칸으로 줄인다
     AL = np.zeros((1300, 1000)); AL[y:y + h, x:x + w] = im[..., 3] / 255
     RGB = np.zeros((1300, 1000, 3)); RGB[y:y + h, x:x + w] = im[..., :3]
     out = np.zeros((1300, 1000, 4))
     Af = AL > 0.5
+    d = np.abs(np.arange(1000) - hcx)
     for side in (-1, 1):
         part = ear & ((xs_ - hcx) * side > 0)
         rows = np.nonzero(part.any(1))[0]
         if len(rows) == 0: continue
+        sidem = (np.arange(1000) - hcx) * side > 0
         def edge(r):  # 그 줄 살결의 바깥 끝까지 거리
-            c_ = np.nonzero(Af[r])[0]; c_ = c_[(c_ - hcx) * side > 0]
-            return np.abs(c_ - hcx).max() if len(c_) else hw2
-        rt, rb = rows[0] - 2, rows[-1] + 2
-        while rt > brow - 20 and edge(rt - 1) < edge(rt): rt -= 1  # 귀 윗부분이 얼굴선에 붙는 곳까지
-        while rb < neck and edge(rb + 1) < edge(rb): rb += 1
-        et, eb = edge(rt), edge(rb)
+            c_ = np.nonzero(Af[r] & sidem)[0]
+            return d[c_].max() if len(c_) else 0
+        lo, hi = rows[0] - 12, rows[-1] + 12
+        e = {r: edge(r) for r in range(lo - 1, hi + 2)}
+        mid = (rows[0] + rows[-1]) // 2
+        rt = max(range(lo, mid + 1), key=lambda r: e[r] - e[r - 1])  # 툭 튀어나오는 줄
+        rb = max(range(mid, hi + 1), key=lambda r: e[r] - e[r + 1])  # 툭 들어가는 줄
+        et, eb = e[rt - 1], e[rb + 1]
         for r in range(rt, rb + 1):
-            base = et + (eb - et) * (r - rt) / max(1, rb - rt)  # 귀가 없을 때의 얼굴선
-            d = np.abs(np.arange(1000) - hcx); sidem = (np.arange(1000) - hcx) * side > 0
-            inner = base - 6
-            a = AL[r] * np.clip((d - inner) / 4, 0, 1) * sidem * (d < hw2 * 1.6)
+            t = (r - rt) / max(1, rb - rt)
+            base = et + (eb - et) * t  # 귀가 없을 때의 얼굴선
+            inner = base - 5 * np.sin(np.pi * t) ** 0.5
+            a = AL[r] * np.clip((d - inner) / 2, 0, 1) * sidem * (d < hw2 * 1.6)
             out[r, :, 3] = np.maximum(out[r, :, 3], a)
     out[..., :3] = RGB
     EAR[n] = out
