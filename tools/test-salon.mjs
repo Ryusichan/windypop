@@ -4,6 +4,12 @@ const [out, w = 1180, h = 820] = process.argv.slice(2)
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out, safe: +w > +h ? { left: 0, right: 0, top: 24, bottom: 20 } : { left: 0, right: 0, top: 24, bottom: 20 } })
 const ok = (c, m) => console.log(c ? '✓' : '✗', m)
 const salon = () => p.js('game.getState().s.salon')
+// 카드를 손가락으로 끌어서 그 물건 자리(목걸이는 목…)에 놓는다. to 를 주면 그 화면 점에 놓는다
+const drag = async (n, id, to) => {
+  const a = await p.js(`(()=>{const c=document.querySelector('.cards .card:nth-child(${n})');c.scrollIntoView({block:'nearest',inline:'nearest'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`)
+  const b = to ?? await p.js(`salonZone('${id}')`), y = (v) => v + 24 // 놓는 점은 손끝보다 24 위
+  await p.path([a, [a[0], a[1] - 60], [(a[0] + b[0]) / 2, (a[1] + y(b[1])) / 2], [b[0], y(b[1])]], 500); await p.sleep(700)
+}
 await p.until('!!window.game && game.getState().ready')
 await p.js("game.getState().go('fashion')"); await p.until("!!document.querySelector('[aria-label=\"드레스 살롱\"]')"); await p.sleep(800)
 await p.tap('[aria-label="드레스 살롱"]'); await p.sleep(2500); await p.shot(w + '_1book')
@@ -11,16 +17,19 @@ ok(await p.js("document.querySelectorAll('.invite').length") === 6, '초대장 �
 await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
 ok(await p.js("!!document.querySelector('[aria-label=\"다 했어요\"]')") === false, '드레스를 입기 전에는 다 했어요가 없다')
 await p.tap('.cards .card:nth-child(2)'); await p.sleep(900)
+ok(!(await salon()).looks.ball?.d && await p.js("!!document.querySelector('.salon .aim')"), '누르기만 하면 입지 않고 놓을 자리를 알려 준다')
+await drag(2, 'd02', [60, 120]); ok(!(await salon()).looks.ball?.d, '엉뚱한 곳에 놓으면 입지 않는다')
+await drag(2, 'd02')
 ok((await salon()).looks.ball?.d === 'd02', '무도회 드레스를 입는다 (그날 드레스가 먼저 나온다)')
 const imgs = await p.js("[...document.querySelectorAll('svg.guest image')].map(i=>i.getAttribute('href').split('/').pop())")
 ok(imgs[0] === 'h11.webp' && imgs[1] === 's01.webp' && imgs[2] === 'p01.webp' && imgs.includes('d02.webp'), '드레스를 입으면 어깨끈 없는 몸으로 바뀐다 ' + imgs.join(','))
 for (const [tab, n, k] of [['머리', 13, 'h'], ['왕관', 3, 'c'], ['목걸이', 5, 'n'], ['귀걸이', 3, 'e'], ['신발', 3, 'f']]) {
-  await p.tap(`[aria-label="${tab}"]`); await p.sleep(900); await p.tap(`.cards .card:nth-child(${n})`); await p.sleep(700)
+  await p.tap(`[aria-label="${tab}"]`); await p.sleep(900); await drag(n, k + '01')
   ok(!!(await salon()).looks.ball?.[k], tab + ' 고르기'); if (tab === '왕관') await p.shot(w + '_2crown')
 }
 await p.tap('[aria-label="왕관"]'); await p.sleep(700); await p.tap('.cards .card:nth-child(3)'); await p.sleep(500)
 ok(!(await salon()).looks.ball?.c, '같은 왕관을 다시 누르면 벗는다')
-await p.tap('.cards .card:nth-child(4)'); await p.sleep(500)
+await drag(4, 'c01')
 const loaded = await p.js("Promise.all([...document.querySelectorAll('svg.guest image')].map(i=>new Promise(r=>{const m=new Image();m.onload=()=>r(1);m.onerror=()=>r(0);m.src=i.getAttribute('href')}))).then(a=>a.every(Boolean))")
 ok(loaded, '입힌 그림이 모두 불러와진다'); await p.shot(w + '_3dressed')
 await p.tap('[aria-label="다 했어요"]'); await p.sleep(3500); await p.shot(w + '_4ball')
@@ -33,7 +42,7 @@ ok(await p.js("!!document.querySelector('.invite.done .stamp')"), '초대장에 
 await p.tap('[aria-label="내 마음대로"]'); await p.sleep(2000)
 await p.tap('[aria-label="친구 고르기"]'); await p.sleep(800); await p.tap('.cards .card:nth-child(6)'); await p.sleep(600)
 ok((await salon()).looks.free?.g === 6, '내 마음대로: 친구를 고른다')
-await p.tap('[aria-label="드레스"]'); await p.sleep(700); await p.tap('.cards .card:nth-child(20)'); await p.sleep(800); await p.shot(w + '_6free')
+await p.tap('[aria-label="드레스"]'); await p.sleep(700); await drag(20, 'd20'); await p.shot(w + '_6free')
 ok((await salon()).looks.free?.d === 'd20', '내 마음대로: 드레스')
 await p.tap('[aria-label="뒤로"]'); await p.sleep(1200); await p.tap('[aria-label="뒤로"]'); await p.sleep(1500)
 ok(await p.js('game.getState().room') === 'home', '뒤로 가면 집')

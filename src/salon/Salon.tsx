@@ -5,7 +5,7 @@ import { award, edit, go, keepPhoto, useGame } from '../core/store'
 import type { Look } from '../core/types'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { Btn, CameraIcon, CheckIcon, Confetti, Hand, NextIcon, RoomBar } from '../core/ui'
+import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, Hand, NextIcon, RoomBar } from '../core/ui'
 import { svgImage } from '../doll/paper'
 import { FITS, HAIR_FIX as FIXES, bodyOf, boxOf } from './place'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
@@ -137,38 +137,80 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   useEffect(() => { if (!said.current) { said.current = true; if (ev) say(...ev.ask); else say('누구를 꾸며 줄까? 친구를 골라 봐!', 'Pick a friend!') } }, [ev])
   const def = SLOTS.find((x) => x.k === slot)
   // 화장: 같은 것을 다시 누르면 지운다
-  const paint = (id: string) => {
-    const cat = mkCat(id).cat, on = look.mk?.[cat] === id
+  const paint = (id: string, drop = false) => {
+    const cat = mkCat(id).cat, on = !drop && look.mk?.[cat] === id
     save({ ...look, mk: { ...look.mk, [cat]: on ? undefined : id } })
     sfx.wear(); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: 'm' }))
     if (!on) say(...PRAISE[(hop + id.charCodeAt(1)) % PRAISE.length])
   }
   const list = useMemo(() => def ? (def.k === 'd' && ev ? [...ev.dresses, ...def.list.filter((d) => !ev.dresses.includes(d))] : def.list) : [], [def, ev])
-  const wear = (k: Slot, id: string) => {
-    const on = look[k] === id && k !== 'h'
+  const wear = (k: Slot, id: string, drop = false) => {
+    const on = !drop && look[k] === id && k !== 'h'
     save({ ...look, [k]: on ? undefined : id })
     sfx.wear(); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: k }))
     if (!on) say(...PRAISE[(hop + id.charCodeAt(2)) % PRAISE.length])
   }
+  // 끌어다 놓기: 칸을 끌어서 그것이 갈 자리(목걸이는 목, 신발은 발 …)에 놓아야 입는다.
+  // 자리 위에 오면 정해진 위치에 미리 쏙 들어가 보이고, 손을 떼면 입는다. 다른 곳에 놓으면 어디에 놓을지 알려 준다
+  const zoom = useRef<SVGGElement>(null)
+  const [hover, setHover] = useState<{ id: string; x: number; y: number; in: boolean } | null>(null)
+  const [aim, setAim] = useState<{ n: number; box: number[] } | null>(null)
+  const toFig = (e: { clientX: number; clientY: number }) => {
+    const m = zoom.current?.getScreenCTM(); if (!m) return null
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [q.x, q.y]
+  }
+  const inZone = (id: string, e: { clientX: number; clientY: number }) => {
+    const q = toFig(e), [x, y, w, h] = zoneOf(id, look), m = 30
+    return !!q && q[0] > x - m && q[0] < x + w + m && q[1] > y - m && q[1] < y + h + m
+  }
+  const over = (id: string, e: { clientX: number; clientY: number } | null) => {
+    if (!e) return setHover(null)
+    const was = hover?.in, now = inZone(id, e)
+    if (now && !was) sfx.pop()
+    setHover({ id, x: e.clientX, y: e.clientY, in: now })
+  }
+  const drop = (id: string, e: { clientX: number; clientY: number }) => {
+    setHover(null)
+    if (!inZone(id, e)) { hint(id); return }
+    if (isMk(id)) paint(id, true); else wear(id[0] as Slot, id, true)
+  }
+  const hint = (id: string) => {
+    const [ko, en] = PLACE[zoneKey(id)]
+    sfx.tap(); say(`끌어서 ${ko}에 놓아 봐!`, `Drag it to the ${en}!`); setAim((a) => ({ n: (a?.n ?? 0) + 1, box: zoneOf(id, look) }))
+  }
+  // 시험용(개발 때만): 그것을 놓을 자리의 화면 좌표
+  if (import.meta.env.DEV) (window as unknown as { salonZone: unknown }).salonZone = (id: string) => {
+    const m = zoom.current?.getScreenCTM(), [x, y, w, h] = zoneOf(id, look); if (!m) return null
+    const q = new DOMPoint(x + w / 2, y + h / 2).matrixTransform(m); return [q.x, q.y]
+  }
+  useEffect(() => { if (!aim) return; const t = setTimeout(() => setAim(null), 2200); return () => clearTimeout(t) }, [aim])
+  // 톡 누르기: 입고 있는 것이면 벗고, 아니면 놓을 자리를 알려 준다
+  const tapCard = (id: string) => {
+    const mc = MK.find((m) => m.list.some(([k]) => k === id))
+    if (mc ? look.mk?.[mc.cat] === id : look[id[0] as Slot] === id && id[0] !== 'h') { if (mc) paint(id); else wear(id[0] as Slot, id) } else hint(id)
+  }
+  const artOf = (id: string) => MK.some((m) => m.list.some(([k]) => k === id)) ? <MkThumb id={id} /> : <Thumb k={id} pair={id[0] === 'e' || id[0] === 'f'} />
   const tabs: [Slot | 'g' | 'm', ReactNode][] = [...(ev ? [] : [['g', <Thumb k={'t' + String(look.g).padStart(2, '0')} face />] as [Slot | 'g', ReactNode]]), ...SLOTS.flatMap((x) => [[x.k, <Thumb k={x.icon} pair={x.k === 'e' || x.k === 'f'} />] as [Slot, ReactNode], ...(x.k === 'h' ? [['m', <MkThumb id="l1" />] as ['m', ReactNode]] : [])])]
   return <div className="room salon">
     <div className="stage">
       <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg>
       <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid meet">
-        <g className="zoom" style={{ transform: focus(FOCUS[slot === 'g' ? 'all' : slot]) }}>
-          <Figure look={look} />
+        <g className="zoom" ref={zoom} style={{ transform: focus(FOCUS[slot === 'g' ? 'all' : slot]) }}>
+          <Figure look={hover?.in ? put(look, hover.id) : look} />
+          {aim && <rect key={aim.n} className="aim" x={aim.box[0]} y={aim.box[1]} width={aim.box[2]} height={aim.box[3]} rx={Math.min(aim.box[2], aim.box[3]) / 2} />}
           {spark.n > 0 && <Sparkles key={spark.n} n={spark.n} box={sparkBox(spark.at, look)} />}
         </g>
         {!look.d && slot === 'd' && <Hand x={860} y={640} d="right" />}
       </svg>
     </div>
+    {hover && !hover.in && <div className="fly" style={{ left: hover.x, top: hover.y + 24 }}>{artOf(hover.id)}</div>}
     <RoomBar back={back}>{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
     <div className="tray">
       <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : k === 'm' ? '화장' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} onTap={() => { setSlot(k); const n = k === 'm' ? ['예쁘게 화장해 볼까?', "Let's do makeup!"] as [string, string] : SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
       <div className="cards">
-        {slot === 'm' ? MK.flatMap((m) => m.list.map(([id]) => <button key={id} className={`card ${look.mk?.[m.cat] === id ? 'on' : ''}`} aria-label={m.name[0]} onClick={() => paint(id)}><MkThumb id={id} /></button>))
+        {slot === 'm' ? MK.flatMap((m) => m.list.map(([id]) => <DragCard key={id} on={look.mk?.[m.cat] === id} label={m.name[0]} art={<MkThumb id={id} />} onTap={() => tapCard(id)} onMove={(e) => over(id, e)} onDrop={(e) => drop(id, e)} />))
           : slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: 'g' })); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
-          : list.map((id) => <button key={id} className={`card ${look[slot] === id ? 'on' : ''} ${ev?.dresses.includes(id) ? 'pick' : ''}`} aria-label={def!.name[0]} onClick={() => wear(slot, id)}><Thumb k={id} pair={slot === 'e' || slot === 'f'} /></button>)}
+          : list.map((id) => <DragCard key={id} on={look[slot] === id} className={ev?.dresses.includes(id) ? 'pick' : ''} label={def!.name[0]} art={<Thumb k={id} pair={slot === 'e' || slot === 'f'} />} onTap={() => tapCard(id)} onMove={(e) => over(id, e)} onDrop={(e) => drop(id, e)} />)}
       </div>
     </div>
   </div>
@@ -182,6 +224,28 @@ function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: bool
   if (face) return <svg viewBox="300 40 400 400">{hair && <Pic k={hair} l={{ g: +k.slice(1), h: hair }} />}<Pic k={k} />{hair && <HairPic h={hair} l={{ g: +k.slice(1), h: hair }} />}</svg>
   if (pair) return <span className="pair"><img src={SRC + k + 'R.webp'} alt="" draggable={false} /><img src={SRC + k + 'L.webp'} alt="" draggable={false} /></span>
   return <img src={SRC + k + '.webp'} alt="" draggable={false} />
+}
+
+/** 끌어다 놓을 자리 이름 (화장은 입술 l, 볼 b·s, 눈 y) */
+const isMk = (id: string) => MK.some((m) => m.list.some(([k]) => k === id))
+/** 끌고 있는 것을 입혀 본 모습 */
+const put = (l: Look, id: string): Look => isMk(id) ? { ...l, mk: { ...l.mk, [mkCat(id).cat]: id } } : { ...l, [id[0]]: id }
+const zoneKey = (id: string) => isMk(id) ? mkCat(id).cat : id[0]
+const PLACE: Record<string, [string, string]> = { d: ['몸', 'body'], h: ['머리', 'head'], c: ['머리 위', 'top of the head'], n: ['목', 'neck'], e: ['귀', 'ears'], f: ['발', 'feet'], l: ['입술', 'lips'], b: ['볼', 'cheeks'], y: ['눈 위', 'eyelids'], s: ['볼', 'cheek'] }
+/** 끌어다 놓을 자리 (1000×1300 틀). 손님마다 눈·어깨 자리를 따른다 */
+function zoneOf(id: string, l: Look): number[] {
+  const [gx, gy] = FITS['g' + bodyOf(l)], [sh] = FITS['b' + bodyOf(l)]
+  switch (zoneKey(id)) {
+    case 'h': return [gx - 110, gy - 150, 220, 230]
+    case 'c': return [gx - 100, gy - 190, 200, 110]
+    case 'e': return [gx - 110, gy - 20, 220, 90]
+    case 'n': return [gx - 80, sh - 50, 160, 110]
+    case 'f': return [330, 1130, 340, 130]
+    case 'l': return [gx - 40, gy + 42, 80, 40]
+    case 'b': case 's': return [gx - 95, gy + 18, 190, 60]
+    case 'y': return [gx - 80, gy - 32, 160, 40]
+    default: return [320, sh - 10, 360, 560]
+  }
 }
 
 /** 반짝이가 터질 자리: 바꾼 것 둘레 */
