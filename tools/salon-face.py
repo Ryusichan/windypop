@@ -26,11 +26,23 @@ def guest_mask(n):
     W = A.sum(1); neck = min(range(top + 120, top + 220), key=lambda r: W[r])
     c = np.nonzero(A[eye - 40])[0]; cx = (c[0] + c[-1]) / 2; sw = c[-1] - c[0]
     brow = int(eye - (eye - top) * 0.22)
-    face = A.copy(); face[:brow] = False; face[neck:] = False; face &= np.abs(xs_ - cx) <= sw * 0.5 - 2  # 귀는 빼고
-    for r in range(brow, eye):  # 눈썹~눈 사이는 위로 갈수록 좁혀 둥글게
-        t = (r - brow) / max(1, eye - brow); face[r] &= np.abs(np.arange(1000) - cx) <= sw * 0.5 * (0.72 + 0.28 * np.sqrt(t))
-    nk = A.copy(); nk[:neck - 10] = False; nk[neck + 45:] = False; nk &= np.abs(xs_ - cx) <= sw * 0.30
-    M = ndimage.binary_erosion(face | nk, iterations=3)
+    # 얼굴: 위쪽은 상자 대신 둥근 달걀 모양(눈 조금 아래가 가장 넓고 이마 쪽으로 둥글게 좁아짐)으로 지운다.
+    # 상자로 자르면 관자놀이에 머리가 세로로 뚝, 눈썹 위로 가로로 뚝 잘려 어색하다
+    ey0, topR = eye + 15, brow - 10
+    face = A.copy(); face[:topR] = False; face[neck:] = False; face &= np.abs(xs_ - cx) <= sw * 0.5 - 2  # 귀는 빼고
+    M = ndimage.binary_erosion(face, iterations=3)
+    OV = np.ones(A.shape); OV[:topR] = 0
+    for r in range(topR, ey0):
+        hw_ = (sw * 0.5 - 5) * np.sqrt(max(0.0, 1 - ((ey0 - r) / (ey0 - topR + 6)) ** 2))
+        OV[r] = np.clip((hw_ - np.abs(np.arange(1000) - cx)) / 5, 0, 1)
+    OV = ndimage.gaussian_filter(OV, 1.5)
+    # 목: 상자 모양으로 자르면 목 아래 머리끝이 뚝 끊긴다. 진짜 목 폭(가장 좁은 줄)만큼, 아래로 갈수록 흐리게 지운다
+    nc = np.nonzero(A[neck])[0]; nc = nc[np.abs(nc - cx) < sw * 0.45]; nhw = (nc[-1] - nc[0]) / 2 - 2; ncx = (nc[0] + nc[-1]) / 2
+    NK = np.zeros(A.shape)
+    for r in range(neck - 10, neck + 40):
+        f = 1.0 if r < neck + 12 else max(0.0, 1 - (r - neck - 12) / 28)  # 목 아래 28줄 동안 서서히
+        NK[r] = A[r] * np.clip((nhw - np.abs(np.arange(1000) - ncx)) / 6, 0, 1) * f
+    M = ndimage.binary_erosion(face, iterations=3)
     ear = A.copy(); ear[:brow] = False; ear[neck - 20:] = False
     EARQ[n] = (ear, brow, neck)
     # 머리 자리: 머리 가운데(관자놀이 줄), 눈 높이(두 눈동자), 머리 폭
@@ -73,7 +85,7 @@ def guest_mask(n):
             out[r, :, 3] = np.maximum(out[r, :, 3], a)
     out[..., :3] = RGB
     EAR[n] = out
-    return np.clip(ndimage.gaussian_filter(M.astype(float), 1.6) * 1.25, 0, 1), ((hc[0] + hc[-1]) / 2, float(ey), float(hc[-1] - hc[0]))
+    return np.maximum(np.clip(ndimage.gaussian_filter(M.astype(float), 1.6) * 1.25, 0, 1) * OV, ndimage.gaussian_filter(NK, 1.2)), ((hc[0] + hc[-1]) / 2, float(ey), float(hc[-1] - hc[0]))
 
 GM, HEAD, EAR, EARQ = {}, {}, {}, {}
 for n in [f'{p}{g:02d}' for p in 'ts' for g in range(1, 11)]:
