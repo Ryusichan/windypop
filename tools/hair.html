@@ -85,27 +85,33 @@ function img(k, box, extra = {}) {
   for (const [a, v] of Object.entries({ x, y, width: w, height: h })) e.setAttribute(a, v)
   return e
 }
-// 지운 자리: 머리마다 머리 그림 크기의 캔버스 (검은 칠 진하기 = 지우는 정도)
-const CUT = {}, CUTURL = {}
+// 머리 지우기 두 겹: 손님 턱선(mNN, 손님마다 자동) 위에 머리마다 되살림(kNN, 흰 칠)·더 지움(xNN, 검은 칠)
+// CUT[h] = { x: 캔버스, k: 캔버스 }, URL[h] = { x, k } (마스크에 쓰는 그림 주소)
+const CUT = {}, URL_ = {}
 async function loadCut(h) {
   if (CUT[h]) return
-  const [, , w, hh] = FIT[h], c = document.createElement('canvas'); c.width = w; c.height = hh
-  const im = new Image(); im.src = SRC + 'x' + h.slice(1) + '.png?t=' + Date.now()
-  try { await im.decode(); c.getContext('2d').drawImage(im, 0, 0, w, hh) } catch {}
-  CUT[h] = c; CUTURL[h] = c.toDataURL()
+  const [, , w, hh] = FIT[h]; CUT[h] = {}; URL_[h] = {}
+  for (const part of ['x', 'k']) {
+    const c = document.createElement('canvas'); c.width = w; c.height = hh
+    const im = new Image(); im.src = SRC + part + h.slice(1) + '.png?t=' + Date.now()
+    try { await im.decode(); c.getContext('2d').drawImage(im, 0, 0, w, hh) } catch {}
+    CUT[h][part] = c; URL_[h][part] = c.toDataURL()
+  }
 }
+const tint = (c, col) => { const g = c.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over' }
 function draw(svg, g, h, opts = {}) {
   svg.replaceChildren()
   const dressed = S.dress
   svg.append(img((dressed ? 's' : 't') + nn(g)))
   if (dressed) { svg.append(img('p' + nn(g))); svg.append(img('d' + nn(((g - 1) % 30) + 1))) }
   const hb = hairBox(h); const he = img(h, hb.slice(0, 4), opts.ghost ? { opacity: S.alpha } : {}); he.id = opts.id || ''
-  if (S.jaw && CUTURL[h]) {
-    // 놀이와 똑같이: 지운 자리만큼 머리를 빼고 그린다
-    const id = 'nf' + (++maskN), mk = document.createElementNS(NS, 'mask'), r = document.createElementNS(NS, 'rect'), ci = img(h, hb.slice(0, 4))
+  if (S.jaw && URL_[h]) {
+    // 놀이와 똑같이: 손님 턱선 → 되살림 → 더 지움
+    const id = 'nf' + (++maskN), mk = document.createElementNS(NS, 'mask'), r = document.createElementNS(NS, 'rect')
     mk.id = id; mk.setAttribute('maskUnits', 'userSpaceOnUse'); for (const [a, v] of Object.entries({ x: 0, y: 0, width: 1000, height: 1300 })) { mk.setAttribute(a, v); r.setAttribute(a, v) }
-    ci.setAttribute('href', CUTURL[h]); ci.setAttribute('preserveAspectRatio', 'none'); he.setAttribute('preserveAspectRatio', 'none')
-    r.setAttribute('fill', 'white'); mk.append(r, ci); svg.append(mk); he.setAttribute('mask', `url(#${id})`)
+    r.setAttribute('fill', 'white'); mk.append(r, img('m' + nn(g)))
+    for (const part of ['k', 'x']) { const ci = img(h, hb.slice(0, 4)); ci.setAttribute('href', URL_[h][part]); ci.setAttribute('preserveAspectRatio', 'none'); mk.append(ci) }
+    he.setAttribute('preserveAspectRatio', 'none'); svg.append(mk); he.setAttribute('mask', `url(#${id})`)
     // 지우는 중에는 지운 머리카락을 흐리게 보여 준다
     if (opts.paint) { const u = img(h, hb.slice(0, 4), { opacity: 0.22 }); u.setAttribute('preserveAspectRatio', 'none'); svg.append(u) }
   }
@@ -191,31 +197,38 @@ $('brush').oninput = (e) => { S.brush = +e.target.value; render() }
 $('hard').oninput = (e) => { S.hard = e.target.value / 100; render() }
 $('flow').oninput = (e) => { S.flow = e.target.value / 100; render() }
 const undoStack = []
-$('undo').onclick = () => { const u = undoStack.pop(); if (!u || u.h !== S.h) return; CUT[u.h].getContext('2d').putImageData(u.d, 0, 0); CUTURL[u.h] = CUT[u.h].toDataURL(); render(); saveCut(u.h) }
+$('undo').onclick = () => { const u = undoStack.pop(); if (!u || u.h !== S.h) return; for (const part of ['x', 'k']) { CUT[u.h][part].getContext('2d').putImageData(u[part], 0, 0); URL_[u.h][part] = CUT[u.h][part].toDataURL() } render(); saveCut(u.h) }
 // 한 번 긋는 동안은 따로 모은 붓 자국(stk)을, 긋기 전 모습(base) 위에 '세기'만큼 얹는다. 겹쳐 그어도 세기보다 진해지지 않는다
 let base = null, stk = null
 function dab(p) {
-  const c = CUT[S.h], g = stk.getContext('2d'), [bx, by, bw, bh] = hairBox(S.h)
+  const c = CUT[S.h].x, g = stk.getContext('2d'), [bx, by, bw, bh] = hairBox(S.h)
   const sx = c.width / bw, x = (p.x - bx) * sx, y = (p.y - by) * (c.height / bh), r = Math.max(1, S.brush * sx)
   const gr = g.createRadialGradient(x, y, 0, x, y, r), h = Math.min(0.99, S.hard)
   gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(h, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
   g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
 }
+// 지우개: 더 지움에 얹고 되살림에서 뺀다. 복구 붓: 되살림에 얹고 더 지움에서 뺀다
 function compose() {
-  const c = CUT[S.h], g = c.getContext('2d')
-  g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(base, 0, 0)
-  g.globalCompositeOperation = S.tool === 'erase' ? 'source-over' : 'destination-out'; g.globalAlpha = S.flow; g.drawImage(stk, 0, 0)
-  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1
+  const add = S.tool === 'erase' ? 'x' : 'k', sub = add === 'x' ? 'k' : 'x'
+  for (const part of ['x', 'k']) {
+    const g = CUT[S.h][part].getContext('2d')
+    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(base[part], 0, 0)
+    g.globalCompositeOperation = part === add ? 'source-over' : 'destination-out'; g.globalAlpha = S.flow; g.drawImage(stk, 0, 0)
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1
+  }
+  tint(CUT[S.h].x, '#000'); tint(CUT[S.h].k, '#fff')
 }
 function stroke(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (S.brush * 0.3)))
   for (let i = 1; i <= n; i++) dab({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n })
 }
 let raf = 0
-const repaint = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; compose(); CUTURL[S.h] = CUT[S.h].toDataURL(); render(true) }) }
+const urls = () => { for (const part of ['x', 'k']) URL_[S.h][part] = CUT[S.h][part].toDataURL() }
+const repaint = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; compose(); urls(); render(true) }) }
 async function saveCut(h) {
   $('msg').textContent = '저장 중…'
-  const r = await fetch('/__haircut?h=' + h.slice(1), { method: 'POST', body: CUT[h].toDataURL('image/png') })
+  const rs = await Promise.all(['x', 'k'].map((part) => fetch('/__haircut?h=' + h.slice(1) + '&p=' + part, { method: 'POST', body: CUT[h][part].toDataURL('image/png') })))
+  const r = { ok: rs.every((x) => x.ok) }
   $('msg').textContent = r.ok ? '저장됨 ✓' : '저장 안 됨 ✗'
 }
 // 끌어서 옮기기, 두 손가락 벌리기·바퀴로 크기 (지우개·복구일 때는 한 손가락이 붓)
@@ -224,8 +237,9 @@ const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.
 svg.addEventListener('pointerdown', (e) => {
   svg.setPointerCapture(e.pointerId); const p = toSvg(e); pts.set(e.pointerId, p); last = null
   if (S.tool !== 'move' && pts.size === 1 && CUT[S.h]) {
-    painting = true; const c = CUT[S.h]; undoStack.push({ h: S.h, d: c.getContext('2d').getImageData(0, 0, c.width, c.height) }); if (undoStack.length > 30) undoStack.shift()
-    base = document.createElement('canvas'); base.width = c.width; base.height = c.height; base.getContext('2d').drawImage(c, 0, 0)
+    painting = true; const C = CUT[S.h], c = C.x
+    undoStack.push({ h: S.h, x: C.x.getContext('2d').getImageData(0, 0, c.width, c.height), k: C.k.getContext('2d').getImageData(0, 0, c.width, c.height) }); if (undoStack.length > 30) undoStack.shift()
+    base = {}; for (const part of ['x', 'k']) { const b = base[part] = document.createElement('canvas'); b.width = c.width; b.height = c.height; b.getContext('2d').drawImage(C[part], 0, 0) }
     stk = document.createElement('canvas'); stk.width = c.width; stk.height = c.height
     cursor = p; dab(p); repaint()
   } else painting = false
@@ -246,7 +260,7 @@ svg.addEventListener('pointermove', (e) => {
 const up = (e) => {
   if (!pts.delete(e.pointerId)) return
   last = null
-  if (painting) { painting = false; if (!pts.size) { cancelAnimationFrame(raf); raf = 0; compose(); CUTURL[S.h] = CUT[S.h].toDataURL(); render(); saveCut(S.h) } } else save()
+  if (painting) { painting = false; if (!pts.size) { cancelAnimationFrame(raf); raf = 0; compose(); urls(); render(); saveCut(S.h) } } else save()
 }
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up)
 svg.addEventListener('wheel', (e) => { e.preventDefault(); scale(fix().k * (e.deltaY < 0 ? 1.01 : 0.99)) }, { passive: false })

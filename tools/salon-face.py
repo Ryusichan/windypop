@@ -1,57 +1,73 @@
-"""머리마다 '지운 자리' 그림(public/salon/xNN.png)을 처음 한 번 만든다.
-열 손님의 얼굴·턱·목이 모두 겹치는 자리(안쪽으로 조금 줄여 흰 줄이 안 생기게)를, 지금 놓인 머리 상자(fit.json + hairfix.json)에 옮겨 담는다.
-검은 칠의 진하기 = 그 자리 머리를 지우는 정도. 엄마가 tools/hair.html 의 지우개·복구 붓으로 고친 것을 덮어쓰지 않도록,
-이미 있는 파일은 건너뛴다 (--force 면 다시 만든다). 쓰는 법: python tools/salon-face.py [--force] [미리보기.png]"""
+"""머리 지우기 두 겹.
+1) 손님 턱선 mNN.webp: 손님마다 자기 얼굴·턱·목 모양(살결 안쪽으로 3칸 줄여 흰 줄이 안 생기게). 늘 다시 만든다.
+2) 머리마다 손본 것: xNN.png(더 지움, 검은 칠) / kNN.png(되살림, 흰 칠). tools/hair.html 의 붓으로 고친다.
+   없는 파일만 빈 그림으로 만든다. 그려지는 차례: 손님 턱선 → 되살림 → 더 지움.
+쓰는 법: python tools/salon-face.py [미리보기.png]"""
 import json, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
 fit = json.load(open('src/salon/fit.json')); fix = json.load(open('src/salon/hairfix.json'))
-force = '--force' in sys.argv; prevp = next((a for a in sys.argv[1:] if a.endswith('.png')), None)
+prevp = next((a for a in sys.argv[1:] if a.endswith('.png')), None)
 xs_ = np.arange(1000)[None, :]
-ALL = None
-for g in range(1, 11):
+
+def guest_mask(g):
     n = f's{g:02d}'; x, y, w, h = fit[n][:4]
     im = np.array(Image.open(f'public/salon/{n}.webp').convert('RGBA')).astype(int)
     A = np.zeros((1300, 1000), bool); L = np.full(A.shape, 255.0)
-    A[y:y + h, x:x + w] = im[..., 3] > 200  # 가장자리 반투명은 빼고 (흰 줄이 안 비치게)
+    A[y:y + h, x:x + w] = im[..., 3] > 200  # 가장자리 반투명은 빼고
     L[y:y + h, x:x + w] = np.where(im[..., 3] > 100, (im[..., 0] * 3 + im[..., 1] * 6 + im[..., 2]) / 10, 255)
     top = np.nonzero(A.any(1))[0][0]
     eye = next(r for r in range(top + 40, top + 240) if ((L[r] < 90) & A[r]).sum() > 16)
     W = A.sum(1); neck = min(range(top + 120, top + 220), key=lambda r: W[r])
     c = np.nonzero(A[eye - 40])[0]; cx = (c[0] + c[-1]) / 2; sw = c[-1] - c[0]
     brow = int(eye - (eye - top) * 0.22)
-    face = A.copy(); face[:brow] = False; face[neck:] = False; face &= np.abs(xs_ - cx) <= sw * 0.5 - 2
+    face = A.copy(); face[:brow] = False; face[neck:] = False; face &= np.abs(xs_ - cx) <= sw * 0.5 - 2  # 귀는 빼고
     for r in range(brow, eye):  # 눈썹~눈 사이는 위로 갈수록 좁혀 둥글게
         t = (r - brow) / max(1, eye - brow); face[r] &= np.abs(np.arange(1000) - cx) <= sw * 0.5 * (0.72 + 0.28 * np.sqrt(t))
     nk = A.copy(); nk[:neck - 10] = False; nk[neck + 45:] = False; nk &= np.abs(xs_ - cx) <= sw * 0.30
-    M = face | nk
-    ALL = M if ALL is None else ALL & M
-ALL = ndimage.binary_erosion(ALL, iterations=3)  # 살결 안쪽으로 3칸: 머리카락이 경계를 살짝 덮는다
-soft = np.clip(ndimage.gaussian_filter(ALL.astype(float), 1.6) * 1.25, 0, 1)
+    M = ndimage.binary_erosion(face | nk, iterations=3)
+    return np.clip(ndimage.gaussian_filter(M.astype(float), 1.6) * 1.25, 0, 1)
+
+GM = {}
+for g in range(1, 11):
+    a = GM[g] = guest_mask(g)
+    ys_, xs2 = np.nonzero(a > 0.01); y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs2.min(), xs2.max() + 1
+    o = np.zeros((y1 - y0, x1 - x0, 4), np.uint8); o[..., 3] = (a[y0:y1, x0:x1] * 255).astype(np.uint8)
+    Image.fromarray(o).save(f'public/salon/m{g:02d}.webp', 'WEBP', lossless=True)
+    fit[f'm{g:02d}'] = [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
+json.dump(dict(sorted(fit.items())), open('src/salon/fit.json', 'w'), separators=(',', ':'))
 made = 0
 for h in sorted(k for k in fit if k[0] == 'h'):
-    out = f'public/salon/x{h[1:]}.png'
-    if os.path.exists(out) and not force: continue
+    w, hh = fit[h][2:4]
+    for pre, col in (('x', 0), ('k', 255)):
+        out = f'public/salon/{pre}{h[1:]}.png'
+        if os.path.exists(out): continue
+        o = np.zeros((hh, w, 4), np.uint8); o[..., :3] = col; Image.fromarray(o).save(out, optimize=True); made += 1
+print('손님 턱선 10장, 빈 손보기 그림', made, '장')
+
+def box(h):
     x, y, w, hh = fit[h][:4]; f = fix.get(h, {'dx': 0, 'dy': 0, 'k': 1})
-    cx, cy = x + w / 2, y + hh / 2; bw, bh = w * f['k'], hh * f['k']; bx, by = cx - bw / 2 + f['dx'], cy - bh / 2 + f['dy']
-    # 머리 그림의 한 칸(u,v) → 틀 자리
+    bw, bh = w * f['k'], hh * f['k']; return x + w / 2 - bw / 2 + f['dx'], y + hh / 2 - bh / 2 + f['dy'], bw, bh
+
+def erase_for(h, g):
+    """머리 그림 크기의 지울 정도(0~1): 손님 턱선 → 되살림 → 더 지움"""
+    w, hh = fit[h][2:4]; bx, by, bw, bh = box(h)
     v, u = np.mgrid[0:hh, 0:w]
     fx = np.clip((bx + (u + 0.5) * bw / w).astype(int), 0, 999); fy = np.clip((by + (v + 0.5) * bh / hh).astype(int), 0, 1299)
-    a = (soft[fy, fx] * 255).astype(np.uint8)
-    o = np.zeros((hh, w, 4), np.uint8); o[..., 3] = a
-    Image.fromarray(o).save(out, optimize=True); made += 1
-print('지운 자리', made, '장 새로 만듦')
+    e = GM[g][fy, fx]
+    k = np.array(Image.open(f'public/salon/k{h[1:]}.png').convert('RGBA'))[..., 3] / 255
+    x = np.array(Image.open(f'public/salon/x{h[1:]}.png').convert('RGBA'))[..., 3] / 255
+    e = e * (1 - k); return x + (1 - x) * e
+
 if prevp:
     S = Image.new('RGB', (340 * 5, 380 * 4), 'white')
     for i in range(20):
         g = i % 10 + 1; c = Image.new('RGBA', (1000, 1300), (255, 255, 255, 255))
         x, y, w, hh = fit[f's{g:02d}'][:4]; c.alpha_composite(Image.open(f'public/salon/s{g:02d}.webp').convert('RGBA'), (x, y))
-        h = f'h{i + 1:02d}'; x, y, w, hh = fit[h][:4]; f = fix.get(h, {'dx': 0, 'dy': 0, 'k': 1})
-        bw, bh = round(w * f['k']), round(hh * f['k']); bx, by = round(x + w / 2 - bw / 2 + f['dx']), round(y + hh / 2 - bh / 2 + f['dy'])
-        hi = np.array(Image.open(f'public/salon/{h}.webp').convert('RGBA')); er = np.array(Image.open(f'public/salon/x{h[1:]}.png'))[..., 3]
-        hi[..., 3] = (hi[..., 3] * (1 - er / 255)).astype(np.uint8)
+        h = f'h{i + 1:02d}'; bx, by, bw, bh = [round(v) for v in box(h)]
+        hi = np.array(Image.open(f'public/salon/{h}.webp').convert('RGBA')); hi[..., 3] = (hi[..., 3] * (1 - erase_for(h, g))).astype(np.uint8)
         layer = Image.new('RGBA', (1000, 1300), (0, 0, 0, 0)); hi = Image.fromarray(hi).resize((bw, bh)); layer.paste(hi, (bx, by), hi)
         c.alpha_composite(layer); S.paste(c.crop((330, 60, 670, 440)).convert('RGB'), ((i % 5) * 340, (i // 5) * 380))
     S.save(prevp)

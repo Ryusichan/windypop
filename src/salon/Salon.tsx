@@ -70,20 +70,35 @@ function layers(l: Look) {
   return out
 }
 const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
-/** 머리: 머리마다 '지운 자리'(xNN.png, 검은 칠 진하기만큼 지운다)를 머리 상자에 함께 얹어 빼고 그린다.
- * 처음은 tools/salon-face.py 가 얼굴·턱·목 자리로 만들고, 엄마가 tools/hair.html 지우개·복구 붓으로 고친다 */
-const cutOf = (h: string) => SRC + 'x' + h.slice(1) + '.png'
-function HairPic({ h }: { h: string }) {
-  const id = 'cut' + useId().replace(/:/g, ''), [x, y, w, hh] = boxOf(h)
+/** 머리 지우기 두 겹 (tools/salon-face.py, tools/hair.html):
+ * 손님 턱선 mNN(손님마다 자기 얼굴·턱·목) → 머리마다 되살림 kNN(흰 칠) → 머리마다 더 지움 xNN(검은 칠). 검게 남은 만큼 머리를 빼고 그린다 */
+const PART = (p: string, h: string) => SRC + p + h.slice(1) + '.png'
+const guestM = (g: number) => 'm' + String(g).padStart(2, '0')
+function HairPic({ h, g }: { h: string; g: number }) {
+  const id = 'cut' + useId().replace(/:/g, ''), [x, y, w, hh] = boxOf(h), m = guestM(g), [mx, my, mw, mh] = FITS[m]
+  const at = { x, y, width: w, height: hh, preserveAspectRatio: 'none' }
   return <>
     <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={1000} height={1300}>
       <rect width={1000} height={1300} fill="white" />
-      <image href={cutOf(h)} x={x} y={y} width={w} height={hh} preserveAspectRatio="none" />
+      <image href={SRC + m + '.webp'} x={mx} y={my} width={mw} height={mh} />
+      <image href={PART('k', h)} {...at} />
+      <image href={PART('x', h)} {...at} />
     </mask>
-    <image href={SRC + h + '.webp'} x={x} y={y} width={w} height={hh} preserveAspectRatio="none" mask={`url(#${id})`} />
+    <image href={SRC + h + '.webp'} {...at} mask={`url(#${id})`} />
   </>
 }
-export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k[0] === 'h' ? <HairPic key={k} h={k} /> : <Pic key={k} k={k} l={look} />)}</>
+/** 사진용: 머리를 지울 정도를 한 캔버스에 모은다 (턱선 → 되살림은 빼고 → 더 지움) */
+async function cutCanvas(h: string, g: number, W: number, H: number, k: number, box: number[]) {
+  const load = async (src: string) => { const im = new Image(); im.src = src; try { await im.decode(); return im } catch { return null } }
+  const m = guestM(g), [mx, my, mw, mh] = FITS[m], [x, y, w, hh] = box
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const cg = c.getContext('2d')!
+  const gm = await load(SRC + m + '.webp'), kp = await load(PART('k', h)), xp = await load(PART('x', h))
+  if (gm) cg.drawImage(gm, mx * k, my * k, mw * k, mh * k)
+  if (kp) { cg.globalCompositeOperation = 'destination-out'; cg.drawImage(kp, x * k, y * k, w * k, hh * k) }
+  if (xp) { cg.globalCompositeOperation = 'source-over'; cg.drawImage(xp, x * k, y * k, w * k, hh * k) }
+  return c
+}
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k[0] === 'h' ? <HairPic key={k} h={k} g={look.g} /> : <Pic key={k} k={k} l={look} />)}</>
 
 /** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
 const FOCUS: Record<Slot | 'all', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
@@ -163,7 +178,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
 
 /** 고르는 칸의 작은 그림. 귀걸이·신발은 두 짝을 나란히, 손님은 얼굴만 */
 function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: boolean; hair?: string }) {
-  if (face) return <svg viewBox="300 40 400 400"><Pic k={k} />{hair && <HairPic h={hair} />}</svg>
+  if (face) return <svg viewBox="300 40 400 400"><Pic k={k} />{hair && <HairPic h={hair} g={+k.slice(1)} />}</svg>
   if (pair) return <span className="pair"><img src={SRC + k + 'R.webp'} alt="" draggable={false} /><img src={SRC + k + 'L.webp'} alt="" draggable={false} /></span>
   return <img src={SRC + k + '.webp'} alt="" draggable={false} />
 }
@@ -191,9 +206,9 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
         const [x, y, w, h] = boxOf(id, look), im = new Image(); im.src = SRC + id + '.webp'; await im.decode()
         if (id[0] === 'h') {
           // 머리는 따로 그린 뒤 지운 자리를 빼고 얹는다
-          const mi = new Image(); mi.src = cutOf(id); await mi.decode()
+          const mi = await cutCanvas(id, look.g, W, H, k, [x, y, w, h])
           const o = document.createElement('canvas'); o.width = W; o.height = H; const og = o.getContext('2d')!
-          og.drawImage(im, x * k, y * k, w * k, h * k); og.globalCompositeOperation = 'destination-out'; og.drawImage(mi, x * k, y * k, w * k, h * k)
+          og.drawImage(im, x * k, y * k, w * k, h * k); og.globalCompositeOperation = 'destination-out'; og.drawImage(mi, 0, 0)
           g.drawImage(o, 0, 0)
         } else g.drawImage(im, x * k, y * k, w * k, h * k)
       }

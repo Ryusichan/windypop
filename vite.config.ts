@@ -14,7 +14,7 @@ const offline = (): Plugin => ({
   },
 })
 
-/** 개발 때만: 머리 맞추기 화면(tools/hair.html)이 맞춘 값(src/salon/hairfix.json)과 지운 자리(public/salon/xNN.png)를 쓴다 */
+/** 개발 때만: 머리 맞추기 화면(tools/hair.html)이 맞춘 값(src/salon/hairfix.json)과 머리 손보기 그림(public/salon/xNN·kNN.png)을 쓴다 */
 const hairfix = (): Plugin => ({
   name: 'hairfix', apply: 'serve',
   configureServer(server) {
@@ -30,16 +30,16 @@ const hairfix = (): Plugin => ({
       }
       res.setHeader('content-type', 'application/json'); res.end(readFileSync(file, 'utf8'))
     })
-    // 지운 자리 그림: POST /__haircut?h=05 + PNG data URL → public/salon/x05.png
+    // 머리 손보기 그림: POST /__haircut?h=05&p=x (더 지움) 또는 p=k (되살림) + PNG data URL → public/salon/x05.png
     server.middlewares.use('/__haircut', (req, res) => {
-      const n = new URL(req.url ?? '', 'http://x').searchParams.get('h') ?? ''
-      if (req.method !== 'POST' || !/^\d\d$/.test(n)) { res.statusCode = 400; res.end('bad'); return }
+      const q = new URL(req.url ?? '', 'http://x').searchParams, n = q.get('h') ?? '', part = q.get('p') ?? ''
+      if (req.method !== 'POST' || !/^\d\d$/.test(n) || !/^[xk]$/.test(part)) { res.statusCode = 400; res.end('bad'); return }
       let body = ''
       req.on('data', (c) => { body += c })
       req.on('end', () => {
         const m = /^data:image\/png;base64,(.+)$/.exec(body)
         if (!m) { res.statusCode = 400; res.end('bad'); return }
-        writeFileSync(`public/salon/x${n}.png`, Buffer.from(m[1], 'base64')); res.end('ok')
+        writeFileSync(`public/salon/${part}${n}.png`, Buffer.from(m[1], 'base64')); res.end('ok')
       })
     })
   },
