@@ -47,7 +47,7 @@
         <div style="flex:1;display:flex;flex-direction:column;gap:8px">
           <div class="row"><button id="smaller">－</button><input type="range" id="size" min="50" max="150" step="0.5" /><button id="bigger">＋</button></div>
           <div class="val" id="val"></div>
-          <div class="row"><button id="reset" title="자동으로 맞춘 처음 자리로">처음대로</button><button id="ghost">반투명</button><button id="crown">왕관</button><button id="dress">드레스</button><button id="jaw" title="얼굴·턱·목 위 머리카락 빼기">턱선</button><button id="ears" title="이 머리는 귀 위 머리카락도 지워서 귀가 보이게">귀 보이기</button></div>
+          <div class="row"><button id="reset" title="자동으로 맞춘 처음 자리로">처음대로</button><button id="ghost">반투명</button><button id="crown">왕관</button><button id="dress">드레스</button><button id="jaw" title="얼굴·턱·목 위 머리카락 빼기">턱선</button><button id="ears" title="이 머리는 몸에서 오려 낸 귀를 머리 위에 얹어 귀가 보이게">귀 보이기</button></div>
         </div>
       </div>
     </div>
@@ -116,13 +116,14 @@ function draw(svg, g, h, opts = {}) {
     // 놀이와 똑같이: 손님 턱선 → 되살림 → 더 지움
     const id = 'nf' + (++maskN), mk = document.createElementNS(NS, 'mask'), r = document.createElementNS(NS, 'rect')
     mk.id = id; mk.setAttribute('maskUnits', 'userSpaceOnUse'); for (const [a, v] of Object.entries({ x: 0, y: 0, width: 1000, height: 1300 })) { mk.setAttribute(a, v); r.setAttribute(a, v) }
-    r.setAttribute('fill', 'white'); mk.append(r, img('m' + bodyN(g))); if (FIX[h]?.ears) mk.append(img('q' + bodyN(g)))
+    r.setAttribute('fill', 'white'); mk.append(r, img('m' + bodyN(g)))
     for (const part of ['k', 'x']) { const ci = img(h, gb); ci.setAttribute('href', URL_[h][part]); ci.setAttribute('preserveAspectRatio', 'none'); mk.append(ci) }
     he.setAttribute('preserveAspectRatio', 'none'); svg.append(mk); he.setAttribute('mask', `url(#${id})`)
     // 지우는 중에는 지운 머리카락을 흐리게 보여 준다
     if (opts.paint) { const u = img(h, gb, { opacity: 0.22 }); u.setAttribute('preserveAspectRatio', 'none'); svg.append(u) }
   }
   svg.append(he)
+  if (S.jaw && FIX[h]?.ears) svg.append(img('q' + bodyN(g)))  // 귀: 몸에서 오려 낸 귀를 머리 위에
   if (opts.paint && opts.cursor) {
     const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', opts.cursor.x); c.setAttribute('cy', opts.cursor.y); c.setAttribute('r', S.brush)
     c.setAttribute('fill', 'none'); c.setAttribute('stroke', S.tool === 'erase' ? '#f28cb0' : '#7cc4a0'); c.setAttribute('stroke-width', 2); svg.append(c)

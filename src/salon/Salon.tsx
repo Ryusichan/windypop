@@ -73,13 +73,15 @@ function layers(l: Look) {
   if (l.d) out.push(l.d)
   if (l.n) out.push(l.n)
   if (l.h) out.push(l.h)
+  // '귀 보이기'를 켠 머리: 몸 그림에서 오려 낸 귀(볼 옆선까지)를 머리 위에 얹는다
+  if (l.h && FIXES[l.h]?.ears) out.push('q' + (l.d ? 's' : 't') + n)
   if (l.e) out.push(l.e + 'L', l.e + 'R')
   if (l.c) out.push(l.c)
   return out
 }
 const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
 /** 머리 지우기 두 겹 (tools/salon-face.py, tools/hair.html):
- * 손님 턱선 mt01 등(몸마다 자기 얼굴·턱·목) (+ '귀 보이기'를 켠 머리는 손님 귀 qt01 등) → 머리마다 되살림 kNN(흰 칠) → 머리마다 더 지움 xNN(검은 칠). 검게 남은 만큼 머리를 빼고 그린다 */
+ * 손님 턱선 mt01 등(몸마다 자기 얼굴·턱·목) → 머리마다 되살림 kNN(흰 칠) → 머리마다 더 지움 xNN(검은 칠). 검게 남은 만큼 머리를 빼고 그린다 */
 const PART = (p: string, h: string) => SRC + p + h.slice(1) + '.png'
 const guestM = (l: Look) => 'm' + bodyOf(l)
 function HairPic({ h, l }: { h: string; l: Look }) {
@@ -89,7 +91,6 @@ function HairPic({ h, l }: { h: string; l: Look }) {
     <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={1000} height={1300}>
       <rect width={1000} height={1300} fill="white" />
       <image href={SRC + m + '.webp'} x={mx} y={my} width={mw} height={mh} />
-      {FIXES[h]?.ears && <Pic k={'q' + bodyOf(l)} />}
       <image href={PART('k', h)} {...at} />
       <image href={PART('x', h)} {...at} />
     </mask>
@@ -103,7 +104,6 @@ async function cutCanvas(h: string, l: Look, W: number, H: number, k: number, bo
   const c = document.createElement('canvas'); c.width = W; c.height = H; const cg = c.getContext('2d')!
   const gm = await load(SRC + m + '.webp'), kp = await load(PART('k', h)), xp = await load(PART('x', h))
   if (gm) cg.drawImage(gm, mx * k, my * k, mw * k, mh * k)
-  if (FIXES[h]?.ears) { const q = 'q' + bodyOf(l), [qx, qy, qw, qh] = FITS[q], qi = await load(SRC + q + '.webp'); if (qi) cg.drawImage(qi, qx * k, qy * k, qw * k, qh * k) }
   if (kp) { cg.globalCompositeOperation = 'destination-out'; cg.drawImage(kp, x * k, y * k, w * k, hh * k) }
   if (xp) { cg.globalCompositeOperation = 'source-over'; cg.drawImage(xp, x * k, y * k, w * k, hh * k) }
   return c
