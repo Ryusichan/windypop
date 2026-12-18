@@ -93,23 +93,74 @@ for f in sorted(glob.glob(os.path.join(src, 'dress*.png'))):
     # 어깨에서 허리까지보다 길어지지 않게 (무도회 드레스는 허리가 아주 가늘게 그려져 있다)
     s = min(s, (avg['waistY'] - avg['shY']) * 1.25 / max(d['waistY'] - d['top'], 1))
     items[k] = dict(kind='dress', s=s, x=CX - d['cx'] * s, y=avg['waistY'] - d['waistY'] * s)
+# 머리: 크기·높이·좌우를 바꿔 가며, 정수리(이마선 위)와 관자놀이는 덮고 얼굴(눈썹 아래)은 가리지 않는 가장 작은 자리를 찾는다.
+# 머리 그림마다 얼굴 구멍의 모양과 크기가 제각각이라 한 줄 자로는 맞지 않는다
+Q = 2
+ref = [k for k in B if k.startswith('strapless')][1]
+rb = items[ref]; rim = Image.open(os.path.join(src, ref + '.png')).convert('RGBA')
+rw, rh = int(rim.width * rb['s'] / Q), int(rim.height * rb['s'] / Q)
+RA = np.array(rim.resize((rw, rh))).astype(int)
+body = np.zeros((1300 // Q, 1000 // Q), bool); lumf = np.full(body.shape, 255.0)
+bx, by = int(rb['x'] / Q), int(rb['y'] / Q)
+body[by:by + rh, bx:bx + rw] = RA[..., 3] > 100
+lumf[by:by + rh, bx:bx + rw] = np.where(RA[..., 3] > 100, (RA[..., 0] * 3 + RA[..., 1] * 6 + RA[..., 2]) / 10, 255)
+btop = np.nonzero(body.any(1))[0][0]
+eye = next(yy for yy in range(btop + 20, btop + 120) if ((lumf[yy] < 90) & body[yy]).sum() > 8)
+widths = body.sum(1); neck = min(range(btop + 60, btop + 110), key=lambda yy: widths[yy]); chin = neck - 5
+cols = np.nonzero(body[eye - 20])[0]; hcx = (cols[0] + cols[-1]) / 2; sw = cols[-1] - cols[0]
+hair_line = int(btop + (eye - btop) * 0.42)
+skull = body.copy(); skull[hair_line:] = False
+side = body.copy(); side[eye - 4:] = False; side[:, int(hcx - sw * 0.36):int(hcx + sw * 0.36)] = False
+skull |= side
+face = np.zeros_like(body); face[eye - 4:chin] = True; face[:, :int(hcx - sw * 0.40)] = False; face[:, int(hcx + sw * 0.40):] = False; face &= body
 for f in sorted(glob.glob(os.path.join(src, 'hair*.png'))):
-    k = os.path.basename(f)[:-4]; d = hair(f)
-    s = avg['headW'] * 0.98 / max(d['holeW'], 1)
-    if not 0.4 < s < 2.5: print('얼굴 구멍을 못 찾음', k, d); s = None
-    # 이마선이 머리 꼭대기에서 머리 폭의 0.33 아래에 오게
-    items[k] = dict(kind='hair', s=s, x=d['cx'], y=d['brow'], d=d)
-# 구멍을 못 찾은 머리는 다른 머리들의 크기 가운데값을 쓴다
-ok = sorted(v['s'] for v in items.values() if v['kind'] == 'hair' and v['s'])
-for k, v in items.items():
-    if v['kind'] != 'hair': continue
-    d = v.pop('d')
-    if not v['s']:
-        # 구멍을 못 찾았으면 크기는 가운데값, 자리는 꼭대기를 머리 꼭대기 조금 위에
-        s = ok[len(ok) // 2]; v.update(s=s, x=CX - d['cx'] * s, y=TOP - avg['headW'] * 0.12 - d['top'] * s); continue
-    s = v['s']
-    # 이마선이 머리 꼭대기에서 머리 폭의 0.30 아래에 오게
-    v.update(s=s, x=CX - d['cx'] * s, y=TOP + avg['headW'] * 0.30 - d['brow'] * s)
+    k = os.path.basename(f)[:-4]; raw = Image.open(f).convert('RGBA'); ra = np.array(raw)[..., 3]
+    best = None
+    for hs in np.arange(0.40, 1.20, 0.015):
+        hw, hh = int(raw.width * hs / Q), int(raw.height * hs / Q)
+        m = np.array(Image.fromarray(ra).resize((hw, hh))) > 100
+        for dy in range(-10, 60, 2):
+            for dx in range(-30, 31, 3):
+                X = int(hcx - hw / 2 + dx); Y = int(btop - dy)
+                c = np.zeros_like(body)
+                y0, x0 = max(Y, 0), max(X, 0); y1, x1 = min(Y + hh, c.shape[0]), min(X + hw, c.shape[1])
+                c[y0:y1, x0:x1] = m[y0 - Y:y1 - Y, x0 - X:x1 - X]
+                sc = c[skull].mean(); fc = c[face].mean()
+                cost = fc * 4 + hs * 0.35 + abs(dx) * 0.004 if sc >= 0.97 else 10 + (0.97 - sc) * 10 + fc
+                if best is None or cost < best[0]: best = (cost, hs, X * Q, Y * Q)
+    items[k] = dict(kind='hair', s=best[1], x=best[2], y=best[3])
+    print(k, '머리 크기 %.3f' % best[1])
+
+# 드레스 아래 깔 덮개: 어깨끈 없는 몸의 흰 윗속옷 자리를 둘레 피부에서 이어 채운(복원) 조각.
+# 드레스를 입었을 때만 몸 바로 위에 그린다. 가슴선 위로 비치는 흰 띠가 사라진다
+made = {}
+import cv2
+from scipy import ndimage
+for k in [q for q in B if q.startswith('strapless')]:
+    im = np.array(Image.open(os.path.join(src, k + '.png')).convert('RGBA')).astype(int)
+    a = im[..., 3] > 100; r, g, b = im[..., 0], im[..., 1], im[..., 2]
+    hi = np.maximum(np.maximum(r, g), b); lo = np.minimum(np.minimum(r, g), b)
+    white = a & (r > 195) & (g > 195) & (b > 195) & ((hi - lo) < 34)
+    grey = a & (hi > 110) & ((hi - lo) < 40)  # 속옷 가장자리의 회색 그림자
+    ys = np.nonzero(a.any(1))[0]; H = ys[-1] - ys[0]
+    for m in (white, grey):
+        m[:ys[0] + int(H * 0.17)] = False; m[ys[0] + int(H * 0.40):] = False
+    lab, n = ndimage.label(white)
+    big = lab == max(range(1, n + 1), key=lambda i: (lab == i).sum())
+    gl, _ = ndimage.label(grey | big)
+    mask = np.isin(gl, list(set(np.unique(gl[big])) - {0}))
+    mask = ndimage.binary_dilation(ndimage.binary_closing(mask, iterations=3), iterations=4) & a
+    # 빈 곳(팔과 몸 사이)은 가장 가까운 피부색으로 먼저 채워, 복원할 때 검은색이 끌려오지 않게 한다
+    _, (iy, ix) = ndimage.distance_transform_edt(~(a & ~mask), return_indices=True)
+    bgr = np.ascontiguousarray(im[iy, ix][..., 2::-1].astype(np.uint8))
+    fill = cv2.inpaint(bgr, mask.astype(np.uint8) * 255, 12, cv2.INPAINT_TELEA)
+    pat = np.zeros_like(im); pat[..., :3] = fill[..., ::-1]
+    soft = ndimage.gaussian_filter(mask.astype(float), 1.2)
+    pat[..., 3] = (np.clip(soft * 1.4, 0, 1) * 255 * a).astype(int)
+    pk = 'patch_' + k
+    made[pk] = Image.fromarray(pat.astype(np.uint8))
+    items[pk] = dict(items[k], kind='patch')
+
 def pair(f):
     """두 짝: 가로로 가장 큰 빈 틈에서 나눈 왼쪽, 오른쪽 상자"""
     m = alpha(f); h, w = m.shape; col = m.any(0); xs = np.nonzero(col)[0]
@@ -161,6 +212,7 @@ for k, v in FIX.items():
 import re
 def short(k):
     """긴 이름 → 짧은 이름. 판 안의 순서로 번호를 매긴다 (dress_02_party_dresses_3 → d09)"""
+    if k.startswith('patch_'): return 'p' + short(k[6:])[1:]
     side = k[-1] if k[-1] in 'LR' and re.search(r'_\d+[LR]$', k) else ''
     base = k[:-1] if side else k
     m = re.match(r'(\w+?)_(\d+)-(\d+)_(\d+)$', base)
@@ -174,7 +226,9 @@ def short(k):
 # 틀 크기로 줄여 webp 로 저장
 res = {}
 for k, it in items.items():
-    if k in crops:
+    if k in made:
+        im = made[k]
+    elif k in crops:
         base, x0, y0, x1, y1 = crops[k]; im = Image.open(os.path.join(src, base + '.png')).convert('RGBA').crop((x0, y0, x1, y1))
     else:
         im = Image.open(os.path.join(src, k + '.png')).convert('RGBA')
@@ -193,7 +247,7 @@ if prev:
     tiles = []
     for i in range(30):
         c = Image.new('RGBA', (1000, 1300), (255, 255, 255, 255))
-        put(c, f's{i % 10 + 1:02d}')
+        put(c, f's{i % 10 + 1:02d}'); put(c, f'p{i % 10 + 1:02d}')
         for side in 'LR': put(c, f'f{i % 20 + 1:02d}{side}')
         put(c, f'd{i + 1:02d}'); put(c, f'n{i % 20 + 1:02d}'); put(c, f'h{i % 20 + 1:02d}')
         for side in 'LR': put(c, f'e{i % 20 + 1:02d}{side}')

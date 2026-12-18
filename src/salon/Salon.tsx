@@ -41,9 +41,11 @@ export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: 
 const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 잘 어울려!', 'It suits you!'], ['반짝반짝해!', 'Sparkly!'], ['마음에 쏙 들어!', 'I love it!'], ['멋져!', 'Wonderful!']]
 
 const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
-/** 차림을 그리는 차례: 몸 → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
+/** 차림을 그리는 차례: 몸(덮개) → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
 function layers(l: Look) {
-  const out: string[] = [(l.d ? 's' : 't') + String(l.g).padStart(2, '0')]
+  const n = String(l.g).padStart(2, '0')
+  // 드레스를 입으면 어깨끈 없는 몸 + 흰 윗속옷을 피부색으로 덮는 조각
+  const out: string[] = l.d ? ['s' + n, 'p' + n] : ['t' + n]
   if (l.f) out.push(l.f + 'L', l.f + 'R')
   if (l.d) out.push(l.d)
   if (l.n) out.push(l.n)

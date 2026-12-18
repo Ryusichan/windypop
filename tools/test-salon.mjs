@@ -13,7 +13,7 @@ ok(await p.js("!!document.querySelector('[aria-label=\"다 했어요\"]')") === 
 await p.tap('.cards .card:nth-child(2)'); await p.sleep(900)
 ok((await salon()).looks.ball?.d === 'd02', '무도회 드레스를 입는다 (그날 드레스가 먼저 나온다)')
 const imgs = await p.js("[...document.querySelectorAll('svg.guest image')].map(i=>i.getAttribute('href').split('/').pop())")
-ok(imgs[0] === 's01.webp' && imgs.includes('d02.webp'), '드레스를 입으면 어깨끈 없는 몸으로 바뀐다 ' + imgs.join(','))
+ok(imgs[0] === 's01.webp' && imgs[1] === 'p01.webp' && imgs.includes('d02.webp'), '드레스를 입으면 어깨끈 없는 몸으로 바뀐다 ' + imgs.join(','))
 for (const [tab, n, k] of [['머리', 13, 'h'], ['왕관', 3, 'c'], ['목걸이', 5, 'n'], ['귀걸이', 3, 'e'], ['신발', 3, 'f']]) {
   await p.tap(`[aria-label="${tab}"]`); await p.sleep(900); await p.tap(`.cards .card:nth-child(${n})`); await p.sleep(700)
   ok(!!(await salon()).looks.ball?.[k], tab + ' 고르기'); if (tab === '왕관') await p.shot(w + '_2crown')
