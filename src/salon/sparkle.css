@@ -1,0 +1,6 @@
+/* 살롱: 옷·머리·화장을 바꾸면 그 자리에 반짝이가 톡톡 터진다 (캐릭터는 가만히) */
+.salon .spark { transform-box: fill-box; transform-origin: center; animation: spark .9s ease-out both; }
+.salon .spark-glow { animation: sparkglow .9s ease-out both; }
+@keyframes spark { 0% { transform: scale(0) rotate(0); opacity: 0; } 35% { transform: scale(1.15) rotate(35deg); opacity: 1; } 100% { transform: scale(0) rotate(90deg); opacity: 0; } }
+@keyframes sparkglow { 0% { opacity: 0; } 30% { opacity: .55; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .salon .spark, .salon .spark-glow { animation-duration: .01s; } }

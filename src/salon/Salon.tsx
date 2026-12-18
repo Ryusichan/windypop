@@ -10,6 +10,7 @@ import { svgImage } from '../doll/paper'
 import FIT from './fit.json'
 import FIX from './hairfix.json'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
+import './sparkle.css'
 import { MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat } from './makeup'
 
 const FITS = FIT as unknown as Record<string, number[]>
@@ -155,7 +156,7 @@ function Book({ open }: { open: (ev: string) => void }) {
 
 // ---------------------------------------------------------------- 꾸미기
 function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; look: Look; save: (l: Look) => void; back: () => void; done: () => void }) {
-  const [slot, setSlot] = useState<Slot | 'g' | 'm'>('d'), [hop, setHop] = useState(0)
+  const [slot, setSlot] = useState<Slot | 'g' | 'm'>('d'), [hop, setHop] = useState(0), [spark, setSpark] = useState<{ n: number; at: Slot | 'g' | 'm' }>({ n: 0, at: 'd' })
   const said = useRef(false)
   useEffect(() => { if (!said.current) { said.current = true; if (ev) say(...ev.ask); else say('누구를 꾸며 줄까? 친구를 골라 봐!', 'Pick a friend!') } }, [ev])
   const def = SLOTS.find((x) => x.k === slot)
@@ -163,14 +164,14 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   const paint = (id: string) => {
     const cat = mkCat(id).cat, on = look.mk?.[cat] === id
     save({ ...look, mk: { ...look.mk, [cat]: on ? undefined : id } })
-    sfx.wear(); setHop((n) => n + 1)
+    sfx.wear(); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: 'm' }))
     if (!on) say(...PRAISE[(hop + id.charCodeAt(1)) % PRAISE.length])
   }
   const list = useMemo(() => def ? (def.k === 'd' && ev ? [...ev.dresses, ...def.list.filter((d) => !ev.dresses.includes(d))] : def.list) : [], [def, ev])
   const wear = (k: Slot, id: string) => {
     const on = look[k] === id && k !== 'h'
     save({ ...look, [k]: on ? undefined : id })
-    sfx.wear(); setHop((n) => n + 1)
+    sfx.wear(); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: k }))
     if (!on) say(...PRAISE[(hop + id.charCodeAt(2)) % PRAISE.length])
   }
   const tabs: [Slot | 'g' | 'm', ReactNode][] = [...(ev ? [] : [['g', <Thumb k={'t' + String(look.g).padStart(2, '0')} face />] as [Slot | 'g', ReactNode]]), ...SLOTS.flatMap((x) => [[x.k, <Thumb k={x.icon} pair={x.k === 'e' || x.k === 'f'} />] as [Slot, ReactNode], ...(x.k === 'h' ? [['m', <MkThumb id="l1" />] as ['m', ReactNode]] : [])])]
@@ -179,18 +180,18 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
       <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg>
       <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid meet">
         <g className="zoom" style={{ transform: focus(FOCUS[slot === 'g' ? 'all' : slot]) }}>
-          <g key={hop} className={hop ? 'hop' : ''} style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g>
+          <Figure look={look} />
+          {spark.n > 0 && <Sparkles key={spark.n} n={spark.n} box={sparkBox(spark.at, look)} />}
         </g>
         {!look.d && slot === 'd' && <Hand x={860} y={640} d="right" />}
       </svg>
-      <Confetti k={hop} />
     </div>
     <RoomBar back={back}>{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
     <div className="tray">
       <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : k === 'm' ? '화장' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} onTap={() => { setSlot(k); const n = k === 'm' ? ['예쁘게 화장해 볼까?', "Let's do makeup!"] as [string, string] : SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
       <div className="cards">
         {slot === 'm' ? MK.flatMap((m) => m.list.map(([id]) => <button key={id} className={`card ${look.mk?.[m.cat] === id ? 'on' : ''}`} aria-label={m.name[0]} onClick={() => paint(id)}><MkThumb id={id} /></button>))
-          : slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
+          : slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: 'g' })); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
           : list.map((id) => <button key={id} className={`card ${look[slot] === id ? 'on' : ''} ${ev?.dresses.includes(id) ? 'pick' : ''}`} aria-label={def!.name[0]} onClick={() => wear(slot, id)}><Thumb k={id} pair={slot === 'e' || slot === 'f'} /></button>)}
       </div>
     </div>
@@ -202,6 +203,30 @@ function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: bool
   if (face) return <svg viewBox="300 40 400 400">{hair && <Pic k={hair} l={{ g: +k.slice(1), h: hair }} />}<Pic k={k} />{hair && <HairPic h={hair} l={{ g: +k.slice(1), h: hair }} />}</svg>
   if (pair) return <span className="pair"><img src={SRC + k + 'R.webp'} alt="" draggable={false} /><img src={SRC + k + 'L.webp'} alt="" draggable={false} /></span>
   return <img src={SRC + k + '.webp'} alt="" draggable={false} />
+}
+
+/** 반짝이가 터질 자리: 바꾼 것 둘레 */
+function sparkBox(at: Slot | 'g' | 'm', l: Look): number[] {
+  const [gx, gy] = FITS['g' + bodyOf(l)]
+  switch (at) {
+    case 'h': case 'c': return [gx - 150, gy - 190, 300, 330]
+    case 'm': case 'e': return [gx - 100, gy - 60, 200, 170]
+    case 'n': return [gx - 110, gy + 120, 220, 140]
+    case 'f': return [300, 1110, 400, 150]
+    default: return [230, 120, 540, 1000]
+  }
+}
+/** 반짝이 열네 개 (흰빛·금빛·분홍), 조금씩 늦게 톡톡 */
+function Sparkles({ n, box: [x, y, w, h] }: { n: number; box: number[] }) {
+  const r = (i: number) => { const v = Math.sin(n * 97.13 + i * 12.9898) * 43758.5453; return v - Math.floor(v) }
+  const cols = ['#ffffff', '#ffe27a', '#ffb3d1', '#ffffff', '#fff3b0']
+  return <g style={{ pointerEvents: 'none' }}>
+    {Array.from({ length: 14 }, (_, i) => {
+      const s = 10 + r(i * 3) * 22, cx = x + r(i * 3 + 1) * w, cy = y + r(i * 3 + 2) * h
+      return <path key={i} className="spark" style={{ animationDelay: (r(i + 50) * 0.45).toFixed(2) + 's' }} fill={cols[i % cols.length]}
+        d={`M${cx} ${cy - s}C${cx + s * 0.12} ${cy - s * 0.12} ${cx + s * 0.12} ${cy - s * 0.12} ${cx + s} ${cy}C${cx + s * 0.12} ${cy + s * 0.12} ${cx + s * 0.12} ${cy + s * 0.12} ${cx} ${cy + s}C${cx - s * 0.12} ${cy + s * 0.12} ${cx - s * 0.12} ${cy + s * 0.12} ${cx - s} ${cy}C${cx - s * 0.12} ${cy - s * 0.12} ${cx - s * 0.12} ${cy - s * 0.12} ${cx} ${cy - s}Z`} />
+    })}
+  </g>
 }
 
 // ---------------------------------------------------------------- 그곳에 가기
