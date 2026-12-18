@@ -49,7 +49,9 @@ export interface Bed { k: string; c: string; g: number; at: number }
 /** 동물 방 꾸민 것. items 는 벽을 따라 여섯 자리 */
 export interface PetHome { wall: Worn; floor: Worn; rug: Worn; bed: Worn; items: (Worn | null)[] }
 /** 드레스 살롱 손님 한 명의 차림. g 는 손님(몸) 번호, 나머지는 그림 이름 (d07, h03, c01 …) */
-export interface Look { g: number; h?: string; d?: string; c?: string; n?: string; e?: string; f?: string }
+/** 살롱 화장. l 입술 색, b 볼터치, y 눈 화장, s 얼굴 스티커 (l1, b2 …) */
+export interface Makeup { l?: string; b?: string; y?: string; s?: string }
+export interface Look { g: number; h?: string; d?: string; c?: string; n?: string; e?: string; f?: string; mk?: Makeup }
 /** 드레스 살롱: 초대장마다 마지막 차림, 다녀온 곳 */
 export interface Salon { looks: Record<string, Look>; stars: string[] }
 /** 실에 꿴 구슬. list 는 "모양:색" */

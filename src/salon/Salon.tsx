@@ -10,6 +10,7 @@ import { svgImage } from '../doll/paper'
 import FIT from './fit.json'
 import FIX from './hairfix.json'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
+import { MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat } from './makeup'
 
 const FITS = FIT as unknown as Record<string, number[]>
 /** 엄마가 머리 맞추기 화면(tools/hair.html)에서 손본 값: 머리 상자 가운데를 붙잡고 k 배, 그다음 dx·dy 만큼 옮긴다 */
@@ -64,7 +65,7 @@ export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: 
 const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 잘 어울려!', 'It suits you!'], ['반짝반짝해!', 'Sparkly!'], ['마음에 쏙 들어!', 'I love it!'], ['멋져!', 'Wonderful!']]
 
 const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
-/** 차림을 그리는 차례: 뒷머리 → 몸(덮개) → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
+/** 차림을 그리는 차례: 뒷머리 → 몸(덮개) → 화장(MK) → 신발 → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
 function layers(l: Look) {
   const n = String(l.g).padStart(2, '0')
   // 드레스를 입으면 어깨끈 없는 몸 + 흰 윗속옷을 피부색으로 덮는 조각
@@ -73,6 +74,7 @@ function layers(l: Look) {
   if (l.f) out.push(l.f + 'L', l.f + 'R')
   if (l.d) out.push(l.d)
   if (l.n) out.push(l.n)
+  if (l.mk && Object.values(l.mk).some(Boolean)) out.push('MK') // 화장은 얼굴 위, 머리 아래
   if (l.h) out.push(l.h)
   // '귀 보이기'를 켠 머리: 몸 그림에서 오려 낸 귀(볼 옆선까지)를 머리 위에 얹는다
   if (l.h && FIXES[l.h]?.ears) out.push('q' + (l.d ? 's' : 't') + n)
@@ -109,10 +111,10 @@ async function cutCanvas(h: string, l: Look, W: number, H: number, k: number, bo
   if (xp) { cg.globalCompositeOperation = 'source-over'; cg.drawImage(xp, x * k, y * k, w * k, hh * k) }
   return c
 }
-export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k[0] === 'h' ? <HairPic key={k} h={k} l={look} /> : <Pic key={k} k={k[0] === '_' ? k.slice(1) : k} l={look} />)}</>
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k === 'MK' ? <MakeupPic key={k} l={look} /> : k[0] === 'h' ? <HairPic key={k} h={k} l={look} /> : <Pic key={k} k={k[0] === '_' ? k.slice(1) : k} l={look} />)}</>
 
 /** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
-const FOCUS: Record<Slot | 'all', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
+const FOCUS: Record<Slot | 'all' | 'm', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], m: [310, 70, 380, 420], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
 function focus(r: [number, number, number, number]) {
   const [x, y, w, h] = r, s = Math.min(1000 / w, 1300 / h), tx = (1000 - w * s) / 2 - x * s, ty = (1300 - h * s) / 2 - y * s
   return `translate(${tx}px, ${ty}px) scale(${s})`
@@ -153,10 +155,17 @@ function Book({ open }: { open: (ev: string) => void }) {
 
 // ---------------------------------------------------------------- 꾸미기
 function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; look: Look; save: (l: Look) => void; back: () => void; done: () => void }) {
-  const [slot, setSlot] = useState<Slot | 'g'>('d'), [hop, setHop] = useState(0)
+  const [slot, setSlot] = useState<Slot | 'g' | 'm'>('d'), [hop, setHop] = useState(0)
   const said = useRef(false)
   useEffect(() => { if (!said.current) { said.current = true; if (ev) say(...ev.ask); else say('누구를 꾸며 줄까? 친구를 골라 봐!', 'Pick a friend!') } }, [ev])
   const def = SLOTS.find((x) => x.k === slot)
+  // 화장: 같은 것을 다시 누르면 지운다
+  const paint = (id: string) => {
+    const cat = mkCat(id).cat, on = look.mk?.[cat] === id
+    save({ ...look, mk: { ...look.mk, [cat]: on ? undefined : id } })
+    sfx.wear(); setHop((n) => n + 1)
+    if (!on) say(...PRAISE[(hop + id.charCodeAt(1)) % PRAISE.length])
+  }
   const list = useMemo(() => def ? (def.k === 'd' && ev ? [...ev.dresses, ...def.list.filter((d) => !ev.dresses.includes(d))] : def.list) : [], [def, ev])
   const wear = (k: Slot, id: string) => {
     const on = look[k] === id && k !== 'h'
@@ -164,7 +173,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     sfx.wear(); setHop((n) => n + 1)
     if (!on) say(...PRAISE[(hop + id.charCodeAt(2)) % PRAISE.length])
   }
-  const tabs: [Slot | 'g', ReactNode][] = [...(ev ? [] : [['g', <Thumb k={'t' + String(look.g).padStart(2, '0')} face />] as [Slot | 'g', ReactNode]]), ...SLOTS.map((x) => [x.k, <Thumb k={x.icon} pair={x.k === 'e' || x.k === 'f'} />] as [Slot, ReactNode])]
+  const tabs: [Slot | 'g' | 'm', ReactNode][] = [...(ev ? [] : [['g', <Thumb k={'t' + String(look.g).padStart(2, '0')} face />] as [Slot | 'g', ReactNode]]), ...SLOTS.flatMap((x) => [[x.k, <Thumb k={x.icon} pair={x.k === 'e' || x.k === 'f'} />] as [Slot, ReactNode], ...(x.k === 'h' ? [['m', <MkThumb id="l1" />] as ['m', ReactNode]] : [])])]
   return <div className="room salon">
     <div className="stage">
       <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg>
@@ -178,9 +187,10 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     </div>
     <RoomBar back={back}>{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
     <div className="tray">
-      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} onTap={() => { setSlot(k); const n = SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
+      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : k === 'm' ? '화장' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} onTap={() => { setSlot(k); const n = k === 'm' ? ['예쁘게 화장해 볼까?', "Let's do makeup!"] as [string, string] : SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
       <div className="cards">
-        {slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
+        {slot === 'm' ? MK.flatMap((m) => m.list.map(([id]) => <button key={id} className={`card ${look.mk?.[m.cat] === id ? 'on' : ''}`} aria-label={m.name[0]} onClick={() => paint(id)}><MkThumb id={id} /></button>))
+          : slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
           : list.map((id) => <button key={id} className={`card ${look[slot] === id ? 'on' : ''} ${ev?.dresses.includes(id) ? 'pick' : ''}`} aria-label={def!.name[0]} onClick={() => wear(slot, id)}><Thumb k={id} pair={slot === 'e' || slot === 'f'} /></button>)}
       </div>
     </div>
@@ -214,6 +224,7 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
       const g = c.getContext('2d')!, k = W / 1000
       g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
       for (const id of layers(look)) {
+        if (id === 'MK') { await drawMakeup(g, look, k, (s, n) => svgImage(<StickerArt id={s} />, '-55 -55 110 110', n, n)); continue }
         const src = id[0] === '_' ? id.slice(1) : id, [x, y, w, h] = boxOf(src, look), im = new Image(); im.src = SRC + src + '.webp'; await im.decode()
         if (id[0] === 'h') {
           // 머리는 따로 그린 뒤 지운 자리를 빼고 얹는다
