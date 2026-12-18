@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+<title>머리 맞추기</title>
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #fff4f7; color: #6b4a57; }
+  .wrap { display: grid; grid-template-columns: minmax(320px, 1fr) 420px; gap: 14px; padding: 14px; height: 100vh; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; height: auto; } .stage { height: 58vh; min-height: 0; position: sticky; top: 0; z-index: 1; } }
+  .stage { background: #fff; border-radius: 24px; box-shadow: 0 6px 20px #f3c6d655; position: relative; overflow: hidden; touch-action: none; min-height: 420px; }
+  .stage svg { width: 100%; height: 100%; display: block; cursor: grab; }
+  .side { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .card { background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 4px 14px #f3c6d644; }
+  h3 { margin: 2px 4px 8px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .grid button { aspect-ratio: 1; padding: 0; border-radius: 14px; border: 3px solid transparent; background: #fdf0f4; overflow: hidden; position: relative; }
+  .grid button.on { border-color: #f28cb0; }
+  .grid button img { width: 100%; height: 100%; object-fit: contain; }
+  .grid button b { position: absolute; left: 4px; top: 2px; font-size: 11px; }
+  .grid button i { position: absolute; right: 4px; bottom: 2px; font-size: 13px; font-style: normal; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row button, .pad button { min-width: 56px; min-height: 56px; border-radius: 18px; border: 0; background: #fde3ec; font-size: 20px; color: #6b4a57; }
+  .row button.on { background: #f28cb0; color: #fff; }
+  .pad { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+  input[type=range] { flex: 1; min-width: 140px; height: 40px; }
+  .val { font: 13px monospace; }
+  .all { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .all svg { width: 100%; background: #fff; border-radius: 12px; }
+  .msg { position: absolute; right: 14px; top: 12px; background: #fff; border-radius: 14px; padding: 6px 12px; box-shadow: 0 2px 8px #0001; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage"><svg id="svg"></svg><div class="msg" id="msg">불러오는 중…</div></div>
+  <div class="side">
+    <div class="card"><h3>머리 고르기 (✓ = 손본 머리)</h3><div class="grid" id="hairs"></div></div>
+    <div class="card">
+      <h3>옮기기 · 크기 — 머리를 손가락으로 끌어도 돼요</h3>
+      <div class="row">
+        <div class="pad">
+          <span></span><button data-m="0,-1">▲</button><span></span>
+          <button data-m="-1,0">◀</button><button id="center" title="가운데로">◎</button><button data-m="1,0">▶</button>
+          <span></span><button data-m="0,1">▼</button><span></span>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+          <div class="row"><button id="smaller">－</button><input type="range" id="size" min="50" max="150" step="0.5" /><button id="bigger">＋</button></div>
+          <div class="val" id="val"></div>
+          <div class="row"><button id="reset" title="자동으로 맞춘 처음 자리로">처음대로</button><button id="ghost">반투명</button><button id="crown">왕관</button><button id="dress">드레스</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h3>손님 바꿔 보기</h3><div class="grid" id="guests"></div></div>
+    <div class="card"><h3>열 명 모두에게 씌워 보기</h3><div class="all" id="all"></div></div>
+  </div>
+</div>
+<script type="module">
+const SRC = '/salon/'
+const FIT = await (await fetch('/src/salon/fit.json')).json()
+let FIX = await (await fetch('/__hairfix')).json()
+const $ = (id) => document.getElementById(id)
+const NS = 'http://www.w3.org/2000/svg'
+const nn = (i) => String(i).padStart(2, '0')
+const S = { h: 'h01', g: 1, ghost: false, crown: false, dress: false }
+
+function hairBox(h) {
+  const [x, y, w, hh, seat = 0] = FIT[h], f = FIX[h]
+  if (!f) return [x, y, w, hh, seat]
+  const cx = x + w / 2, cy = y + hh / 2, top = 150 + seat
+  return [cx - (w * f.k) / 2 + f.dx, cy - (hh * f.k) / 2 + f.dy, w * f.k, hh * f.k, cy + (top - cy) * f.k + f.dy - 150]
+}
+function img(k, box, extra = {}) {
+  const e = document.createElementNS(NS, 'image'), [x, y, w, h] = box || FIT[k]
+  e.setAttribute('href', SRC + k + '.webp'); Object.assign(e.style, extra)
+  for (const [a, v] of Object.entries({ x, y, width: w, height: h })) e.setAttribute(a, v)
+  return e
+}
+function draw(svg, g, h, opts = {}) {
+  svg.replaceChildren()
+  const dressed = S.dress
+  svg.append(img((dressed ? 's' : 't') + nn(g)))
+  if (dressed) { svg.append(img('p' + nn(g))); svg.append(img('d' + nn(((g - 1) % 30) + 1))) }
+  const hb = hairBox(h); const he = img(h, hb.slice(0, 4), opts.ghost ? { opacity: 0.55 } : {}); he.id = opts.id || ''
+  svg.append(he)
+  if (S.crown) { const [x, y, w, ch] = FIT.c01; svg.append(img('c01', [x, y + hb[4], w, ch])) }
+}
+const svg = $('svg')
+svg.setAttribute('viewBox', '280 20 440 520'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+function fix() { return FIX[S.h] || (FIX[S.h] = { dx: 0, dy: 0, k: 1 }) }
+let timer = 0
+function save() {
+  $('msg').textContent = '저장 중…'
+  clearTimeout(timer)
+  timer = setTimeout(async () => {
+    const r = await fetch('/__hairfix', { method: 'POST', body: JSON.stringify(FIX) })
+    $('msg').textContent = r.ok ? '저장됨 ✓' : '저장 안 됨 ✗'
+    paintHairs()
+  }, 400)
+}
+function render() {
+  draw(svg, S.g, S.h, { ghost: S.ghost, id: 'hair' })
+  const f = FIX[S.h] || { dx: 0, dy: 0, k: 1 }
+  $('size').value = (f.k * 100).toFixed(1)
+  $('val').textContent = `${S.h}  크기 ${(f.k * 100).toFixed(1)}%  가로 ${f.dx.toFixed(0)}  세로 ${f.dy.toFixed(0)}`
+  for (const b of document.querySelectorAll('#guests button')) b.classList.toggle('on', +b.dataset.g === S.g)
+  for (const b of document.querySelectorAll('#hairs button')) b.classList.toggle('on', b.dataset.h === S.h)
+  for (const [id, k] of [['ghost', 'ghost'], ['crown', 'crown'], ['dress', 'dress']]) $(id).classList.toggle('on', S[k])
+  const all = $('all'); all.replaceChildren()
+  for (let g = 1; g <= 10; g++) {
+    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '300 40 400 440'); draw(s, g, S.h); all.append(s)
+  }
+}
+function paintHairs() {
+  for (const b of document.querySelectorAll('#hairs button')) b.querySelector('i').textContent = FIX[b.dataset.h] ? '✓' : ''
+}
+// 머리 목록
+for (let i = 1; i <= 20; i++) {
+  const b = document.createElement('button'); b.dataset.h = 'h' + nn(i)
+  b.innerHTML = `<img src="${SRC}h${nn(i)}.webp"><b>${i}</b><i></i>`
+  b.onclick = () => { S.h = b.dataset.h; render() }
+  $('hairs').append(b)
+}
+for (let g = 1; g <= 10; g++) {
+  const b = document.createElement('button'); b.dataset.g = g
+  b.innerHTML = `<img src="${SRC}t${nn(g)}.webp" style="object-fit:cover;object-position:50% 8%;transform:scale(2.2);transform-origin:50% 8%"><b>${g}</b><i></i>`
+  b.onclick = () => { S.g = g; render() }
+  $('guests').append(b)
+}
+paintHairs()
+// 버튼
+const move = (dx, dy) => { const f = fix(); f.dx += dx; f.dy += dy; render(); save() }
+const scale = (k) => { const f = fix(); f.k = Math.max(0.5, Math.min(1.5, k)); render(); save() }
+for (const b of document.querySelectorAll('[data-m]')) {
+  const [dx, dy] = b.dataset.m.split(',').map(Number)
+  let rep = 0
+  const go = () => move(dx * 2, dy * 2)
+  b.onpointerdown = (e) => { e.preventDefault(); go(); rep = setInterval(go, 90) }
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearInterval(rep)
+}
+$('smaller').onclick = () => scale(fix().k - 0.01)
+$('bigger').onclick = () => scale(fix().k + 0.01)
+$('size').oninput = (e) => scale(e.target.value / 100)
+$('center').onclick = () => { fix().dx = 0; render(); save() }
+$('reset').onclick = () => { delete FIX[S.h]; render(); save() }
+$('ghost').onclick = () => { S.ghost = !S.ghost; render() }
+$('crown').onclick = () => { S.crown = !S.crown; render() }
+$('dress').onclick = () => { S.dress = !S.dress; render() }
+// 끌어서 옮기기, 두 손가락 벌리기·바퀴로 크기
+const pts = new Map(); let last = null
+const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()) }
+svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, toSvg(e)); last = null })
+svg.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return
+  const p = toSvg(e), prev = pts.get(e.pointerId); pts.set(e.pointerId, p)
+  const f = fix()
+  if (pts.size === 1) { f.dx += p.x - prev.x; f.dy += p.y - prev.y; render() }
+  else if (pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y)
+    if (last) f.k = Math.max(0.5, Math.min(1.5, f.k * d / last)); last = d; render()
+  }
+})
+const up = (e) => { if (pts.delete(e.pointerId)) save(); last = null }
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up)
+svg.addEventListener('wheel', (e) => { e.preventDefault(); scale(fix().k * (e.deltaY < 0 ? 1.01 : 0.99)) }, { passive: false })
+addEventListener('keydown', (e) => {
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+  if (m) { e.preventDefault(); move(m[0], m[1]) }
+  if (e.key === '+' || e.key === '=') scale(fix().k + 0.005)
+  if (e.key === '-') scale(fix().k - 0.005)
+})
+render(); $('msg').textContent = '준비됐어요'
+</script>
+</body>
+</html>

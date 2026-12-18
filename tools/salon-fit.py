@@ -93,65 +93,66 @@ for f in sorted(glob.glob(os.path.join(src, 'dress*.png'))):
     # 어깨에서 허리까지보다 길어지지 않게 (무도회 드레스는 허리가 아주 가늘게 그려져 있다)
     s = min(s, (avg['waistY'] - avg['shY']) * 1.25 / max(d['waistY'] - d['top'], 1))
     items[k] = dict(kind='dress', s=s, x=CX - d['cx'] * s, y=avg['waistY'] - d['waistY'] * s)
-# 머리: 크기·높이·좌우를 바꿔 가며, 정수리(이마선 위)와 관자놀이는 덮고 얼굴(눈썹 아래)은 가리지 않는 가장 작은 자리를 찾는다.
-# 머리 그림마다 얼굴 구멍의 모양과 크기가 제각각이라 한 줄 자로는 맞지 않는다
-Q = 2
+# 머리: 머리 그림마다 얼굴이 들어갈 구멍(양쪽 머리카락 사이 틈)을 재고, 그 구멍이 얼굴 윤곽(이마선~턱)과
+# 가장 잘 겹치는 크기·높이를 찾는다. 눈~턱을 덮거나 정수리가 비면 감점. 손님 얼굴 크기는 거의 같아서 기준 몸 하나로 잰다
+from scipy import ndimage
 ref = [k for k in B if k.startswith('strapless')][1]
 rb = items[ref]; rim = Image.open(os.path.join(src, ref + '.png')).convert('RGBA')
-rw, rh = int(rim.width * rb['s'] / Q), int(rim.height * rb['s'] / Q)
-RA = np.array(rim.resize((rw, rh))).astype(int)
-body = np.zeros((1300 // Q, 1000 // Q), bool); lumf = np.full(body.shape, 255.0)
-bx, by = int(rb['x'] / Q), int(rb['y'] / Q)
-body[by:by + rh, bx:bx + rw] = RA[..., 3] > 100
-lumf[by:by + rh, bx:bx + rw] = np.where(RA[..., 3] > 100, (RA[..., 0] * 3 + RA[..., 1] * 6 + RA[..., 2]) / 10, 255)
-btop = np.nonzero(body.any(1))[0][0]
-eye = next(yy for yy in range(btop + 20, btop + 120) if ((lumf[yy] < 90) & body[yy]).sum() > 8)
-widths = body.sum(1); neck = min(range(btop + 60, btop + 110), key=lambda yy: widths[yy]); chin = neck - 5
-cols = np.nonzero(body[eye - 20])[0]; hcx = (cols[0] + cols[-1]) / 2; sw = cols[-1] - cols[0]
-hair_line = int(btop + (eye - btop) * 0.42)
-skull = body.copy(); skull[hair_line:] = False
-side = body.copy(); side[eye - 4:] = False; side[:, int(hcx - sw * 0.36):int(hcx + sw * 0.36)] = False
-skull |= side
-face = np.zeros_like(body); face[eye - 4:chin] = True; face[:, :int(hcx - sw * 0.40)] = False; face[:, int(hcx + sw * 0.40):] = False; face &= body
+rfull = np.array(rim.resize((round(rim.width * rb['s']), round(rim.height * rb['s'])))).astype(int)
+RB = np.zeros((1300, 1000), bool); RL = np.full(RB.shape, 255.0)
+fx0, fy0 = round(rb['x']), round(rb['y']); sl = (slice(fy0, fy0 + rfull.shape[0]), slice(fx0, fx0 + rfull.shape[1]))
+RB[sl] = rfull[..., 3] > 100
+RL[sl] = np.where(rfull[..., 3] > 100, (rfull[..., 0] * 3 + rfull[..., 1] * 6 + rfull[..., 2]) / 10, 255)
+fTop = np.nonzero(RB.any(1))[0][0]
+fEye = next(r for r in range(fTop + 40, fTop + 240) if ((RL[r] < 90) & RB[r]).sum() > 16)
+fW = RB.sum(1); fNeck = min(range(fTop + 120, fTop + 220), key=lambda r: fW[r]); fChin = fNeck - 8
+fc = np.nonzero(RB[fEye - 40])[0]; fcx = (fc[0] + fc[-1]) / 2; fsw = fc[-1] - fc[0]
+hl = int(fTop + (fEye - fTop) * 0.42); brow = int(fEye - (fEye - fTop) * 0.22)
+F = RB.copy(); F[:hl] = False; F[fChin:] = False; F[:, :int(fcx - fsw * 0.37)] = False; F[:, int(fcx + fsw * 0.37):] = False
+Fc = F.copy(); Fc[:brow] = False
+SK = RB.copy(); SK[hl:] = False
+sd = RB.copy(); sd[fEye:] = False; sd[:, int(fcx - fsw * 0.40):int(fcx + fsw * 0.40)] = False; SK |= sd
+Q = 2
+Fq, Fcq, SKq = F[::Q, ::Q], Fc[::Q, ::Q], SK[::Q, ::Q]
+fy = np.nonzero(Fq.any(1))[0]; F0, F1 = fy[0], fy[-1] + 1
+
+def hole(m):
+    """얼굴 구멍: 가운데 열이 비어 있고 양옆이 머리카락으로 막힌 줄의 틈"""
+    h, w = m.shape; H = np.zeros_like(m); c = w // 2
+    for r in range(h):
+        row = m[r]
+        if row[c]: continue
+        L_ = np.nonzero(row[:c])[0]; R_ = np.nonzero(row[c:])[0]
+        if len(L_) and len(R_): H[r, L_[-1] + 1:c + R_[0]] = True
+    lab, n = ndimage.label(H)
+    return np.isin(lab, [i for i in np.unique(lab[:, c]) if i]) if n else H
+
+def fit_hair(ra, rw, rh, lo, hi):
+    best = None
+    for hs in np.arange(lo, hi, 0.01):
+        hw, hh = int(rw * hs / Q), int(rh * hs / Q)
+        m = np.array(Image.fromarray(ra).resize((hw, hh))) > 100
+        xs = np.nonzero(m[:hh // 3].any(0))[0]; mc = (xs[0] + xs[-1]) // 2  # 머리 윗덩어리의 가운데
+        H = np.roll(hole(np.roll(m, hw // 2 - mc, axis=1)), mc - hw // 2, axis=1)
+        hy = np.nonzero(H.any(1))[0]
+        if len(hy) == 0: continue
+        hxs = np.nonzero(H[hy[0]:hy[0] + 40].any(0))[0]
+        X = int(round(fcx / Q - (hxs[0] + hxs[-1]) / 2))
+        for Y in range(F0 - hy[0] - 25, F0 - hy[0] + 25):
+            y0, x0 = max(Y, 0), max(X, 0); y1, x1 = min(Y + hh, Fq.shape[0]), min(X + hw, Fq.shape[1])
+            c = np.zeros_like(Fq); c[y0:y1, x0:x1] = H[y0 - Y:y1 - Y, x0 - X:x1 - X]; c[F1:] = False
+            hm = np.zeros_like(Fq); hm[y0:y1, x0:x1] = m[y0 - Y:y1 - Y, x0 - X:x1 - X]
+            sc = (c & Fq).sum() / (c | Fq).sum() - (hm & Fcq).sum() / Fcq.sum() * 1.5 - (1 - (hm & SKq).sum() / SKq.sum()) * 2.0
+            if best is None or sc > best[0]: best = (sc, hs, X * Q, Y * Q)
+    return best
+
 for f in sorted(glob.glob(os.path.join(src, 'hair*.png'))):
     k = os.path.basename(f)[:-4]; raw = Image.open(f).convert('RGBA'); ra = np.array(raw)[..., 3]
-    best = None
-    for hs in np.arange(0.40, 1.20, 0.015):
-        hw, hh = int(raw.width * hs / Q), int(raw.height * hs / Q)
-        m = np.array(Image.fromarray(ra).resize((hw, hh))) > 100
-        for dy in range(-10, 60, 2):
-            for dx in range(-30, 31, 3):
-                X = int(hcx - hw / 2 + dx); Y = int(btop - dy)
-                c = np.zeros_like(body)
-                y0, x0 = max(Y, 0), max(X, 0); y1, x1 = min(Y + hh, c.shape[0]), min(X + hw, c.shape[1])
-                c[y0:y1, x0:x1] = m[y0 - Y:y1 - Y, x0 - X:x1 - X]
-                sc = c[skull].mean(); fc = c[face].mean()
-                cost = fc * 4 + hs * 0.35 + abs(dx) * 0.004 if sc >= 0.97 else 10 + (0.97 - sc) * 10 + fc
-                if best is None or cost < best[0]: best = (cost, hs, X * Q, Y * Q)
+    best = fit_hair(ra, raw.width, raw.height, 0.40, 1.30)
+    # 끝값에 붙거나 너무 크면 (구멍을 잘못 읽은 것) 보통 머리 크기 범위 안에서 다시 찾는다
+    if best[1] < 0.42 or best[1] > 0.85: best = fit_hair(ra, raw.width, raw.height, 0.50, 0.80)
     items[k] = dict(kind='hair', s=best[1], x=best[2], y=best[3])
-    print(k, '머리 크기 %.3f' % best[1])
-
-# 그림판의 머리는 얼굴에 견주어 숱이 많아 보인다. 정수리와 눈 사이를 붙잡고 20% 줄인 뒤,
-# 얼굴과 목 앞을 가리는 머리카락은 지워서 (아래 저장할 때) 머리가 얼굴 뒤로 넘어간 것처럼 보이게 한다
-HK = 0.8
-hax, hay = hcx * Q, (btop + eye) / 2 * Q
-for k, it in items.items():
-    if it['kind'] == 'hair':
-        it['s'] *= HK; it['x'] = hax + (it['x'] - hax) * HK; it['y'] = hay + (it['y'] - hay) * HK
-# 얼굴·목 가리개 (틀 좌표, 기준 몸으로 잰다)
-RB = np.zeros((1300, 1000), bool)
-rfull = np.array(rim.resize((round(rim.width * rb['s']), round(rim.height * rb['s'])))).astype(int)
-fx0, fy0 = round(rb['x']), round(rb['y'])
-RB[fy0:fy0 + rfull.shape[0], fx0:fx0 + rfull.shape[1]] = rfull[..., 3] > 100
-fTop, fEye, fW = btop * Q, eye * Q, RB.sum(1)
-fNeck = min(range(fTop + 120, fTop + 220), key=lambda yy: fW[yy]); fChin = fNeck - 10
-fc = np.nonzero(RB[fEye - 40])[0]; fcx = (fc[0] + fc[-1]) / 2; fsw = fc[-1] - fc[0]
-from scipy import ndimage
-fm = np.zeros_like(RB); fm[int(fEye - (fEye - fTop) * 0.25):fChin] = True
-fm[:, :int(fcx - fsw * 0.40)] = False; fm[:, int(fcx + fsw * 0.40):] = False
-nk = np.zeros_like(RB); nk[fChin - 10:fNeck + 40] = True; nk[:, :int(fcx - fsw * 0.22)] = False; nk[:, int(fcx + fsw * 0.22):] = False
-fm = ndimage.binary_erosion(fm & RB, iterations=4) | (nk & RB)
-FACE_KEEP = 1 - np.clip(ndimage.gaussian_filter(fm.astype(float), 2.5) * 1.6, 0, 1)
+    print(k, '머리 크기 %.2f 맞음 %.2f' % (best[1], best[0]))
 
 # 드레스 아래 깔 덮개: 어깨끈 없는 몸의 흰 윗속옷 자리를 둘레 피부에서 이어 채운(복원) 조각.
 # 드레스를 입었을 때만 몸 바로 위에 그린다. 가슴선 위로 비치는 흰 띠가 사라진다
@@ -258,9 +259,6 @@ for k, it in items.items():
     im = im.resize((w, h), Image.LANCZOS)
     if it['kind'] == 'hair':
         X, Y = round(it['x']), round(it['y']); ha = np.array(im)
-        kp = np.ones((h, w)); y0, x0 = max(Y, 0), max(X, 0); y1, x1 = min(Y + h, 1300), min(X + w, 1000)
-        kp[y0 - Y:y1 - Y, x0 - X:x1 - X] = FACE_KEEP[y0:y1, x0:x1]
-        ha[..., 3] = (ha[..., 3] * kp).astype(np.uint8); im = Image.fromarray(ha)
         # 왕관 자리: 머리 가운데 띠에서 머리카락이 시작하는 높이 (몸 꼭대기에서 얼마나 아래·위인지)
         c0, c1 = int(fcx - fsw * 0.2) - X, int(fcx + fsw * 0.2) - X
         rows = np.nonzero((ha[:, max(c0, 0):c1, 3] > 128).sum(1) > (c1 - c0) * 0.3)[0]

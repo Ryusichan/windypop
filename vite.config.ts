@@ -14,8 +14,27 @@ const offline = (): Plugin => ({
   },
 })
 
+/** 개발 때만: 머리 맞추기 화면(tools/hair.html)이 맞춘 값을 src/salon/hairfix.json 에 읽고 쓴다 */
+const hairfix = (): Plugin => ({
+  name: 'hairfix', apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use('/__hairfix', (req, res) => {
+      const file = 'src/salon/hairfix.json'
+      if (req.method === 'POST') {
+        let body = ''
+        req.on('data', (c) => { body += c })
+        req.on('end', () => {
+          try { const j = JSON.parse(body); writeFileSync(file, JSON.stringify(j, null, 1) + '\n'); res.end('ok') } catch { res.statusCode = 400; res.end('bad') }
+        })
+        return
+      }
+      res.setHeader('content-type', 'application/json'); res.end(readFileSync(file, 'utf8'))
+    })
+  },
+})
+
 export default defineConfig({
-  plugins: [react(), offline()],
+  plugins: [react(), offline(), hairfix()],
   base: './',
   build: { rollupOptions: { output: { manualChunks: { three: ['three', '@react-three/fiber'] } } } },
 })
