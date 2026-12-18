@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # LITTLE WONDER HOUSE 작업 규칙
 
 6살 아이가 혼자 노는 놀이입니다. 원더빌리지(wonder-village)와는 **별개 프로젝트**입니다.
@@ -17,3 +21,34 @@
 - 저장 형식(`core/store.ts`의 `Save`)을 바꾸면 `VERSION`을 올리고 `migrate`에 옮기는 코드를 넣는다. 아이가 만든 것을 잃으면 안 된다.
 - 새 소리·모델·그림은 `docs/소스와라이선스.md`에 출처와 라이선스를 먼저 적는다.
 - 원격 저장소 만들기·푸시·배포는 사용자가 말할 때만 한다.
+- 코드 주석과 시험 메시지는 쉬운 한국어로 쓴다 (지금 코드가 그렇다).
+
+## 명령
+```bash
+npm run dev       # http://localhost:5190 (tools/test-*.mjs 는 이 주소를 연다)
+npm run build     # tsc --noEmit + vite build → dist/ (린트·단위 시험은 따로 없다. 타입 검사가 곧 검사)
+npm run preview   # 5191
+```
+화면 시험은 dev 서버를 켠 채 하나씩 돌린다. 창 없는 Edge(`EDGE` 환경 변수로 경로 바꿈)를 띄워 진짜 터치로 놀고 ✓/✗를 찍는다.
+```bash
+node tools/test-salon.mjs <사진 폴더> [폭 높이]   # 예: 1180 820
+node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지
+node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #gallery 화면 사진
+```
+새 시험은 `tools/cdp.mjs`의 `open()`을 쓴다: `p.tap(선택자|[x,y])`는 그 자리 맨 위 요소가 맞는지 보고 터치한다. `p.js()`, `p.until()`, `p.shot()`. 개발 모드에서는 `window.game`(zustand 상태)으로 방을 옮기고 저장을 읽는다 (`game.getState().go('fashion')`, `game.getState().s`).
+화면 크기는 아이패드를 먼저 본다 (1180×820, 820×1180, 1024×768, 1366×1024). 휴대폰은 844×390, 412×860.
+
+## 구조
+- Vite 5 · React 18 · TS(strict, 안 쓰는 변수 금지) · Zustand · R3F 8/drei 9. 인형·요리·살롱은 SVG, 집·블록·동물은 Three.js.
+- `src/App.tsx`: 라우터가 없다. 상태의 `room` 값으로 방 컴포넌트를 `lazy`로 연다. 새 방은 `ROOMS`와 `Save`/`room` 타입에 넣는다. 방이 터지면 `Net`이 집으로 돌려보낸다.
+- `src/core/`: 공용. `store.ts`(하나뿐인 zustand 상태, `s`가 `Save`; 바뀌면 0.6초 뒤 IndexedDB `lwh`에 저장, 하루 하나씩 지난 판 7개, 지운 것은 `trash`에 30일), `db.ts`(IndexedDB; 사진·그림 겹·목소리 WAV는 따로 둔다), `types.ts`(`Save` 꼴), `voice.ts`(`say(ko, en?)` 안내 음성), `sfx.ts`/`audio.ts`(WebAudio), `ui.tsx`(`Btn`, 길게 누르는 `HoldBtn`, `RoomBar`, `DragCard`, 아이콘), `kit.tsx`/`still.tsx`(3D 부품; 안 움직이는 살림은 `still`이 한 덩어리로 합쳐 그린다), `stickers.tsx`(정해진 일에 주는 스티커, 무작위 없음).
+- `src/doll/`의 인형은 SVG로 그린 뒤 그림으로 구워 3D 방 안에 종이 인형으로 세운다 (`paper.ts`). 아이가 칠한 것이 어느 방에서든 그대로 나온다.
+- 빌드 때 `vite.config.ts`의 `offline` 플러그인이 `tools/sw.js`로 `dist/sw.js`(오프라인 일꾼)를 만든다. `public/salon/`의 그림도 모두 담긴다.
+
+## 드레스 살롱 그림 흐름 (`src/salon/`)
+- 원본 그림판 `assets-src/salon*` → `python tools/salon-cut.py` → `python tools/salon-fit.py`(1000×1300 틀) → `public/salon/*.webp` + `src/salon/fit.json`. 순서는 `salon-fit.py` 맨 위 주석에.
+- `python tools/salon-face.py`: 손님마다 머리 자리(`fit.json`의 `gt01`·`gs01`…), 턱선 덮개 `mt/ms NN.webp`, 귀 `qt/qs NN.webp`을 다시 만든다. 머리마다 손본 `xNN.png`(더 지움)/`kNN.png`(되살림)는 없을 때만 빈 것으로 만든다.
+- `tools/hair.html`(dev 서버에서 열기): 보호자가 머리를 끌고 키우고 붓으로 고친다. dev 전용 `/__hairfix`·`/__haircut`(vite.config.ts)이 `src/salon/hairfix.json`과 `public/salon/xNN·kNN.png`를 바로 고쳐 쓴다.
+
+## 문서
+`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것).
