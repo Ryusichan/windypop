@@ -131,6 +131,28 @@ for f in sorted(glob.glob(os.path.join(src, 'hair*.png'))):
     items[k] = dict(kind='hair', s=best[1], x=best[2], y=best[3])
     print(k, '머리 크기 %.3f' % best[1])
 
+# 그림판의 머리는 얼굴에 견주어 숱이 많아 보인다. 정수리와 눈 사이를 붙잡고 20% 줄인 뒤,
+# 얼굴과 목 앞을 가리는 머리카락은 지워서 (아래 저장할 때) 머리가 얼굴 뒤로 넘어간 것처럼 보이게 한다
+HK = 0.8
+hax, hay = hcx * Q, (btop + eye) / 2 * Q
+for k, it in items.items():
+    if it['kind'] == 'hair':
+        it['s'] *= HK; it['x'] = hax + (it['x'] - hax) * HK; it['y'] = hay + (it['y'] - hay) * HK
+# 얼굴·목 가리개 (틀 좌표, 기준 몸으로 잰다)
+RB = np.zeros((1300, 1000), bool)
+rfull = np.array(rim.resize((round(rim.width * rb['s']), round(rim.height * rb['s'])))).astype(int)
+fx0, fy0 = round(rb['x']), round(rb['y'])
+RB[fy0:fy0 + rfull.shape[0], fx0:fx0 + rfull.shape[1]] = rfull[..., 3] > 100
+fTop, fEye, fW = btop * Q, eye * Q, RB.sum(1)
+fNeck = min(range(fTop + 120, fTop + 220), key=lambda yy: fW[yy]); fChin = fNeck - 10
+fc = np.nonzero(RB[fEye - 40])[0]; fcx = (fc[0] + fc[-1]) / 2; fsw = fc[-1] - fc[0]
+from scipy import ndimage
+fm = np.zeros_like(RB); fm[int(fEye - (fEye - fTop) * 0.25):fChin] = True
+fm[:, :int(fcx - fsw * 0.40)] = False; fm[:, int(fcx + fsw * 0.40):] = False
+nk = np.zeros_like(RB); nk[fChin - 10:fNeck + 40] = True; nk[:, :int(fcx - fsw * 0.22)] = False; nk[:, int(fcx + fsw * 0.22):] = False
+fm = ndimage.binary_erosion(fm & RB, iterations=4) | (nk & RB)
+FACE_KEEP = 1 - np.clip(ndimage.gaussian_filter(fm.astype(float), 2.5) * 1.6, 0, 1)
+
 # 드레스 아래 깔 덮개: 어깨끈 없는 몸의 흰 윗속옷 자리를 둘레 피부에서 이어 채운(복원) 조각.
 # 드레스를 입었을 때만 몸 바로 위에 그린다. 가슴선 위로 비치는 흰 띠가 사라진다
 made = {}
@@ -183,8 +205,8 @@ def bbox(f):
     return xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
 crops = {}
 for f in sorted(glob.glob(os.path.join(src, 'crowns*.png'))):
-    k = os.path.basename(f)[:-4]; x0, y0, x1, y1 = bbox(f); s = avg['headW'] * 0.92 / (x1 - x0)
-    # 아랫단이 머리 꼭대기보다 머리 폭의 0.10 아래에 (머리카락 위에 얹힌다)
+    k = os.path.basename(f)[:-4]; x0, y0, x1, y1 = bbox(f); s = avg['headW'] * 0.80 / (x1 - x0)
+    # 아랫단이 머리 꼭대기보다 머리 폭의 0.10 아래에. 놀이에서는 쓴 머리의 왕관 자리(fit 다섯째 값)만큼 옮긴다
     items[k] = dict(kind='crown', s=s, x=CX - (x0 + x1) / 2 * s, y=TOP + avg['headW'] * 0.10 - y1 * s)
 for f in sorted(glob.glob(os.path.join(src, 'necklaces*.png'))):
     k = os.path.basename(f)[:-4]; x0, y0, x1, y1 = bbox(f); s = avg['shW'] * 0.50 / (x1 - x0)
@@ -234,8 +256,17 @@ for k, it in items.items():
         im = Image.open(os.path.join(src, k + '.png')).convert('RGBA')
     w, h = round(im.width * it['s']), round(im.height * it['s'])
     im = im.resize((w, h), Image.LANCZOS)
+    if it['kind'] == 'hair':
+        X, Y = round(it['x']), round(it['y']); ha = np.array(im)
+        kp = np.ones((h, w)); y0, x0 = max(Y, 0), max(X, 0); y1, x1 = min(Y + h, 1300), min(X + w, 1000)
+        kp[y0 - Y:y1 - Y, x0 - X:x1 - X] = FACE_KEEP[y0:y1, x0:x1]
+        ha[..., 3] = (ha[..., 3] * kp).astype(np.uint8); im = Image.fromarray(ha)
+        # 왕관 자리: 머리 가운데 띠에서 머리카락이 시작하는 높이 (몸 꼭대기에서 얼마나 아래·위인지)
+        c0, c1 = int(fcx - fsw * 0.2) - X, int(fcx + fsw * 0.2) - X
+        rows = np.nonzero((ha[:, max(c0, 0):c1, 3] > 128).sum(1) > (c1 - c0) * 0.3)[0]
+        it['seat'] = int(Y + rows[0] - TOP) + 24 if len(rows) else 0  # 24: 왕관 아랫단이 머리카락 속에 살짝 묻히게
     im.save(os.path.join(out, short(k) + '.webp'), 'WEBP', quality=82, method=4)
-    res[short(k)] = [round(it['x']), round(it['y']), w, h]
+    res[short(k)] = [round(it['x']), round(it['y']), w, h] + ([it['seat']] if 'seat' in it else [])
 res = dict(sorted(res.items()))
 json.dump(res, open(os.path.join(out, 'fit.json'), 'w'), separators=(',', ':'))
 print(len(res), '개')
@@ -243,7 +274,7 @@ print(len(res), '개')
 if prev:
     os.makedirs(prev, exist_ok=True)
     def put(c, k):
-        x, y, w, h = res[k]; c.alpha_composite(Image.open(os.path.join(out, k + '.webp')).convert('RGBA'), (x, y))
+        x, y, w, h = res[k][:4]; c.alpha_composite(Image.open(os.path.join(out, k + '.webp')).convert('RGBA'), (x, y))
     tiles = []
     for i in range(30):
         c = Image.new('RGBA', (1000, 1300), (255, 255, 255, 255))
@@ -251,7 +282,9 @@ if prev:
         for side in 'LR': put(c, f'f{i % 20 + 1:02d}{side}')
         put(c, f'd{i + 1:02d}'); put(c, f'n{i % 20 + 1:02d}'); put(c, f'h{i % 20 + 1:02d}')
         for side in 'LR': put(c, f'e{i % 20 + 1:02d}{side}')
-        if i % 2 == 0: put(c, f'c{i // 2 % 20 + 1:02d}')
+        if i % 2 == 0:
+            k2 = f'c{i // 2 % 20 + 1:02d}'; x, y, w, h = res[k2][:4]
+            c.alpha_composite(Image.open(os.path.join(out, k2 + '.webp')).convert('RGBA'), (x, y + res[f'h{i % 20 + 1:02d}'][4]))
         tiles.append(c.resize((250, 325)))
     S = Image.new('RGB', (250 * 10, 325 * 3), 'white')
     for i, t in enumerate(tiles): S.paste(t.convert('RGB'), (i % 10 * 250, i // 10 * 325))

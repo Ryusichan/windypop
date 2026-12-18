@@ -10,7 +10,12 @@ import { svgImage } from '../doll/paper'
 import FIT from './fit.json'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
 
-const FITS = FIT as unknown as Record<string, [number, number, number, number]>
+const FITS = FIT as unknown as Record<string, number[]>
+/** 놓을 자리. 왕관은 쓴 머리의 정수리 높이(머리 fit 의 다섯째 값)만큼 내리거나 올린다 */
+const boxOf = (k: string, l?: Look) => {
+  const [x, y, w, h] = FITS[k]
+  return [x, y + (k[0] === 'c' && l?.h ? FITS[l.h][4] ?? 0 : 0), w, h]
+}
 const SRC = import.meta.env.BASE_URL + 'salon/'
 const nums = (p: string, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0'))
 
@@ -54,8 +59,8 @@ function layers(l: Look) {
   if (l.c) out.push(l.c)
   return out
 }
-const Pic = ({ k }: { k: string }) => { const [x, y, w, h] = FITS[k]; return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
-export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => <Pic key={k} k={k} />)}</>
+const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} /> }
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => <Pic key={k} k={k} l={look} />)}</>
 
 /** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
 const FOCUS: Record<Slot | 'all', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
@@ -160,7 +165,7 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
       const g = c.getContext('2d')!, k = W / 1000
       g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
       for (const id of layers(look)) {
-        const [x, y, w, h] = FITS[id], im = new Image(); im.src = SRC + id + '.webp'; await im.decode()
+        const [x, y, w, h] = boxOf(id, look), im = new Image(); im.src = SRC + id + '.webp'; await im.decode()
         g.drawImage(im, x * k, y * k, w * k, h * k)
       }
       const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86))
