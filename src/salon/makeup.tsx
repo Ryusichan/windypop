@@ -27,7 +27,7 @@ export const mkColor = (id: string) => MK.flatMap((m) => m.list).find(([k]) => k
 export const mkCat = (id: string) => MK.find((m) => m.list.some(([k]) => k === id))!
 
 /** 손가락 화장 크기 (1번 손님 얼굴 틀): 입술·눈 붓 굵기, 볼터치 한 번의 반지름, 반짝이 한 알, 스티커 크기 */
-export const PEN = { l: 12, y: 9, b: 22, g: 4.2, s: 0.3, a: 34 }
+export const PEN = { l: 12, y: 9, b: 22, g: 4.2, s: 0.21, a: 24 } // 스티커(s, a)는 처음보다 30% 작게
 /** 1번 손님 얼굴 틀 ↔ 이 손님 얼굴 */
 const faceOf = (l: Look) => { const [gx, gy, k] = FITS['g' + bodyOf(l)], [rx, ry] = FITS.gref; return { gx, gy, k, rx, ry } }
 export const toRef = (l: Look, x: number, y: number) => { const f = faceOf(l); return [f.rx + (x - f.gx) / f.k, f.ry + (y - f.gy) / f.k] }

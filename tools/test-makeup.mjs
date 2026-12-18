@@ -1,5 +1,5 @@
 // 드레스 살롱 화장을 진짜 터치로 해 본다: node tools/test-makeup.mjs <폴더> [폭 높이]
-// 도구를 고르고 얼굴에 직접: 입술·눈은 칠하기, 볼터치는 톡톡, 반짝이는 꾹, 스티커는 톡, 지우개는 문지르기
+// 도구를 고르고 얼굴에 직접: 입술·눈은 칠하기, 볼터치는 톡톡, 반짝이는 꾹, 스티커는 끌어다 붙이고 옮기기, 지우개는 문지르기
 import { open } from './cdp.mjs'
 const [out, w = 1180, h = 820] = process.argv.slice(2)
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out, safe: { left: 0, right: 0, top: 24, bottom: 20 } })
@@ -45,10 +45,20 @@ await card('반짝이', 1); z = await zone('g1')
 await p.path([[z[0], z[1] - z[3] * 0.2], [z[0] + 1, z[1] - z[3] * 0.2]], 1200); await p.sleep(400)
 const gl = (await marks()).find((m) => m.c === 'g1')
 ok(!!gl && gl.p.length >= 20, '꾹 누르고 있으면 반짝이가 뿌려진다 ' + (gl?.p.length ?? 0) / 2 + '알')
-// 스티커 톡
-await card('얼굴 스티커', 1); z = await zone('a01'); await p.tap([z[0] + z[2] * 0.25, z[1] + z[3] * 0.05]); await p.sleep(500)
+// 스티커: 카드를 끌어서 얼굴에 놓는다 (손끝보다 24 위에 붙는다), 붙인 것은 끌어서 옮긴다
+const stk = async (n, to) => {
+  const a = await p.js(`(()=>{const c=[...document.querySelectorAll('.cards .card')].filter(c=>c.getAttribute('aria-label')==='얼굴 스티커')[${n - 1}];c.scrollIntoView({block:'nearest',inline:'nearest'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`)
+  await p.sleep(200); await p.path([a, [a[0], a[1] - 60], [(a[0] + to[0]) / 2, (a[1] + to[1] + 24) / 2], [to[0], to[1] + 24]], 500); await p.sleep(700)
+}
+z = await zone('a01'); const P1 = [z[0] + z[2] * 0.25, z[1] + z[3] * 0.05]
+await stk(1, P1); ok(await count('a') === 1, '스티커 카드를 끌어서 얼굴에 붙인다')
+await stk(5, [40, 300]); ok(await count('a') === 1, '얼굴 밖에 놓으면 붙지 않는다')
 await card('얼굴 스티커', 22); await p.tap([z[0] - z[2] * 0.25, z[1] - z[3] * 0.3]); await p.sleep(500)
-ok(await count('a') === 2, '누른 곳에 스티커를 붙인다')
+ok(await count('a') === 2, '카드를 고르고 톡 눌러도 붙는다')
+const was = (await marks()).find((m) => m.c === 'a01').p
+await p.path([P1, [P1[0] - 20, P1[1] - 10], [P1[0] - 45, P1[1] - 25]], 500); await p.sleep(500)
+const now = (await marks()).find((m) => m.c === 'a01').p
+ok(await count('a') === 2 && now[0] < was[0] - 5 && now[1] < was[1] - 3, '붙인 스티커를 끌어서 옮긴다 ' + was + ' → ' + now)
 ok(await p.js("!!document.querySelector('svg.guest .makeup')"), '얼굴에 화장이 보인다')
 await p.sleep(800); await p.shot(w + '_mk1')
 // 지우개로 입술 문지르기
