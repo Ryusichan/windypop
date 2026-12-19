@@ -36,7 +36,7 @@ export function RoomBar({ children, back }: { children?: ReactNode; back?: () =>
 }
 
 /** 놀이를 알려 주는 손. d 는 움직이는 모양 */
-export function Hand({ x, y, d = 'tap' }: { x: number; y: number; d?: 'tap' | 'rub' | 'circle' | 'down' | 'right' }) {
+export function Hand({ x, y, d = 'tap' }: { x: number; y: number; d?: 'tap' | 'rub' | 'circle' | 'down' | 'right' | 'up' }) {
   return <g transform={`translate(${x} ${y})`} pointerEvents="none"><g className={`hand ${d}`}>
     <path d="M0 0c-7 0-11 5-11 11v36l-9-8c-5-4-12-3-14 2-2 4-1 7 1 10l18 27c4 6 9 9 17 9h15c12 0 20-8 22-19l4-25c1-7-3-12-9-12-3 0-5 1-7 3-1-5-4-7-9-7-3 0-6 1-8 4-1-4-4-6-8-6V11C12 5 7 0 0 0z" fill="#fff" stroke="#f3b79b" strokeWidth="5" strokeLinejoin="round" />
   </g></g>

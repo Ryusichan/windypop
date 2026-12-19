@@ -22,7 +22,7 @@ const fresh = (): Save => ({
     doll('d3', '소리', { skin: '#ffe9d9', eyes: 2, eyeColor: '#4f86b8', hair: { id: 'bob', c: 'gold' }, wear: { top: { id: 'stripe', c: 'sky' }, bottom: { id: 'overall', c: 'blue' }, shoes: { id: 'boots', c: 'butter' } } }),
   ],
   dishes: [], builds: [],
-  pets: [pet('choco', '초코'), pet('gureum', '구름'), pet('nabi', '나비'), pet('hodu', '호두')],
+  pets: [pet('choco', '초코'), pet('gureum', '구름'), pet('nabi', '나비'), pet('hodu', '호두'), pet('cookie', '쿠키'), pet('somi', '솜이'), pet('danpung', '단풍'), pet('moka', '모카'), pet('bam', '밤이'), pet('mong', '몽이'), pet('byeol', '별이')],
   photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [],
   petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
   salon: { looks: {}, stars: [] },

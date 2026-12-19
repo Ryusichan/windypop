@@ -84,6 +84,8 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
 .hand.down { animation: h-down 1.5s ease-in-out infinite; }
 .hand.right { animation: h-right 1.5s ease-in-out infinite; }
 .hand.circle { animation: h-circle 1.8s linear infinite; }
+.hand.up { animation: h-up 1.5s ease-in-out infinite; }
+@keyframes h-up { from { transform: translateY(60px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-50px); opacity: 0; } }
 @keyframes h-tap { 50% { transform: translateY(16px) scale(.94); } }
 @keyframes h-rub { from { transform: translateX(-46px); } to { transform: translateX(46px); } }
 @keyframes h-down { from { transform: translateY(-50px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(60px); opacity: 0; } }
@@ -342,3 +344,8 @@ g.plop[transform] { animation: none; }
 @media (orientation: portrait) { .invites { grid-template-columns: repeat(2, min(40vw, 25vh)); } }
 @media (orientation: landscape) and (max-height: 480px) { .invites { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .btn.salonbtn { background: #fff0f6; box-shadow: 0 4px 0 #ffc2d1, 0 8px 18px #ff9db544; padding: 6px; } .btn.salonbtn img { width: 100%; height: 100%; object-fit: contain; }
+
+/* 동물 재주: 손가락이 갈 길을 잠깐 보여 준다 */
+.pets .trickdemo { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; animation: demo 3.6s ease forwards; }
+.pets .trickdemo svg { width: min(40vmin, 260px); overflow: visible; transform: translateX(-28vmin); }
+@keyframes demo { from { opacity: 0; } 12%, 85% { opacity: 1; } to { opacity: 0; } }

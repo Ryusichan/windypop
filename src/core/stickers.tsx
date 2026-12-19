@@ -25,6 +25,7 @@ export const STICKERS: Record<string, { k: string; c: string; bg: string; say: s
   room: { k: 'paw', c: 'pink', bg: '#fff0f4', say: '동물 친구 방을 꾸며 줬어! 분홍 발바닥 스티커야.' },
   salon: { k: 'crown', c: 'pink', bg: '#fff0f4', say: '첫 손님을 예쁘게 꾸며 보냈어! 분홍 왕관 스티커야.' },
   gown: { k: 'gem', c: 'lavender', bg: '#f5f0ff', say: '초대장 다섯 장을 다 다녀왔어! 보라 보석 스티커야.' },
+  trick: { k: 'star', c: 'pink', bg: '#fff0f4', say: '동물 친구가 재주를 부렸어! 분홍 별 스티커야.' },
   home: { k: 'moon', c: 'lavender', bg: '#f5f0ff', say: '동물 친구 집이 생겼어! 달 스티커야.' },
 }
 export const StickerArt = ({ id }: { id: string }) => {

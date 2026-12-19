@@ -8,7 +8,7 @@ const offline = (): Plugin => ({
   name: 'offline', apply: 'build',
   closeBundle() {
     // 글꼴 조각은 많아서 쓰일 때 담는다 (글자는 보호자 방에서만 나온다)
-    const files = ['./', './index.html', './manifest.webmanifest', ...readdirSync('dist/assets').filter((f) => /\.(js|css)$/.test(f)).map((f) => './assets/' + f), ...readdirSync('dist/icons').map((f) => './icons/' + f), ...readdirSync('dist/salon').map((f) => './salon/' + f)]
+    const files = ['./', './index.html', './manifest.webmanifest', ...readdirSync('dist/assets').filter((f) => /\.(js|css)$/.test(f)).map((f) => './assets/' + f), ...readdirSync('dist/icons').map((f) => './icons/' + f), ...readdirSync('dist/salon').map((f) => './salon/' + f), ...readdirSync('dist/pets').map((f) => './pets/' + f)]
     const version = 'lwh-' + createHash('sha1').update(files.join() + readFileSync('dist/index.html')).digest('hex').slice(0, 10)
     writeFileSync('dist/sw.js', readFileSync('tools/sw.js', 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files)))
   },

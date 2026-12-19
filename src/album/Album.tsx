@@ -16,7 +16,7 @@ import { BuildPic } from '../blocks/Blocks'
 import { buildKey } from '../blocks/pic'
 import { THEMES } from '../blocks/plans'
 import { PetFace } from '../pets/PetFace'
-import { KINDS } from '../pets/PetModel'
+import { petVoice } from '../pets/PetModel'
 
 type Tab = 'photos' | 'dolls' | 'builds' | 'dishes' | 'pets' | 'diary'
 const I = (c: ReactNode) => <svg viewBox="0 0 64 64">{c}</svg>
@@ -40,7 +40,7 @@ export default function Album() {
       {tab === 'builds' && (s.builds.length ? [...s.builds].sort((a, b) => b.at - a.at).map((b) => <div key={b.id} className="cell"><button className="card wide" style={{ background: THEMES[b.theme]?.sky }} aria-label="내가 지은 것" onClick={() => { sfx.twinkle(); go('blocks', 'play:' + b.id) }}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button><NameTag id={b.id} rec={b.rec} set={(at) => edit((g) => { g.builds = g.builds.map((x) => (x.id === b.id ? { ...x, rec: at } : x)) })}><BuildPic id={buildKey(b)} blocks={b.blocks} /></NameTag><Bin onDone={() => discard('build', b.id)} /></div>) : <Empty to="blocks" line="아직 지은 게 없네. 블록 왕국에서 지어 볼까?">{TABS[2][3]}</Empty>)}
       {tab === 'dishes' && <>{[...s.dishes].reverse().map((d) => <div key={d.id} className="cell"><button className="card wide" aria-label="내가 만든 요리" onClick={() => { sfx.twinkle(); go('cook', d.id) }}><DishSvg d={d} /></button><Bin onDone={() => discard('dish', d.id)} /></div>)}{!s.dishes.length && <Empty to="cook" line="아직 요리가 없네. 부엌에서 만들어 볼까?">{TABS[3][3]}</Empty>}
         {s.dishes.length > 0 && <div className="book">{Object.entries(RECIPES).map(([k, r]) => { const made = s.dishes.some((d) => d.recipe === r.art); return <i key={k} className={made ? 'ok' : ''} title={r.name[0]}><DishSvg d={{ id: k, recipe: r.art, colors: { ...r.start }, layers: [], toppings: [], lines: [], at: 0 }} /></i> })}</div>}</>}
-      {tab === 'pets' && s.pets.map((p) => <button key={p.id} className="card petcard" aria-label={p.name} onClick={() => { edit((g) => { g.pet = p.id }); KINDS[p.id]?.cat ? sfx.meow() : sfx.bark(); say(`${named(p.name)}가 놀자고 하네!`); setTimeout(() => go('pets'), 600) }}><PetFace id={p.id} /><b className="hearts" aria-label={`친한 정도 ${p.love}`}>{[5, 15, 30, 50, 80].map((n) => <svg key={n} viewBox="0 0 24 22"><path d="M12 20C-4 9 4 -2 12 5 20 -2 28 9 12 20Z" fill={p.love >= n ? '#ff7f9c' : '#f3e2d6'} /></svg>)}</b></button>)}
+      {tab === 'pets' && s.pets.map((p) => <button key={p.id} className="card petcard" aria-label={p.name} onClick={() => { edit((g) => { g.pet = p.id }); petVoice(p.id); say(`${named(p.name)}가 놀자고 하네!`); setTimeout(() => go('pets'), 600) }}><PetFace id={p.id} /><b className="hearts" aria-label={`친한 정도 ${p.love}`}>{[5, 15, 30, 50, 80].map((n) => <svg key={n} viewBox="0 0 24 22"><path d="M12 20C-4 9 4 -2 12 5 20 -2 28 9 12 20Z" fill={p.love >= n ? '#ff7f9c' : '#f3e2d6'} /></svg>)}</b></button>)}
     </div>}
     </div>
     <RoomBar><div className="albumtabs">{TABS.map(([k, n, en, art]) => <Btn key={k} label={n} on={tab === k} onTap={() => { setTab(k); say(n, en) }}>{art}</Btn>)}</div></RoomBar>

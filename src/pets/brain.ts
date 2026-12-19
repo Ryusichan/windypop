@@ -3,8 +3,10 @@ import { Mover, type V3 } from '../core/mover'
 import { easeAngle } from '../core/three'
 import { KINDS, newAct, type Pose } from './PetModel'
 
-export type Mode = 'idle' | 'feed' | 'bath' | 'ball' | 'hide' | 'wand' | 'bubble' | 'dance' | 'sleep' | 'dress' | 'deco'
-export type Say = 'ate' | 'full' | 'fetched' | 'found' | 'nothere' | 'hidden' | 'pop' | 'inbed' | 'asleep' | 'woke' | 'danced' | 'hello' | 'pounce' | 'shaken' | 'came'
+export type Mode = 'idle' | 'feed' | 'bath' | 'ball' | 'hide' | 'wand' | 'bubble' | 'dance' | 'sleep' | 'dress' | 'deco' | 'trick'
+/** 손가락 그림으로 하는 재주 */
+export type Trick = 'down' | 'spin' | 'paw' | 'jump' | 'roll'
+export type Say = 'ate' | 'full' | 'fetched' | 'found' | 'nothere' | 'hidden' | 'pop' | 'inbed' | 'asleep' | 'woke' | 'danced' | 'hello' | 'pounce' | 'shaken' | 'came' | 'trick' | 'tilt'
 export const BOWL: V3 = [-2.3, 0, 0.9], BED: V3 = [2.5, 0, -0.7], TUB: V3 = [0, 0, 0.4]
 export const HIDES: V3[] = [[-2.7, 0, -0.9], [0, 0, -1.5], [2.7, 0, -0.9]]
 const lim = (v: number, m: number) => Math.max(-m, Math.min(m, v))
@@ -17,6 +19,7 @@ export class Brain {
   bowl: string | null = null; ball: V3 = [0.9, 0.18, 1.5]; held = false; private from: V3 = [0, 0, 0]; private to: V3 = [0, 0, 0]; private fly = 0
   spot = 1; peek = 0; shake: number[] = [0, 0, 0]
   wand: V3 | null = null; bubbles: { p: V3; s: number; t: number; id: number }[] = []
+  /** 지금 하는 재주 */ trick: Trick | null = null; /** 마지막으로 한 재주 */ last: Trick | null = null
   blanket = false; treat = false; private rest = 2; private n = 0; private jump = 0; private fast = false
   constructor(public kind: string, private on: (s: Say) => void) { this.run([0, 0, 0.8]) }
   get cat() { return !!KINDS[this.kind]?.cat }
@@ -26,7 +29,7 @@ export class Brain {
   run(p: V3) { this.m.go([[lim(p[0], 4), 0, Math.max(-1.9, Math.min(2, p[2]))]]) }
   set(mode: Mode) {
     if (this.mode === 'sleep' && mode !== 'sleep') { this.act.pose = 'stretch'; this.blanket = false }
-    this.mode = mode; this.t = 0; this.step = 0; this.wand = null; this.bubbles = []; this.treat = false; this.act.yawn = 0; this.bowl = null; this.held = false; this.act.look = [0, 0]
+    this.mode = mode; this.t = 0; this.step = 0; this.wand = null; this.bubbles = []; this.treat = false; this.act.yawn = 0; this.bowl = null; this.held = false; this.act.look = [0, 0]; this.trick = null; this.act.hop = 0; this.act.roll = 0
     if (mode === 'bath') this.run(TUB)
     else if (mode === 'sleep') this.run([BED[0], 0, BED[2] + 0.9])
     else if (mode === 'ball') { this.ball = [1.1, 0.18, 1.7]; this.fly = 0; this.run([0, 0, 0.6]) }
@@ -46,6 +49,10 @@ export class Brain {
   cover() { this.blanket = true; this.step = 3; this.t = 0 }
   wake() { this.blanket = false; this.mode = 'idle'; this.t = 0; this.act.yawn = 0; this.act.pose = 'stretch'; this.rest = 2; this.on('woke') }
   cheer(sec = 1.6) { this.jump = sec }
+  /** 재주를 부린다. 하는 중이면 끝날 때까지 기다린다 */
+  show(k: Trick) { if (this.trick || this.m.moving) return false; this.trick = k; this.t = 0; return true }
+  /** 무슨 뜻인지 몰라 고개를 갸웃한다 (틀린 게 아니다) */
+  tilt() { if (this.trick) return; this.t = 0; this.step = 5; this.on('tilt') }
 
   tick(raw: number, cam: V3) {
     const dt = Math.min(raw, 0.05), a = this.act, m = this.m
@@ -109,9 +116,21 @@ export class Brain {
         else if (this.step === 2) { pose = 'lie'; a.yawn = Math.max(0, Math.sin(this.t * 0.9) - 0.75) * 3 }
         else { pose = this.t > 1.6 ? 'sleep' : 'lie'; if (this.step === 3 && this.t > 1.6) { this.step = 4; this.on('asleep') } }
         break
+      case 'trick': {
+        const k = this.trick, long = k === 'spin' ? 1.9 : k === 'jump' ? 1.1 : k === 'roll' ? 1.7 : 2
+        if (!k) { pose = m.moving ? 'walk' : 'sit'; a.wag = 1; if (this.step === 5) { a.look = [this.t < 1.2 ? 0.45 : 0, 0]; if (this.t > 1.2) this.step = 0 } break }
+        const u = Math.min(1, this.t / long)
+        if (k === 'down') pose = 'lie'
+        else if (k === 'paw') pose = 'beg'
+        else if (k === 'spin') { pose = 'happy'; face = null; m.yaw += dt * Math.PI * 2 / 1.5 * (u < 0.8 ? 1 : 0) }
+        else if (k === 'jump') { pose = u < 0.15 ? 'sit' : 'happy'; a.hop = u < 0.15 ? 0 : Math.sin(((u - 0.15) / 0.65) * Math.PI) * (u < 0.8 ? 1 : 0) }
+        else if (k === 'roll') { pose = 'lie'; a.roll = Math.min(1, Math.max(0, (u - 0.15) / 0.7)) }
+        if (u >= 1) { this.trick = null; a.hop = 0; a.roll = 0; this.jump = 1.2; this.on('trick') }
+        break
+      }
       case 'dress': case 'deco': pose = m.moving ? 'walk' : 'sit'
     }
-    if (this.jump > 0 && !m.moving && this.mode !== 'sleep') pose = 'happy'
+    if (this.jump > 0 && !m.moving && this.mode !== 'sleep' && !this.trick) pose = 'happy'
     if (this.petting && !m.moving && this.mode !== 'bath' && pose !== 'sleep' && pose !== 'lie') pose = 'sit'
     a.pose = pose; if (this.mode !== 'ball') a.wag = this.treat ? 1 : undefined
     if (!m.moving && face !== null) m.yaw = easeAngle(m.yaw, face, 7, dt)

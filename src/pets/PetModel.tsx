@@ -5,23 +5,35 @@ import * as THREE from 'three'
 import type { Pet } from '../core/types'
 import { hex, shade } from '../core/colors'
 import { Blob, SPHERE, ease, mat } from '../core/three'
+import { sfx } from '../core/sfx'
+import { GlbPet } from './GlbPet'
 
 /**
  * 동물 친구. 폭신한 인형처럼 둥근 조각으로 짓고, 자세는 숫자로 부드럽게 오간다.
  * 원본 동작 파일을 쓰지 않는 까닭: 쓰다듬으면 눈을 감고 꼬리를 흔드는 반응이 이 놀이의 전부라서
  * 눈·귀·꼬리를 언제든 따로 움직일 수 있어야 한다.
  */
-export interface Kind { cat?: boolean; name: string; fur: string; soft: string; dark: string; eye: string; ear: 'flop' | 'point' | 'cat'; fluffy?: boolean; stripes?: boolean; mask?: boolean; sock?: boolean }
+export interface Kind { cat?: boolean; /** 받아 온 모델로 그린다 (GlbPet 의 MODELS) */ glb?: boolean; /** 울음소리 */ voice?: 'bark' | 'meow' | 'squeak' | 'yip' | 'twinkle'; name: string; fur: string; soft: string; dark: string; eye: string; ear: 'flop' | 'point' | 'cat' | 'bunny' | 'fox' | 'lop' | 'unicorn'; /** 얼굴 그림의 반점 색 */ patch?: string; fluffy?: boolean; stripes?: boolean; mask?: boolean; sock?: boolean }
 export const KINDS: Record<string, Kind> = {
   choco: { name: '초코', fur: '#b9805a', soft: '#fbe6cf', dark: '#8f5d40', eye: '#4a3430', ear: 'flop' },
   gureum: { name: '구름', fur: '#fffaf3', soft: '#ffffff', dark: '#f2ddd0', eye: '#4a3430', ear: 'point', fluffy: true },
   nabi: { cat: true, name: '나비', fur: '#f9c07e', soft: '#fff3e0', dark: '#e79a52', eye: '#5c9a6b', ear: 'cat', stripes: true },
   hodu: { cat: true, name: '호두', fur: '#8d8796', soft: '#fdfaf8', dark: '#6f6878', eye: '#5b93c9', ear: 'cat', mask: true, sock: true },
+  // 받아 온 모델 (출처: docs/소스와라이선스.md)
+  cookie: { glb: true, name: '쿠키', fur: '#eba55c', soft: '#fff4e4', dark: '#c98545', eye: '#3a2a26', ear: 'flop' },
+  somi: { glb: true, voice: 'squeak', name: '솜이', fur: '#f8f3ef', soft: '#ffffff', dark: '#f4a9bd', eye: '#3a2a26', ear: 'bunny' },
+  danpung: { glb: true, voice: 'yip', name: '단풍', fur: '#f28038', soft: '#fff5ea', dark: '#3b2c2c', eye: '#3a2a26', ear: 'fox' },
+  moka: { glb: true, voice: 'squeak', name: '모카', fur: '#fbf7f2', soft: '#ffffff', dark: '#d9a878', patch: '#d9a878', eye: '#2a2222', ear: 'bunny' },
+  bam: { glb: true, voice: 'squeak', name: '밤이', fur: '#c48a66', soft: '#fff4ec', dark: '#9c6a4c', eye: '#5a4038', ear: 'lop' },
+  mong: { glb: true, voice: 'squeak', name: '몽이', fur: '#fbf7f2', soft: '#ffffff', dark: '#9b9ba3', patch: '#9b9ba3', eye: '#2a2222', ear: 'bunny' },
+  byeol: { glb: true, voice: 'twinkle', name: '별이', fur: '#f4c9d6', soft: '#f6dccb', dark: '#f28cb8', eye: '#2a2222', ear: 'unicorn' },
 }
+/** 동물마다 우는 소리 */
+export const petVoice = (id: string) => { const k = KINDS[id]; sfx[k?.voice ?? (k?.cat ? 'meow' : 'bark')]() }
 
 export type Pose = 'stand' | 'walk' | 'run' | 'sit' | 'lie' | 'sleep' | 'eat' | 'shake' | 'happy' | 'beg' | 'stretch'
 /** 밖에서 매 프레임 고치는 상태 */
-export interface Act { pose: Pose; /** 0~1 쓰다듬는 중 */ pat: number; /** 고개: 좌우, 위아래 */ look: [number, number]; wag?: number; wet?: number; yawn?: number }
+export interface Act { pose: Pose; /** 0~1 쓰다듬는 중 */ pat: number; /** 고개: 좌우, 위아래 */ look: [number, number]; wag?: number; wet?: number; yawn?: number; /** 0~1 폴짝 높이 */ hop?: number; /** 0~1 옆으로 한 바퀴 구르기 */ roll?: number }
 export const newAct = (pose: Pose = 'stand'): Act => ({ pose, pat: 0, look: [0, 0] })
 
 // 자세마다 목표값: 몸 높이, 몸 기울기, 머리 높이, 머리 끄덕임, 뒷다리 접기, 앞다리 접기, 꼬리 세우기, 옆으로 눕기
@@ -33,7 +45,12 @@ const LEG = new THREE.CapsuleGeometry(0.085, 0.16, 5, 12), EAR_FLOP = new THREE.
 const CONE = new THREE.ConeGeometry(0.13, 0.24, 18)
 const Ball = ({ c, p, s, r, shadow = true }: { c: string; p?: [number, number, number]; s: [number, number, number] | number; r?: [number, number, number]; shadow?: boolean }) => <mesh geometry={SPHERE} material={mat(c)} position={p} scale={s} rotation={r} castShadow={shadow} />
 
-export function PetModel({ kind, act, wear, size = 1, foam = 0 }: { kind: string; act: MutableRefObject<Act>; wear?: Pet['wear']; size?: number; /** 거품 0~1 */ foam?: number }) {
+type Props = { kind: string; act: MutableRefObject<Act>; wear?: Pet['wear']; size?: number; /** 거품 0~1 */ foam?: number }
+/** 받아 온 모델이 있는 동물은 GlbPet, 나머지는 둥근 조각으로 만든 친구 */
+export function PetModel(p: Props) {
+  return KINDS[p.kind]?.glb ? <GlbPet kind={p.kind} act={p.act} wear={p.wear} size={p.size} foam={p.foam} /> : <ToyPet {...p} />
+}
+function ToyPet({ kind, act, wear, size = 1, foam = 0 }: Props) {
   const k = KINDS[kind] ?? KINDS.choco
   const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), head = useRef<THREE.Group>(null), tail = useRef<THREE.Group>(null), tip = useRef<THREE.Group>(null), jaw = useRef<THREE.Mesh>(null), tongue = useRef<THREE.Mesh>(null)
   const ears = useRef<(THREE.Group | null)[]>([]), eyes = useRef<(THREE.Group | null)[]>([]), lids = useRef<(THREE.Mesh | null)[]>([]), legs = useRef<(THREE.Group | null)[]>([])
@@ -46,7 +63,13 @@ export function PetModel({ kind, act, wear, size = 1, foam = 0 }: { kind: string
     const [y, pitch, hy, hn, back, front, up, roll] = s.p, t = s.t
     s.pat = ease(s.pat, a.pat, 8, dt); s.yaw = ease(s.yaw, a.look[0], 6, dt); s.nod = ease(s.nod, a.look[1], 6, dt)
     const run = a.pose === 'run', walk = a.pose === 'walk' || run, f = run ? 15 : 9, breath = Math.sin(t * (a.pose === 'sleep' ? 1.6 : 2.6))
-    if (root.current) { root.current.position.y = walk ? Math.abs(Math.sin(t * f)) * (run ? 0.1 : 0.04) : a.pose === 'happy' ? Math.abs(Math.sin(t * 8)) * 0.13 : 0; root.current.rotation.z = a.pose === 'shake' ? Math.sin(t * 42) * 0.2 : 0; root.current.rotation.y = a.pose === 'shake' ? Math.sin(t * 34) * 0.14 : 0 }
+    if (root.current) {
+      const hop = a.hop ?? 0, spin = (a.roll ?? 0) * Math.PI * 2, c = 0.3
+      root.current.position.y = hop > 0 ? hop * 0.85 : walk ? Math.abs(Math.sin(t * f)) * (run ? 0.1 : 0.04) : a.pose === 'happy' ? Math.abs(Math.sin(t * 8)) * 0.13 : 0
+      // 구를 때는 몸 가운데(c)를 축으로 돈다
+      root.current.position.x = c * Math.sin(spin); if (spin) root.current.position.y += c - c * Math.cos(spin)
+      root.current.rotation.z = a.pose === 'shake' ? Math.sin(t * 42) * 0.2 : spin; root.current.rotation.y = a.pose === 'shake' ? Math.sin(t * 34) * 0.14 : 0
+    }
     if (body.current) { body.current.position.y = 0.4 + y; body.current.rotation.set(pitch, 0, roll); body.current.scale.set(1 + breath * 0.012, 1 + breath * 0.02, 1) }
     if (head.current) {
       head.current.position.set(0, 0.74 + y + hy - (pitch < 0 ? pitch * 0.12 : pitch * 0.5), 0.34 + (pitch < 0 ? pitch * 0.34 : 0))

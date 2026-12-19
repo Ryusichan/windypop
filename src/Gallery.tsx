@@ -24,6 +24,12 @@ const Pets = () => <div style={{ height: '100vh' }}><Stage3D at={[0, 4.6, 9.5]} 
   {[['crown', 'ribbon', 'knit'], ['bow', 'bell', 'cape'], ['party', 'scarf', 'wings'], ['flower', 'pearl', 'tutu'], ['beanie']].map((w, i) => <One key={i} kind={Object.keys(KINDS)[i % 4]} pose="sit" pat={i === 4 ? 1 : 0} x={-3.4 + i * 1.5} z={-1} wear={w} />)}
   <One kind="choco" pose="stand" foam={1} x={4} z={2.4} /><group position={[3.6, 0, -1]}><PaperDoll d={newDoll({ hair: { id: 'twin', c: 'pink' } })} /></group></Stage3D></div>
 
+/** 받아 온 모델 친구들의 자세표: #gallery-poses (줄마다 한 친구, 칸마다 한 자세. 맨 끝은 쓰다듬기와 옷) */
+const POSES: Pose[] = ['stand', 'walk', 'sit', 'lie', 'sleep', 'eat', 'happy', 'beg', 'stretch']
+const Poses = ({ only }: { only: string }) => { const kinds = Object.keys(KINDS).filter((k) => KINDS[k].glb && (!only || k === only)); return <div style={{ height: '100vh' }}><Stage3D at={only ? [0, 6.5, 10] : [0, 7, 13]} fov={only ? 44 : 40}><color attach="background" args={['#ffe9ee']} /><Light size={12} />
+  <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 60]} /><meshLambertMaterial color="#f7d9b8" /></mesh>
+  {kinds.map((k, r) => <group key={k}>{POSES.map((p, i) => <One key={p} kind={k} pose={p} x={only ? -6 + (i % 5) * 3 : -7.2 + i * 1.6} z={only ? (i < 5 ? -2.2 : 1.6) : -4.5 + r * 1.45} />)}<One kind={k} pose="sit" pat={1} x={only ? 6 : 7.2} z={only ? 1.6 : -4.5 + r * 1.45} wear={['crown', 'scarf', 'cape']} /></group>)}</Stage3D></div> }
+
 const Shape1 = ({ k }: { k: string }) => { const u = usePic('gal' + k, [{ k, x: 0, y: 0, z: 0, r: 0, c: SHAPES[k].c }], 190, 190); return <span title={k} style={{ display: 'inline-block', width: 196, textAlign: 'center', fontSize: 12 }}>{u && <img src={u} alt={k} />}<br />{k}</span> }
 
 export default function Gallery() {
@@ -34,7 +40,7 @@ export default function Gallery() {
   return <div style={{ overflow: 'auto', height: '100%', background: '#fff6ea' }}>
     {at === '-pages' && Object.keys(PAGES).map((k) => <svg key={k} viewBox="0 0 800 600" width="296" style={{ margin: 3, background: '#fff', display: 'inline-block' }}><PageArt k={k} /></svg>)}
     {at === '-more' && Object.keys(MORE).map((k) => <Shape1 key={k} k={k} />)}{at === '-plants' && Object.keys(PLANTS).map((k) => <Shape1 key={k} k={k} />)}
-    {at === '-pets' && <Pets />}
+    {at === '-pets' && <Pets />}{at.startsWith('-poses') && <Poses only={at.slice(7)} />}
     {at === '' && hairs.map((h, i) => <span key={h} style={cell}><DollSvg d={newDoll({ hair: { id: h, c: hc[i] }, skin: SKINS[i % 6], eyes: i % 3 })} /></span>)}
     {at === '-dress' && of('dress').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ dress: id, shoes: 'flat' }, i)} /></span>)}
     {at === '-sep' && of('top').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ top: id, bottom: of('bottom')[i % of('bottom').length], socks: of('socks')[i % 4], shoes: of('shoes')[i % 6] }, i)} /></span>)}

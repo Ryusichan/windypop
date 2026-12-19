@@ -11,7 +11,7 @@ import { Mover, type V3 } from '../core/mover'
 import type { View } from '../core/view'
 import type { Mood } from '../doll/Doll'
 import { DishArt } from '../cook/food'
-import { KINDS, PetModel, newAct } from '../pets/PetModel'
+import { KINDS, PetModel, newAct, petVoice } from '../pets/PetModel'
 import { SHAPES } from './shapes'
 import { N, at3, cast, centre, covered, nearest, reach, route, top, walkable, type Hit, type Spot } from './grid'
 import { Blocks, Ghost, riding, swingAt } from './World'
@@ -89,7 +89,7 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
       for (const [m, p, act] of [[pm, pet, pa], [hm, home, ha]] as const) if (p) {
         const o = r.ray.origin, d = r.ray.direction, u = (m.p[0] - o.x) * d.x + (m.p[1] + 0.35 - o.y) * d.y + (m.p[2] - o.z) * d.z
         if (u < hit.t + 0.4 && Math.hypot(o.x + d.x * u - m.p[0], o.y + d.y * u - m.p[1] - 0.35, o.z + d.z * u - m.p[2]) < 0.5) {
-          act.current.pat = 1; setTimeout(() => { act.current.pat = 0 }, 1600); burst([m.p[0], m.p[1] + 0.6, m.p[2]], '#ff8fb0'); KINDS[p.id]?.cat ? sfx.purr() : sfx.bark(); say(`${p.name}${KINDS[p.id]?.cat ? '! 야옹!' : '! 멍멍!'}`); return
+          act.current.pat = 1; setTimeout(() => { act.current.pat = 0 }, 1600); burst([m.p[0], m.p[1] + 0.6, m.p[2]], '#ff8fb0'); KINDS[p.id]?.cat ? sfx.purr() : petVoice(p.id); say(`${p.name}${KINDS[p.id]?.cat ? '! 야옹!' : '! 멍멍!'}`); return
         }
       }
       const b = hit.b

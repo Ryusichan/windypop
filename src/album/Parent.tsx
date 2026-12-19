@@ -44,6 +44,7 @@ function Inside() {
       {note && <p className="note" role="status">{note}</p>}</section>
     <section><h2>휴지통</h2>{s.trash.length ? <><p>지운 작품은 30일 동안 여기에 있어요. 버튼을 길게 누르면 되살아나요.</p><div className="bins">{s.trash.map((t) => <HoldBtn key={t.at + t.item.id} label={`${NAME[t.kind]} 되살리기`} ms={700} className="back" onDone={() => restore(t)}><Small t={t} /></HoldBtn>)}</div></> : <p>비어 있어요.</p>}</section>
     <section><h2>이 놀이에 대해</h2><p>광고, 결제, 외부 링크, 가입이 없어요. 그림과 사진, 녹음은 밖으로 보내지 않아요. 안내 음성은 기기의 읽기 기능을 쓰며, 기기에 따라 정해진 안내 문장이 음성 서버로 전해질 수 있어요.</p></section>
+    <section><h2>만든 것들</h2><p>동물 친구 쿠키·솜이·단풍 모델: "Smooth Pets FREE - 3 Cute Animated Pets" — Sneznyj (Sketchfab), CC BY 4.0. 놀이에 맞지 않는 움직임을 빼고 표정을 고쳐 썼어요. 토끼 모카·밤이·몽이 모델: "Rabbit - Animated Low Poly", "Rabbit Baby - Animated Low Poly" — WildPoly3D (Sketchfab), CC BY-NC 4.0 (비영리라 집에서만 써요). 유니콘 별이 모델: "Just a Unicorn!" — nottodayrender (Sketchfab), CC BY 4.0. 먹기·앉기·자기 자세는 코드로 더했어요. 세 모델 모두 크기를 줄이고 색을 밝게 고쳤어요. 글꼴: Jua (SIL Open Font License 1.1).</p></section>
   </div>
 }
 const Small = ({ t }: { t: Trash }) => t.kind === 'doll' ? <DollSvg d={t.item as Doll} box={faceBox} /> : t.kind === 'dish' ? <DishSvg d={t.item as Dish} /> : t.kind === 'beads' ? <svg viewBox="140 244 120 90"><Necklace c={(t.item as Beads).list.join()} /></svg> : t.kind === 'build' ? <BuildPic id={buildKey(t.item as Build)} blocks={(t.item as Build).blocks} /> : <span>{new Date((t.item as Photo).at).getMonth() + 1}/{new Date((t.item as Photo).at).getDate()} 사진</span>

@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-# LITTLE WONDER HOUSE 작업 규칙
+# 윈디팝(WINDYPOP) 작업 규칙
 
-6살 아이가 혼자 노는 놀이입니다. 원더빌리지(wonder-village)와는 **별개 프로젝트**입니다.
+6살 아이가 혼자 노는 놀이입니다. 서비스 이름은 **윈디팝(WINDYPOP)** 이다 (예전 가칭 LITTLE WONDER HOUSE). 기기 안 저장 이름 `lwh`(IndexedDB, 내보낸 파일의 `app`, 오프라인 캐시)는 예전 저장을 열려고 그대로 둔다. 바꾸지 않는다. 원더빌리지(wonder-village)와는 **별개 프로젝트**입니다.
 
 ## 꼭 지킬 것
 1. **실패가 없다.** 틀림·점수·시간 제한·게임 오버·꾸중하는 말과 소리를 넣지 않는다. 얼굴이나 옷을 평가하지 않는다.
@@ -43,6 +43,7 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 - `src/App.tsx`: 라우터가 없다. 상태의 `room` 값으로 방 컴포넌트를 `lazy`로 연다. 새 방은 `ROOMS`와 `Save`/`room` 타입에 넣는다. 방이 터지면 `Net`이 집으로 돌려보낸다.
 - `src/core/`: 공용. `store.ts`(하나뿐인 zustand 상태, `s`가 `Save`; 바뀌면 0.6초 뒤 IndexedDB `lwh`에 저장, 하루 하나씩 지난 판 7개, 지운 것은 `trash`에 30일), `db.ts`(IndexedDB; 사진·그림 겹·목소리 WAV는 따로 둔다), `types.ts`(`Save` 꼴), `voice.ts`(`say(ko, en?)` 안내 음성), `sfx.ts`/`audio.ts`(WebAudio), `ui.tsx`(`Btn`, 길게 누르는 `HoldBtn`, `RoomBar`, `DragCard`, 아이콘), `kit.tsx`/`still.tsx`(3D 부품; 안 움직이는 살림은 `still`이 한 덩어리로 합쳐 그린다), `stickers.tsx`(정해진 일에 주는 스티커, 무작위 없음).
 - `src/doll/`의 인형은 SVG로 그린 뒤 그림으로 구워 3D 방 안에 종이 인형으로 세운다 (`paper.ts`). 아이가 칠한 것이 어느 방에서든 그대로 나온다.
+- 동물: `pets/PetModel.tsx`의 `PetModel`이 모든 방의 입구다. `KINDS`에 `glb`가 있는 친구(쿠키·솜이·단풍·모카·밤이·몽이·별이)는 `GlbPet.tsx`의 `MODELS`가 받아 온 모델(`public/pets/*.glb`, `tools/pets-glb.mjs`로 줄여 만든다; 모델에 없는 자세는 뼈를 굽혀 만든다)로, 나머지는 둥근 조각으로 그린다. 둘 다 같은 `Act`(자세·쓰다듬기·고개·꼬리·폴짝·구르기)를 따르고, 마음은 `pets/brain.ts`. 받아 온 모델의 표정은 코드가 정하며 죽은 눈·슬픈 입은 쓰지 않는다.
 - 빌드 때 `vite.config.ts`의 `offline` 플러그인이 `tools/sw.js`로 `dist/sw.js`(오프라인 일꾼)를 만든다. `public/salon/`의 그림도 모두 담긴다.
 
 ## 드레스 살롱 그림 흐름 (`src/salon/`)
