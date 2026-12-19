@@ -1,5 +1,5 @@
 """드레스 살롱 화장 자리: 손님 몸마다 입술 가리개(l…)와 눈두덩 가리개(y…)를 만든다.
-- lt01·ls01….webp: 입술 모양(뺨보다 붉은 곳). 입술 색은 이 모양 안에만 칠한다.
+- 입술 가리개(lt01·ls01….webp)는 tools/salon-lips.py 로 만든다. 이 파일을 다시 돌린 뒤에는 그것도 다시 돌린다.
 - yt01·ys01….webp: 눈 위 눈두덩(속눈썹 선에서 위로 흐려짐). 눈 화장은 이 안에만.
 - fit.json 'ot01' 등 = [왼눈 x, 왼눈 y, 오른눈 x, 오른눈 y, 눈 사이] : 볼터치·얼굴 스티커 자리.
 쓰는 법: python tools/salon-makeup.py [미리보기.png]"""
@@ -60,7 +60,7 @@ for n in [f'{p}{g:02d}' for p in 'ts' for g in range(1, 11)]:
     lip = (sc > 0.10) & A
     lab, k = ndimage.label(lip); sz = ndimage.sum(lip, lab, range(1, k + 1)); lip = lab == (np.argmax(sz) + 1)
     lip = ndimage.binary_fill_holes(ndimage.binary_closing(lip, iterations=2))
-    save_mask(np.clip(ndimage.gaussian_filter(lip.astype(float), 0.9) * 1.2, 0, 1), 'l' + n)
+    # 입술 가리개는 tools/salon-lips.py 가 입술 윤곽에 딱 맞게 만든다 (여기 것은 아랫입술 밑 그늘까지 잡아서 쓰지 않는다)
     (lx, ly), (rx, ry) = E
     fit['o' + n] = [round(lx, 1), round(ly, 1), round(rx, 1), round(ry, 1), round(rx - lx, 1)]
     if prevp:

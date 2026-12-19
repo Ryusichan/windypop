@@ -42,6 +42,8 @@ export function paintZone(cat: MkCat | 'x', l: Look): number[] {
     default: return [gx - 140, gy - 170, 280, 330]
   }
 }
+/** 손가락으로 칠한 입술: [색 바꾸기(color), 곱하기] 진하기 */
+const LIP = [0.92, 0.42]
 /** 반짝이 한 알 (가운데 0,0) */
 const GLINT = 'M0-1C.25-.25.25-.25 1 0 .25.25.25.25 0 1-.25.25-.25.25-1 0-.25-.25-.25-.25 0-1Z'
 const glintColor = (c: string, i: number) => (i % 3 === 2 ? '#ffffff' : mkColor(c))
@@ -73,10 +75,11 @@ export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
     const [x, y, w, h] = FITS[c + b], st = { fill: 'none', strokeWidth: PEN[c], strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
     return <g key={'p' + c}>
       <mask id={id + 'p' + c} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}><image href={SRC + c + b + '.webp'} x={x} y={y} width={w} height={h} /></mask>
-      <g mask={`url(#${id}p${c})`}><g transform={T} {...st}>
-        <g opacity={op} style={{ mixBlendMode: 'multiply' }}>{list.map(line)}</g>
-        <g opacity={op * 0.55}>{list.map(line)}</g>
-      </g></g>
+      {/* 가리개는 층마다 따로 건다: 감싸는 무리에 걸면 그 안에서 섞이기(곱하기·색)가 얼굴이 아니라 빈 바탕과 섞여 그냥 색이 된다 */}
+      {(c === 'l'
+        ? [[LIP[0], 'color'], [LIP[1], 'multiply']] // 입술: 색만 바꾸고(입술의 밝기·결·입 선은 그대로), 곱하기를 조금 더해 또렷하게
+        : [[op, 'multiply'], [op * 0.55, 'normal']]
+      ).map(([o, mode]) => <g key={mode} mask={`url(#${id}p${c})`} opacity={o as number} style={{ mixBlendMode: mode as 'color' }}><g transform={T} {...st}>{list.map(line)}</g></g>)}
     </g>
   }
   const dabs = of('b'), glits = of('g'), stks = of('s'), pics = of('a')
@@ -178,7 +181,10 @@ export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number
     const cg = cv.getContext('2d')!; cg.lineCap = cg.lineJoin = 'round'; cg.lineWidth = PEN[c] * K
     for (const m of list) { cg.strokeStyle = mkColor(m.c); cg.beginPath(); const q = pts(m); cg.moveTo(...(P(q[0][0], q[0][1]) as [number, number])); for (const [a, e] of q.length > 1 ? q : [[q[0][0] + 0.1, q[0][1]]]) cg.lineTo(...(P(a, e) as [number, number])); cg.stroke() }
     cg.globalCompositeOperation = 'destination-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
-    g.save(); g.globalAlpha = op; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = op * 0.55; g.drawImage(cv, 0, 0); g.restore()
+    g.save()
+    if (c === 'l') { g.globalAlpha = LIP[0]; g.globalCompositeOperation = 'color'; g.drawImage(cv, 0, 0); g.globalAlpha = LIP[1]; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0) }
+    else { g.globalAlpha = op; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = op * 0.55; g.drawImage(cv, 0, 0) }
+    g.restore()
   }
 }
 /** 사진: 반짝이·스티커 (머리카락 위) */
