@@ -8,10 +8,26 @@ import EN from './en.json'
 let last: [string, string?] = [''], turn = 0
 /** 몇 번째 말인지. 뒤에 이어 붙일 소리가 이미 지난 말의 것인지 가린다 */
 export const talk = () => turn
+// 장난감 목소리 (아이패드·맥에 들어 있는 로봇·노래·속삭임 목소리, 옛날 기계 목소리) — 고르지 않는다
+const ODD = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy|hysterical)\b/i
+// 사람처럼 들리는 목소리
+const GOOD = /\b(samantha|ava|allison|susan|zoe|nicky|karen|moira|tessa|serena|kate|evan|yuna|jenny|aria|zira)\b/i
+const score = (v: SpeechSynthesisVoice, lang: string) => {
+  const n = v.name, l = v.lang.replace('_', '-'); let s = 0
+  if (ODD.test(n)) s -= 100
+  if (v.localService) s += 50 // 기기 안 목소리 먼저 (문장이 밖으로 나가지 않는다)
+  if (/premium/i.test(n)) s += 40; else if (/enhanced|natural|neural/i.test(n)) s += 30
+  if (GOOD.test(n)) s += 10
+  if (l === (lang === 'en' ? 'en-US' : 'ko-KR')) s += 5
+  return s
+}
+let best: Record<string, SpeechSynthesisVoice | undefined> = {}
+if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { best = {} })
+/** 그 말의 가장 자연스러운 목소리: 기기 안의 프리미엄·향상된 목소리 > 사람 목소리 > 아무 목소리 (장난감 목소리는 빼고) */
 function pick(lang: string) {
-  const vs = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith(lang))
-  // 기기 안 목소리 먼저 (문장이 밖으로 나가지 않는다)
-  return vs.find((v) => v.localService) ?? vs[0]
+  if (best[lang]) return best[lang]
+  const vs = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith(lang)).sort((a, b) => score(b, lang) - score(a, lang))
+  return (best[lang] = vs[0])
 }
 
 // ---------------------------------------------------------------- 영어로 바꾸기
@@ -92,7 +108,8 @@ export function say(ko: string, en?: string, done?: () => void) {
   if (!v && speechSynthesis.getVoices().length) return done?.()
   if (v) u.voice = v
   u.lang = lang === 'ko' ? 'ko-KR' : 'en-US'
-  u.pitch = 1.25; u.rate = lang === 'en' ? 0.9 : 0.95
+  // 영어는 사람 목소리 그대로에 가깝게 (높이를 많이 올리면 기계처럼 들린다), 아이가 알아듣게 조금 천천히
+  u.pitch = lang === 'en' ? 1.05 : 1.25; u.rate = lang === 'en' ? 0.92 : 0.95
   if (done) u.onend = done
   speechSynthesis.speak(u)
 }
