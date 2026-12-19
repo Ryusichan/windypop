@@ -39,6 +39,10 @@ const nail = (x, y) => p.js(`(()=>{const s=document.querySelectorAll('.stage > s
 for (const [x, y] of [[78, 214], [138, 92], [206, 62], [272, 88], [330, 150]]) { const q = await nail(x, y), k = (await nail(x + 14, y))[0] - q[0]; await p.rub(q, k, k, 8) }
 ok('손톱 칠하기', await p.js(`${d}.nails.map(n=>n.c)`))
 await p.tap('.card[aria-label="하트"]'); await p.tap(await nail(206, 62)); ok('손톱 스티커', await p.js(`${d}.nails[2].k`)); await p.shot(tag + '8nail')
+// 손톱 스티커를 끌어서 손톱 위에 놓는다 (놓는 점은 손끝보다 24 위), 손톱 밖에 놓으면 붙지 않는다
+const nailDrag = async (label, to) => { const c = await p.js(`(()=>{const c=document.querySelector('.card[aria-label="${label}"]');c.scrollIntoView({block:'nearest',inline:'nearest'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await p.sleep(200); await p.path([c, [c[0], c[1] - 60], [(c[0] + to[0]) / 2, (c[1] + to[1] + 24) / 2], [to[0], to[1] + 24]], 500); await p.sleep(600) }
+await nailDrag('달', await nail(272, 88)); ok('손톱 스티커를 끌어서 붙인다', (await p.js(`${d}.nails[3].k`)) === 'moon' || null)
+await nailDrag('별', await nail(200, 330)); ok('손톱 밖에 놓으면 붙지 않는다', !(await p.js(`${d}.nails.some(n=>n.k==='star')`)) || null)
 await p.tap('.cam .btn'); await p.tap('.card[aria-label="궁전 무도회"]'); await p.tap('[aria-label="사진 찍기"]'); await p.until("!!document.querySelector('.shot img')"); await p.sleep(900); await p.shot(tag + '9photo')
 ok('사진 저장', await p.js('game.getState().s.photos.length')); await p.tap('.shot .btn')
 await tab('누구를'); await p.shot(tag + 'a_doll')

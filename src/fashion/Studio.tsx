@@ -4,7 +4,7 @@ import type { Doll, Slot, Stroke, Worn } from '../core/types'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { named, say } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { Btn, CameraIcon, Hand, RoomBar, UndoIcon, PlusIcon, svgPoint, CheckIcon } from '../core/ui'
+import { Btn, CameraIcon, DragCard, Hand, RoomBar, UndoIcon, PlusIcon, svgPoint, CheckIcon } from '../core/ui'
 import { DollArt, DollSvg, EYE_COLORS, POSES, SKINS, faceBox, line, toFace } from '../doll/Doll'
 import { NameTag } from '../core/NameTag'
 import { sayName } from '../core/record'
@@ -70,12 +70,13 @@ export default function Studio() {
   const pickDoll = (id: string) => { past.current = []; edit((g) => { g.doll = id }) }
 
   const [tool, setTool] = useState('lip'), [color, setColor] = useState(PAINT[0]), [deco, setDeco] = useState('heart')
+  const nailAt = useRef<((e: { clientX: number; clientY: number }) => number) | null>(null) // 화면 점 아래의 손톱 (끌어 붙이기)
   const [hairTool, setHairTool] = useState('shampoo')
   const tabs: [Tab, ReactNode][] = [['doll', <DollSvg d={d} box={faceBox} />], ['hair', <ToolIcon k="comb" />], ['makeup', <ToolIcon k="lip" />], ['nail', <NailIcon />], ['clothes', <WearIcon id="princess" />], ['acc', <WearIcon id="crown" />]]
 
   return <div className="room">
     <RoomBar>{tab !== 'photo' && past.current.length > 0 && <Btn label="되돌리기" onTap={undo}><UndoIcon /></Btn>}<Btn label="드레스 살롱" className="salonbtn" onTap={() => go('salon')}><img src={import.meta.env.BASE_URL + 'salon/d01.webp'} alt="" draggable={false} /></Btn></RoomBar>
-    {tab === 'nail' ? <NailStage d={d} color={color} deco={tool === 'sticker' ? deco : null} change={change} />
+    {tab === 'nail' ? <NailStage d={d} color={color} deco={tool === 'sticker' ? deco : null} change={change} at={nailAt} />
       : tab === 'photo' ? <PhotoStage d={d} bg={bg} />
         : <DollStage d={d} tab={tab} tool={tab === 'makeup' ? tool : tab === 'hair' ? hairTool : null} color={color} deco={deco} change={change} hop={hop} bg={asked} nextHair={setHairTool} />}
     {tab !== 'photo' && <div className="cam"><Btn label={HELLO.photo[0]} className="snap" onTap={() => open('photo')}><CameraIcon /></Btn></div>}
@@ -114,7 +115,10 @@ export default function Studio() {
       {tab === 'nail' && <>
         <div className="cards">
           <button className={`card tool ${tool !== 'sticker' ? 'on' : ''}`} aria-label="매니큐어 붓" onClick={() => { sfx.tap(); setTool('art'); say('손톱을 문질러서 칠해 봐!') }}><ToolIcon k="art" c={color} /></button>
-          {['heart', 'star', 'flower', 'gem', 'sparkle', 'berry', 'moon', 'cat'].map((k) => <button key={k} className={`card ${tool === 'sticker' && deco === k ? 'on' : ''}`} aria-label={DECO_NAMES[k][0]} onClick={() => { sfx.pop(); setTool('sticker'); setDeco(k); say(`${DECO_NAMES[k][0]}! 손톱에 콕 붙여 봐.`, DECO_NAMES[k][1] + '!') }}><DecoIcon k={k} c={color} /></button>)}
+          {/* 손톱 스티커: 끌어서 손톱 위에 놓으면 붙는다 (톡 누르고 손톱을 콕 눌러도 붙는다) */}
+          {['heart', 'star', 'flower', 'gem', 'sparkle', 'berry', 'moon', 'cat'].map((k) => <DragCard key={k} on={tool === 'sticker' && deco === k} label={DECO_NAMES[k][0]} art={<DecoIcon k={k} c={color} />}
+            onTap={() => { sfx.pop(); setTool('sticker'); setDeco(k); say('끌어서 손톱 위에 놓아 봐!', 'Put it on a nail!') }}
+            onDrop={(e) => { const i = nailAt.current?.(e) ?? -1; if (i < 0) { sfx.tap(); say('손톱 위에 놓아 봐!', 'Put it on a nail!'); return } change((o) => ({ ...o, nails: o.nails.map((n, j) => (j === i ? { ...n, k } : n)) })); sfx.pop(); award('nail'); setDeco(k) }} />)}
         </div>
         <Dots list={PAINT} at={color} name="색" pick={setColor} />
       </>}
@@ -297,10 +301,11 @@ function DollStage({ d, tab, tool, color, deco, change, hop, bg, nextHair }: { d
 // ---------------------------------------------------------------- 손톱
 const NAILS = [{ x: 78, y: 214, r: -38, s: 1.05 }, { x: 138, y: 92, r: -10, s: 1 }, { x: 206, y: 62, r: 0, s: 1.06 }, { x: 272, y: 88, r: 9, s: 1 }, { x: 330, y: 150, r: 20, s: 0.86 }]
 const NAIL = 'M-19 22C-22-14-12-28 0-28S22-14 19 22Q0 32-19 22Z'
-function NailStage({ d, color, deco, change }: { d: Doll; color: string; deco: string | null; change: Change }) {
+function NailStage({ d, color, deco, change, at }: { d: Doll; color: string; deco: string | null; change: Change; at: { current: ((e: { clientX: number; clientY: number }) => number) | null } }) {
   const svg = useRef<SVGSVGElement>(null), run = useRef<{ i: number; len: number; p: number[] } | null>(null), beat = useRef(0)
   const [live, setLive] = useState<{ i: number; p: number[] } | null>(null), [tip, setTip] = useState<DOMPoint | null>(null)
   const hit = (p: DOMPoint) => { let b = -1, m = 46; NAILS.forEach((n, i) => { const k = Math.hypot(p.x - n.x, p.y - n.y); if (k < m) { m = k; b = i } }); return b }
+  at.current = (e) => (svg.current ? hit(svgPoint(svg.current, e)) : -1)
   const local = (i: number, p: DOMPoint) => { const n = NAILS[i], a = (-n.r * Math.PI) / 180, x = p.x - n.x, y = p.y - n.y; return [(x * Math.cos(a) - y * Math.sin(a)) / n.s, (x * Math.sin(a) + y * Math.cos(a)) / n.s] }
   const set = (i: number, v: Doll['nails'][0]) => change((o) => ({ ...o, nails: o.nails.map((n, k) => (k === i ? { ...n, ...v } : n)) }))
   const step = (e: RPE, first: boolean) => {
