@@ -42,8 +42,12 @@ export function paintZone(cat: MkCat | 'x', l: Look): number[] {
     default: return [gx - 140, gy - 170, 280, 330]
   }
 }
-/** 손가락으로 칠한 입술: [색 바꾸기(color), 곱하기] 진하기 */
-const LIP = [0.92, 0.42]
+/** 손가락으로 칠한 입술: [색 바꾸기(color), 곱하기] 진하기. 립스틱처럼 덮지 않고 입술 결이 비치는 틴트 느낌 */
+const LIP = [0.55, 0.16]
+/** 눈화장: [곱하기, 그냥] 진하기. 그냥 얹는 층을 줄여야 물감 칠처럼 안 보이고 눈두덩에 스민다 */
+const EYE = [0.42, 0.1]
+/** 붓 자국 가장자리 흐림 (얼굴 틀 단위) */
+const SOFT = { l: 0.8, y: 2.2 }
 /** 반짝이 한 알 (가운데 0,0) */
 const GLINT = 'M0-1C.25-.25.25-.25 1 0 .25.25.25.25 0 1-.25.25-.25.25-1 0-.25-.25-.25-.25 0-1Z'
 const glintColor = (c: string, i: number) => (i % 3 === 2 ? '#ffffff' : mkColor(c))
@@ -70,16 +74,17 @@ export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
   if (!mk || !FITS['o' + b]) return null
   const marks = mk.p ?? [], of = (c: string) => marks.filter((m) => m.c[0] === c), T = refT(l)
   // 손가락으로 칠한 입술·눈 화장: 가리개 안에만. 곱하기 한 번 + 그냥 한 번 (같은 붓 자국끼리는 겹쳐도 한 겹)
-  const strokes = (c: 'l' | 'y', op: number) => {
+  const strokes = (c: 'l' | 'y') => {
     const list = of(c); if (!list.length) return null
     const [x, y, w, h] = FITS[c + b], st = { fill: 'none', strokeWidth: PEN[c], strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
     return <g key={'p' + c}>
+      <filter id={id + 'f' + c} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={SOFT[c]} /></filter>
       <mask id={id + 'p' + c} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}><image href={SRC + c + b + '.webp'} x={x} y={y} width={w} height={h} /></mask>
       {/* 가리개는 층마다 따로 건다: 감싸는 무리에 걸면 그 안에서 섞이기(곱하기·색)가 얼굴이 아니라 빈 바탕과 섞여 그냥 색이 된다 */}
       {(c === 'l'
         ? [[LIP[0], 'color'], [LIP[1], 'multiply']] // 입술: 색만 바꾸고(입술의 밝기·결·입 선은 그대로), 곱하기를 조금 더해 또렷하게
-        : [[op, 'multiply'], [op * 0.55, 'normal']]
-      ).map(([o, mode]) => <g key={mode} mask={`url(#${id}p${c})`} opacity={o as number} style={{ mixBlendMode: mode as 'color' }}><g transform={T} {...st}>{list.map(line)}</g></g>)}
+        : [[EYE[0], 'multiply'], [EYE[1], 'normal']]
+      ).map(([o, mode]) => <g key={mode} mask={`url(#${id}p${c})`} opacity={o as number} style={{ mixBlendMode: mode as 'color' }}><g transform={T} filter={`url(#${id}f${c})`} {...st}>{list.map(line)}</g></g>)}
     </g>
   }
   const dabs = of('b'), glits = of('g'), stks = of('s'), pics = of('a')
@@ -94,25 +99,25 @@ export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
     return <g key={k}>
       <mask id={id + k} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}><rect x={x} y={y} width={w} height={h} fill="black" /><image href={SRC + k + b + '.webp'} x={x} y={y} width={w} height={h} /></mask>
       {/* 곱하기로 한 번(입술·눈두덩의 그늘이 살아 있게), 그냥 한 번 더 얹어 색이 또렷하게 */}
-      <rect x={x} y={y} width={w} height={h} fill={col} opacity={op} mask={`url(#${id + k})`} style={{ mixBlendMode: 'multiply' }} />
-      <rect x={x} y={y} width={w} height={h} fill={col} opacity={op * 0.55} mask={`url(#${id + k})`} />
+      <rect x={x} y={y} width={w} height={h} fill={col} opacity={op} mask={`url(#${id + k})`} style={{ mixBlendMode: k === 'l' ? 'color' : 'multiply' }} />
+      <rect x={x} y={y} width={w} height={h} fill={col} opacity={op * 0.25} mask={`url(#${id + k})`} style={{ mixBlendMode: 'multiply' }} />
     </g>
   }
   return <g className="makeup">
     {mk.b && <g>
-      <defs><radialGradient id={id + 'bg'}><stop offset="0" stopColor={mkColor(mk.b)} stopOpacity=".75" /><stop offset=".55" stopColor={mkColor(mk.b)} stopOpacity=".42" /><stop offset="1" stopColor={mkColor(mk.b)} stopOpacity="0" /></radialGradient></defs>
-      {[[lx - d * 0.1, ly + d * 0.5], [rx + d * 0.1, ry + d * 0.5]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={d * 0.34} ry={d * 0.22} fill={`url(#${id}bg)`} />)}
+      <defs><radialGradient id={id + 'bg'}><stop offset="0" stopColor={mkColor(mk.b)} stopOpacity=".5" /><stop offset=".55" stopColor={mkColor(mk.b)} stopOpacity=".25" /><stop offset="1" stopColor={mkColor(mk.b)} stopOpacity="0" /></radialGradient></defs>
+      {[[lx - d * 0.1, ly + d * 0.5], [rx + d * 0.1, ry + d * 0.5]].map(([x, y], i) => <ellipse style={{ mixBlendMode: 'multiply' }} key={i} cx={x} cy={y} rx={d * 0.34} ry={d * 0.22} fill={`url(#${id}bg)`} />)}
     </g>}
-    {mk.y && part('y', mkColor(mk.y), 0.62)}
-    {mk.l && <>{part('l', mkColor(mk.l), 0.7)}<Gloss b={b} d={d} /></>}
+    {mk.y && part('y', mkColor(mk.y), EYE[0])}
+    {mk.l && <>{part('l', mkColor(mk.l), LIP[0])}<Gloss b={b} d={d} /></>}
     {mk.s && <g transform={`translate(${STK[0] * d + rx} ${STK[1] * d + ry}) rotate(-12) scale(${d * STK[2]})`}><StickerArt id={mk.s} /></g>}
     {marks.length > 0 && <>
-      {dabs.length > 0 && <g transform={T}>
-        <defs>{[...new Set(dabs.map((m) => m.c))].map((c) => <radialGradient key={c} id={id + c}><stop offset="0" stopColor={mkColor(c)} stopOpacity=".55" /><stop offset=".5" stopColor={mkColor(c)} stopOpacity=".3" /><stop offset="1" stopColor={mkColor(c)} stopOpacity="0" /></radialGradient>)}</defs>
+      {dabs.length > 0 && <g transform={T} style={{ mixBlendMode: 'multiply' }}>
+        <defs>{[...new Set(dabs.map((m) => m.c))].map((c) => <radialGradient key={c} id={id + c}><stop offset="0" stopColor={mkColor(c)} stopOpacity=".5" /><stop offset=".5" stopColor={mkColor(c)} stopOpacity=".26" /><stop offset="1" stopColor={mkColor(c)} stopOpacity="0" /></radialGradient>)}</defs>
         {dabs.map((m, i) => <g key={i} fill={`url(#${id + m.c})`}>{pts(m).map(([x, y], j) => <circle key={j} cx={x} cy={y} r={PEN.b} />)}</g>)}
       </g>}
-      {strokes('y', 0.62)}
-      {strokes('l', 0.7)}
+      {strokes('y')}
+      {strokes('l')}
     </>}
   </g>
 }
@@ -148,18 +153,18 @@ export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number
   if (mk.b) for (const [x, y] of [[lx - d * 0.1, ly + d * 0.5], [rx + d * 0.1, ry + d * 0.5]]) {
     g.save(); g.translate(x * k, y * k); g.scale(1, 0.22 / 0.34)
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, d * 0.34 * k), c = mkColor(mk.b)
-    gr.addColorStop(0, c + 'bf'); gr.addColorStop(0.55, c + '6b'); gr.addColorStop(1, c + '00')
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, d * 0.34 * k, 0, Math.PI * 2); g.fill(); g.restore()
+    gr.addColorStop(0, c + '80'); gr.addColorStop(0.55, c + '40'); gr.addColorStop(1, c + '00')
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = gr; g.beginPath(); g.arc(0, 0, d * 0.34 * k, 0, Math.PI * 2); g.fill(); g.restore()
   }
   const tint = async (p: string, col: string, op: number) => {
     const im = new Image(); im.src = SRC + p + b + '.webp'; try { await im.decode() } catch { return }
     const [x, y, w, h] = FITS[p + b], c = document.createElement('canvas'); c.width = W; c.height = H
     const cg = c.getContext('2d')!; cg.drawImage(im, x * k, y * k, w * k, h * k); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = col; cg.fillRect(0, 0, W, H)
-    g.save(); g.globalAlpha = op; g.globalCompositeOperation = 'multiply'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = op * 0.55; g.drawImage(c, 0, 0); g.restore()
+    g.save(); g.globalAlpha = op; g.globalCompositeOperation = p === 'l' ? 'color' : 'multiply'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'multiply'; g.globalAlpha = op * 0.25; g.drawImage(c, 0, 0); g.restore()
   }
-  if (mk.y) await tint('y', mkColor(mk.y), 0.62)
+  if (mk.y) await tint('y', mkColor(mk.y), EYE[0])
   if (mk.l) {
-    await tint('l', mkColor(mk.l), 0.7)
+    await tint('l', mkColor(mk.l), LIP[0])
     g.save(); g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.beginPath(); const [gx, gy] = gloss(b, d); g.ellipse(gx * k, gy * k, d * 0.09 * k, d * 0.03 * k, 0, 0, Math.PI * 2); g.fill(); g.restore()
   }
   if (mk.s) {
@@ -172,18 +177,20 @@ export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number
   const of = (c: string) => marks.filter((m) => m.c[0] === c)
   for (const m of of('b')) for (const [x, y] of pts(m)) {
     const [X, Y] = P(x, y), r = PEN.b * K, gr = g.createRadialGradient(X, Y, 0, X, Y, r), c = mkColor(m.c)
-    gr.addColorStop(0, c + '8c'); gr.addColorStop(0.5, c + '4d'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(X, Y, r, 0, Math.PI * 2); g.fill()
+    g.globalCompositeOperation = 'multiply'; gr.addColorStop(0, c + '80'); gr.addColorStop(0.5, c + '42'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(X, Y, r, 0, Math.PI * 2); g.fill()
   }
-  for (const [c, op] of [['y', 0.62], ['l', 0.7]] as const) {
+  g.globalCompositeOperation = 'source-over'
+  for (const c of ['y', 'l'] as const) {
     const list = of(c); if (!list.length) continue
     const im = new Image(); im.src = SRC + c + b + '.webp'; try { await im.decode() } catch { continue }
     const [x, y, w, h] = FITS[c + b], cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cg = cv.getContext('2d')!; cg.lineCap = cg.lineJoin = 'round'; cg.lineWidth = PEN[c] * K
+    cg.filter = `blur(${SOFT[c] * K}px)` // 안 되는 브라우저는 그냥 지나간다
     for (const m of list) { cg.strokeStyle = mkColor(m.c); cg.beginPath(); const q = pts(m); cg.moveTo(...(P(q[0][0], q[0][1]) as [number, number])); for (const [a, e] of q.length > 1 ? q : [[q[0][0] + 0.1, q[0][1]]]) cg.lineTo(...(P(a, e) as [number, number])); cg.stroke() }
-    cg.globalCompositeOperation = 'destination-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
+    cg.filter = 'none'; cg.globalCompositeOperation = 'destination-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
     g.save()
     if (c === 'l') { g.globalAlpha = LIP[0]; g.globalCompositeOperation = 'color'; g.drawImage(cv, 0, 0); g.globalAlpha = LIP[1]; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0) }
-    else { g.globalAlpha = op; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = op * 0.55; g.drawImage(cv, 0, 0) }
+    else { g.globalAlpha = EYE[0]; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = EYE[1]; g.drawImage(cv, 0, 0) }
     g.restore()
   }
 }
