@@ -10,7 +10,7 @@ import { svgImage } from '../doll/paper'
 import { FITS, HAIR_FIX as FIXES, bodyOf, boxOf } from './place'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
 import './sparkle.css'
-import { EraserThumb, MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat, paintZone, PEN, toRef, type MkCat } from './makeup'
+import { EraserThumb, MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat, onEye, onFace, paintZone, PEN, toRef, type MkCat } from './makeup'
 const isStk = (id: string) => /^a\d\d$/.test(id) // 얼굴 스티커(그림) 카드
 
 const SRC = import.meta.env.BASE_URL + 'salon/'
@@ -191,14 +191,15 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   const [live, setLive] = useState<Mark | null>(null)
   const cur = useRef<{ m: Mark; q: number[]; t: number; timer: number; said?: boolean; mv?: number; o?: number[] } | null>(null), lookRef = useRef(look); lookRef.current = look
   const catOf = (t: string) => (t === 'x' ? 'x' : mkCat(t).cat) as MkCat | 'x'
-  const inPaint = (t: string, q: number[]) => { const [x, y, w, h] = paintZone(catOf(t), lookRef.current); return q[0] > x && q[0] < x + w && q[1] > y && q[1] < y + h }
+  const inPaint = (t: string, q: number[]) => { const [x, y, w, h] = paintZone(catOf(t), lookRef.current); if (!(q[0] > x && q[0] < x + w && q[1] > y && q[1] < y + h)) return false
+    const c = catOf(t); return c === 'l' || c === 'y' || c === 'x' || onFace(lookRef.current, q[0], q[1], c === 'a' || c === 's' ? PEN.a * 0.4 : 0) } // 볼터치·반짝이·스티커는 얼굴 안에만
   const pickTool = (t: string) => {
     setTool(t); sfx.pop(); const c = catOf(t)
     say(...({ l: ['입술을 손가락으로 칠해 봐!', 'Paint the lips!'], y: ['눈 위를 손가락으로 칠해 봐!', 'Paint above the eyes!'], b: ['볼을 톡톡 두드려 봐!', 'Tap tap the cheeks!'], g: ['꾹 누르고 있으면 반짝이가 뿌려져!', 'Hold to sprinkle glitter!'], s: ['붙이고 싶은 곳을 톡 눌러 봐!', 'Tap where you want the sticker!'], a: ['끌어서 얼굴에 붙여 봐!', 'Put it on the face!'], x: ['지우고 싶은 곳을 문질러 봐!', 'Rub to wipe it off!'] } as Record<string, [string, string]>)[c])
     setAim((a) => ({ n: (a?.n ?? 0) + 1, box: paintZone(c, lookRef.current) }))
   }
   const addPt = (q: number[]) => { const c = cur.current!, [x, y] = toRef(lookRef.current, q[0], q[1]); c.m.p.push(Math.round(x * 2) / 2, Math.round(y * 2) / 2) }
-  const spray = (q: number[]) => { for (let i = 0; i < 3; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 26; addPt([q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r]) } }
+  const spray = (q: number[]) => { for (let i = 0; i < 2; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * 34; const x = q[0] + Math.cos(a) * r, y = q[1] + Math.sin(a) * r; if (onFace(lookRef.current, x, y, 3) && !onEye(lookRef.current, x, y)) addPt([x, y]) } }
   const erase = (q: number[]) => {
     const l = lookRef.current, mk = l.mk; if (!mk) return
     const [x, y] = toRef(l, q[0], q[1]), near = (m: Mark) => { const r = 'sa'.includes(m.c[0]) ? 20 : 12; for (let i = 0; i < m.p.length; i += 2) if (Math.hypot(m.p[i] - x, m.p[i + 1] - y) < r) return true; return false }
@@ -249,7 +250,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     if (c === 'g') spray(q); else addPt(q)
     if (c === 'b' || c === 's' || c === 'a') sfx.pop(); else sfx.rub()
     // 꾹 누르고 있으면: 반짝이는 계속 뿌려지고, 볼터치는 더 진해진다
-    if (c === 'g' || c === 'b') cur.current.timer = window.setInterval(() => { const k = cur.current; if (!k || k.m.p.length > 1600) return; if (c === 'g') { spray(k.q); sfx.rub(1.6) } else if (k.m.p.length < 40) addPt(k.q); show() }, c === 'g' ? 90 : 260)
+    if (c === 'g' || c === 'b') cur.current.timer = window.setInterval(() => { const k = cur.current; if (!k || k.m.p.length > 1600) return; if (c === 'g') { spray(k.q); sfx.rub(1.6) } else if (k.m.p.length < 10) addPt(k.q); show() }, c === 'g' ? 110 : 260)
     show()
   }
   const move = (e: PointerEvent) => {

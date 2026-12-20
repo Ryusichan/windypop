@@ -29,8 +29,10 @@ await card('입술', 1); z = await zone('l1')
 await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0] - z[2] * 0.1, z[1] - z[3] * 0.15], [z[0] + z[2] * 0.1, z[1] + z[3] * 0.1], [z[0] + z[2] * 0.3, z[1]]], 600); await p.sleep(400)
 ok(await count('l') === 1 && (await marks()).find((m) => m.c === 'l1').p.length >= 8, '입술을 손가락으로 칠한다')
 // 엉뚱한 곳(머리 위)에 칠하면 칠해지지 않고 자리를 알려 준다
-await p.path([[z[0], z[1] - z[3] * 2.2], [z[0] + 30, z[1] - z[3] * 2.2]], 300); await p.sleep(400)
-ok(await count('l') === 1 && await p.js("!!document.querySelector('.salon .aim')"), '입술 밖에서 칠하면 입술 자리를 알려 준다')
+// 자리 표시는 2.2초만 보인다. 느린 컴퓨터에서 놓치지 않게 손을 대는 동안부터 지켜본다
+await p.js("window.__aim = false; window.__aimT = setInterval(() => { if (document.querySelector('.salon .aim')) window.__aim = true }, 30)")
+await p.path([[z[0], z[1] - z[3] * 2.2], [z[0] + 30, z[1] - z[3] * 2.2]], 300); await p.sleep(600)
+ok(await count('l') === 1 && await p.js("clearInterval(window.__aimT), window.__aim"), '입술 밖에서 칠하면 입술 자리를 알려 준다')
 // 눈 화장
 await card('눈 화장', 2); z = await zone('y2')
 await p.path([[z[0] - z[2] * 0.35, z[1]], [z[0] - z[2] * 0.2, z[1] - 4], [z[0] - z[2] * 0.05, z[1]]], 500)
