@@ -349,3 +349,25 @@ g.plop[transform] { animation: none; }
 .pets .trickdemo { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; animation: demo 3.6s ease forwards; }
 .pets .trickdemo svg { width: min(40vmin, 260px); overflow: visible; transform: translateX(-28vmin); }
 @keyframes demo { from { opacity: 0; } 12%, 85% { opacity: 1; } to { opacity: 0; } }
+
+/* 휴대폰 가로: 놀이 단추와 고르는 판을 오른쪽으로 몬다 (아래를 비워 무대가 잘 보이고, 엄지가 바로 닿는다) */
+@media (orientation: landscape) and (max-height: 480px) {
+  /* 세로로 다 못 서는 낮은 화면에서는 줄이 저절로 둘로 나뉜다 */
+  .pets .foot { left: auto; right: calc(var(--b) + 24px + var(--sr)); top: calc(8px + var(--st)); bottom: calc(8px + var(--sb)); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 62px); align-content: center; justify-items: center; gap: 6px; }
+  .pets .foot .washbar { grid-row: 1 / -1; align-self: center; }
+  .pets .foot .btn.big { width: 62px; height: 62px; padding: 8px; }
+  .pets .foot .washbar { flex-direction: column; padding: 12px 8px; }
+  .pets .mini, .garden .mini, .party .mini, .diary .mini { left: auto; right: 0; top: calc(var(--b) + 20px + var(--st)); bottom: 0; transform: none; flex-direction: row-reverse; align-items: stretch; width: max-content; max-width: none; border-radius: 28px 0 0 0; padding: 8px calc(8px + var(--sr)) calc(8px + var(--sb)) 8px; box-shadow: -6px 0 24px #a8604018; }
+  .pets .mini .cards, .garden .mini .cards, .party .mini .cards, .diary .mini .cards { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; max-height: 100%; }
+  .pets .mini .card, .party .mini .card { width: 64px; height: 64px; }
+  .pets .mini .dots, .garden .mini .dots { display: grid; grid-template-columns: repeat(2, auto); align-content: start; max-height: 100%; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; }
+  /* 정원: 씨앗 판이 오른쪽에 서니, 물뿌리개·사진기·바구니는 왼쪽 아래에 한 줄로 */
+  .garden .side.low.up { bottom: calc(12px + var(--sb)); margin-bottom: 0; }
+  .garden .side.low.up:not(.left) { right: auto; left: calc(86px + var(--sl)); flex-direction: row; }
+  /* 잔치: 단추는 오른쪽 가운데에 (후 부는 손 그림은 케이크 아래 그대로) */
+  .party .foot:not(:has(.blowhand)) { left: auto; top: calc(var(--b) + 20px + var(--st)); flex-direction: column; justify-content: center; align-items: center; }
+  /* 일기장: 스티커 판이 오른쪽에 서고, 종이가 아래까지 커진다 */
+  .diary .sheetpaper { bottom: calc(12px + var(--sb)); right: calc(var(--b) + 116px + var(--sr)); }
+  .diary .side.low { bottom: calc(12px + var(--sb)); }
+  .diary .side.low:not(.left) { right: calc(102px + var(--sr)); }
+}

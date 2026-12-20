@@ -8,3 +8,7 @@
 }
 @keyframes capin { from { opacity: 0; transform: translate(-50%, 10px); } }
 @media (prefers-reduced-motion: reduce) { .caption { animation: none; } }
+/* 낮은 화면(휴대폰 가로): 놀이를 덜 가리게 작게 */
+@media (max-height: 480px) { .caption { font-size: 22px; padding: 7px 22px; border-radius: 24px; } }
+/* 아주 낮은 화면 (글자를 키워 둔 휴대폰의 가로): 자막이 단추를 덮지 않게 더 작게 */
+@media (max-height: 300px) { .caption { font-size: 17px; padding: 4px 16px; } }

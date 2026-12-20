@@ -28,21 +28,32 @@ export default function Kingdom() {
   // arg: 작품 이름표, 또는 "play:이름표" 로 바로 들어가기
   const [now, setNow] = useState<{ b: Build; play: boolean } | null>(() => { const play = !!arg?.startsWith('play:'), b = s.builds.find((x) => x.id === (play ? arg!.slice(5) : arg)); return b ? { b, play } : null })
   useEffect(() => { if (!now) say('어느 나라에 지어 볼까? 골라 봐!', 'Where shall we build?') }, [!now])
+  const [tab, setTab] = useState<Tab>(() => (arg === 'plan' || arg === 'start' ? arg : 'free'))
   if (now) return <Editor key={now.b.id} first={now.b} play={now.play} back={() => setNow(null)} />
   const open = (b: Build, line: string, en: string) => { sfx.pop(); say(line, en); setNow({ b, play: false }) }
-  return <div className="room full kingdom"><RoomBar />
+  // 한 번에 한 묶음만 보여 준다 (고를 것이 너무 많으면 아이가 헤맨다): 마음대로 · 따라 짓기 · 이어 짓기
+  const pick = (k: Tab) => { setTab(k); say(...TAB_SAY[k]) }
+  return <div className="room full kingdom"><RoomBar><div className="albumtabs">
+      <Btn label="마음대로 짓기" on={tab === 'free'} onTap={() => pick('free')}><svg viewBox="0 0 64 64"><rect x="8" y="34" width="22" height="22" rx="6" fill="#ff9db5" /><rect x="34" y="34" width="22" height="22" rx="6" fill="#9fd6f5" /><rect x="21" y="10" width="22" height="22" rx="6" fill="#ffd866" /></svg></Btn>
+      <Btn label="따라 짓기" on={tab === 'plan'} onTap={() => pick('plan')}>{MARK1}</Btn>
+      <Btn label="이어 짓기" on={tab === 'start'} onTap={() => pick('start')}>{MARK2}</Btn>
+    </div></RoomBar>
     <div className="menu">
-      {Object.entries(THEMES).map(([k, t]) => <button key={k} className="card land" style={{ background: `linear-gradient(${t.sky} 55%, ${t.land} 55%)` }} aria-label={t.name[0]} onClick={() => open(create(k), `${t.name[0]}에 마음대로 지어 보자!`, t.name[1])}><ThemePic k={k} /></button>)}
-      <i className="rule" />
-      {Object.entries(PLANS).map(([k, p]) => <PlanCard key={k} id={'plan' + k} p={p} mark="1" onTap={() => open(create(p.theme, [], k), `${p.name[0]}! 반짝이는 자리에 똑같이 놓아 보자!`, p.name[1])} />)}
-      {Object.entries(STARTS).map(([k, p]) => <PlanCard key={k} id={'start' + k} p={p} mark="2" onTap={() => open(create(p.theme, p.blocks), `${p.name[0]}이야. 네가 이어서 지어 줄래?`, p.name[1])} />)}
-      {s.builds.length > 0 && <i className="rule" />}
-      {[...s.builds].sort((a, b) => b.at - a.at).map((b) => <button key={b.id} className="card" aria-label="내가 지은 것" style={{ background: THEMES[b.theme]?.sky }} onClick={() => open(b, '네가 지은 거네! 더 꾸며 볼까?', 'You built this!')}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button>)}
+      {tab === 'free' && Object.entries(THEMES).map(([k, t]) => <button key={k} className="card land" style={{ background: `linear-gradient(${t.sky} 55%, ${t.land} 55%)` }} aria-label={t.name[0]} onClick={() => open(create(k), `${t.name[0]}에 마음대로 지어 보자!`, t.name[1])}><ThemePic k={k} /></button>)}
+      {tab === 'plan' && Object.entries(PLANS).map(([k, p]) => <PlanCard key={k} id={'plan' + k} p={p} onTap={() => open(create(p.theme, [], k), `${p.name[0]}! 반짝이는 자리에 똑같이 놓아 보자!`, p.name[1])} />)}
+      {tab === 'start' && Object.entries(STARTS).map(([k, p]) => <PlanCard key={k} id={'start' + k} p={p} onTap={() => open(create(p.theme, p.blocks), `${p.name[0]}이야. 네가 이어서 지어 줄래?`, p.name[1])} />)}
+      {tab === 'free' && s.builds.length > 0 && <i className="rule" />}
+      {tab === 'free' && [...s.builds].sort((a, b) => b.at - a.at).map((b) => <button key={b.id} className="card" aria-label="내가 지은 것" style={{ background: THEMES[b.theme]?.sky }} onClick={() => open(b, '네가 지은 거네! 더 꾸며 볼까?', 'You built this!')}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button>)}
     </div></div>
 }
-/** 본보기 칸. 1 = 따라 짓기(발자국처럼 순서가 있는 표시), 2 = 이어 짓기(더하기 표시) */
-const PlanCard = ({ id, p, mark, onTap }: { id: string; p: Plan; mark: '1' | '2'; onTap: () => void }) => <button className="card" aria-label={p.name[0]} style={{ background: THEMES[p.theme].far }} onClick={onTap}><BuildPic id={id} blocks={p.blocks} />
-  <span className="tag">{mark === '1' ? <svg viewBox="0 0 64 64"><rect x="8" y="30" width="26" height="26" rx="7" fill="#ff9db5" /><rect x="30" y="8" width="26" height="26" rx="7" fill="none" stroke="#ff9db5" strokeWidth="5" strokeDasharray="7 6" strokeLinecap="round" /></svg> : <svg viewBox="0 0 64 64"><path d="M32 13v38M13 32h38" stroke="#7fcf9a" strokeWidth="13" strokeLinecap="round" /></svg>}</span></button>
+type Tab = 'free' | 'plan' | 'start'
+const TAB_SAY: Record<Tab, [string, string]> = { free: ['마음대로 짓기! 어느 나라에 지어 볼까?', 'Build what you like!'], plan: ['따라 짓기! 그림처럼 똑같이 지어 보자.', 'Build the same!'], start: ['이어 짓기! 짓다 만 것을 네가 마저 지어 줘.', 'Finish it!'] }
+/** 따라 짓기(놓을 자리가 점선으로 보인다), 이어 짓기(더하기) 그림 */
+const MARK1 = <svg viewBox="0 0 64 64"><rect x="8" y="30" width="26" height="26" rx="7" fill="#ff9db5" /><rect x="30" y="8" width="26" height="26" rx="7" fill="none" stroke="#ff9db5" strokeWidth="5" strokeDasharray="7 6" strokeLinecap="round" /></svg>
+const MARK2 = <svg viewBox="0 0 64 64"><path d="M32 13v38M13 32h38" stroke="#7fcf9a" strokeWidth="13" strokeLinecap="round" /></svg>
+/** 본보기 칸 */
+const PlanCard = ({ id, p, onTap }: { id: string; p: Plan; onTap: () => void }) => <button className="card" aria-label={p.name[0]} style={{ background: THEMES[p.theme].far }} onClick={onTap}><BuildPic id={id} blocks={p.blocks} /></button>
+
 
 const same = (a: Block, b: Block) => a.k === b.k && a.x === b.x && a.z === b.z && Math.abs(a.y - b.y) < 0.01
 function Editor({ first, play, back }: { first: Build; play: boolean; back: () => void }) {

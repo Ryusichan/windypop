@@ -60,7 +60,7 @@ const Round = ({ p, s, c }: { p: V3; s: [number, number]; c: string }) => { cons
 function Plot({ b, pet }: { b?: Build; pet?: Pet }) {
   const act = useRef(newAct('sit'))
   return <><Round p={[0, 0.02, 0]} s={[5.1, 5.1]} c={b ? THEMES[b.theme]?.land ?? '#bfe6a6' : '#b3dd99'} />
-    {b ? <group position-y={0.03} scale={K}><Blocks list={b.blocks} /></group> : <Float>{[[0.28, 1.1], [1.1, 0.28]].map(([w, h]) => <mesh key={w} position-y={0.7} castShadow><boxGeometry args={[w, h, 0.28]} /><meshLambertMaterial color="#fffaf3" /></mesh>)}</Float>}
+    {b ? <group position-y={0.03} scale={K}><Blocks list={b.blocks} /></group> : <Float>{[[0.28, 1.1], [1.1, 0.28]].map(([w, h]) => <mesh key={w} position-y={0.7} castShadow><boxGeometry args={[w, h, 0.28]} /><meshLambertMaterial color="#ff9db5" /></mesh>)}</Float>}
     {pet && <><group position={[1.9, 0.03, 2]}><PetModel kind={pet.id} act={act} wear={pet.wear} size={0.6} /></group><group position={[2.25, 0, 1.6]}><Cyl p={[0, 0.3, 0]} a={0.03} b={0.03} h={0.6} c="#c99468" n={8} /><Flat p={[0, 0.62, 0.02]} w={0.4} h={0} c="#ffffff" round /><Flat p={[0, 0.58, 0.03]} w={0.17} h={0} c="#ff9fbc" round />{[-0.09, 0, 0.09].map((x) => <Flat key={x} p={[x, 0.7 - Math.abs(x) * 0.4, 0.03]} w={0.075} h={0} c="#ff9fbc" round />)}</group></>}</>
 }
 const Paths = ({ land }: { land: boolean }) => <>{(land ? [-9.3, -3.1, 3.1, 9.3] : [-6, 0, 6]).map((x) => <Strip key={'x' + x} p={[x, 0.005, 0]} s={[0.95, land ? 13 : 19.6]} />)}{(land ? [-6, 0, 6] : [-9.3, -3.1, 3.1, 9.3]).map((z) => <Strip key={'z' + z} p={[0, 0.007, z]} s={[land ? 19.6 : 13, 0.95]} />)}</>

@@ -1,0 +1,6 @@
+/* 휴대폰을 세로로 들었을 때: 화면 가득, 전화기가 옆으로 눕는 그림 */
+.turn { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; border: 0; padding: 0; background: #ffe9ee; }
+.turn svg { width: min(70vw, 320px); height: auto; overflow: visible; }
+.turn-phone { transform-origin: 120px 120px; animation: turn-phone 2.4s ease-in-out infinite; }
+@keyframes turn-phone { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .turn-phone { animation: none; transform: rotate(90deg); } }

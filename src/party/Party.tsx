@@ -77,7 +77,8 @@ export default function Party() {
       <Box p={[0, 0.47, 0]} s={[3, 0.92, 1.1]} c="#fffaf3" e={0.12} /><Box p={[0, 0.89, 0]} s={[3.12, 0.18, 1.22]} c="#ff9fbc" e={0.08} />{Array.from({ length: 9 }, (_, i) => <Ball key={i} p={[-1.4 + i * 0.35, 0.78, 0.58]} s={[0.17, 0.12, 0.05]} c="#ffc2d1" />)}</Still>
       <group position={CAKE}><DishStand d={dish} w={CW} /></group>{lit.map((v, i) => <Candle key={i} p={spot(i, lit.length)} c={FIVE[i % 5]} on={v && step !== 'candle'} />)}
       {guests.map((d, i) => { const n = guests.length, x = [-1.75, 1.75, -2.75, 2.75][i]; return <group key={d.id} position={[x, 0, i > 1 || n < 3 ? 0.1 : 0.15]}><Bob by={joy ? 0.18 : 0.04} at={i * 1.3}><PaperDoll d={d} h={1.75} mood={joy ? 'joy' : 'open'} /></Bob></group> })}
-      {s.pets.map((p, i) => <Friend key={p.id} pet={p} p={[-1.35 + i * 0.9, 0, 1.25 + (i % 2) * 0.1]} r={(1.5 - i) * 0.16} size={0.62} pose={step === 'fun' ? 'happy' : 'sit'} hat={['pink', 'sky', 'butter', 'mint'][i]} />)}
+      {/* 친구가 많아도 모두 화면 안에 선다: 사이를 좁히고 앞뒤로 엇갈려 세운다 */}
+      {s.pets.map((p, i) => { const n = s.pets.length, gap = Math.min(0.9, 5.2 / Math.max(1, n - 1)), x = (i - (n - 1) / 2) * gap; return <Friend key={p.id} pet={p} p={[x, 0, 1.25 + (i % 2) * (n > 4 ? 0.45 : 0.1)]} r={-x * 0.12} size={n > 4 ? 0.54 : 0.62} pose={step === 'fun' ? 'happy' : 'sit'} hat={['pink', 'sky', 'butter', 'mint'][i % 4]} /> })}
       {balloons.map((b, i) => !gone.includes(i) && <Float key={i} at={i}><Ball p={b.p} s={[0.27, 0.33, 0.27]} c={b.c} /><Cyl p={[b.p[0], b.p[1] - 0.75, b.p[2]]} a={0.007} b={0.007} h={0.85} c="#ffffff" n={5} /></Float>)}
     </Stage3D></Touch></div>
     <RoomBar />

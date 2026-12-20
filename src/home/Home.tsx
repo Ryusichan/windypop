@@ -25,7 +25,7 @@ const tallDist = () => Math.max(11.6, 22 / Math.max(1, 1.02 / (innerWidth / inne
 export default function Home() {
   const s = useGame((g) => g.s), [land, setLand] = useState(innerWidth > innerHeight), [into, setInto] = useState(false), [hint, setHint] = useState(false)
   const cols = land ? 3 : 2, rows = land ? 2 : 3, list = land ? WIDE : TALL, W = cols * RW + (cols + 1) * T, H = rows * (RH + T)
-  const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.6 / (innerWidth / innerHeight)) : tallDist(), at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 20, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
+  const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.78 / (innerWidth / innerHeight)) : tallDist(), at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 23, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
   const view = useRef(base), eye = useRef<Eye | null>(null), busy = useRef(false)
   useEffect(() => { view.current = { ...base, at: [...base.at] } }, [base])
   useEffect(() => {
