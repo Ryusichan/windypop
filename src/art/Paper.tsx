@@ -27,7 +27,7 @@ const TOOLS: [Tool, string, string, (c: string) => ReactNode][] = [
 const StampTool = ({ c, k }: { c: string; k: string }) => <svg viewBox="0 0 64 64"><path d="M25 6H39Q45 6 43 13L39 25H47Q53 25 53 31V36H11V31Q11 25 17 25H25L21 13Q19 6 25 6Z" fill="#e3b98a" /><rect x="9" y="35" width="46" height="7" rx="3.5" fill="#c99468" /><g transform="translate(32 53)"><Deco k={k} c={c} s={0.95} /></g></svg>
 
 /** 그림용 색: 놀이의 12색에 살구빛·회색·밤색을 더한다 */
-const INKS: [string, string][] = [...Object.entries(COLORS).map(([k, c]) => [c, COLOR_NAMES[k][0]] as [string, string]), ['#ffdfc9', '살구빛'], ['#aab4bf', '회색'], ['#6b4a3a', '밤색']]
+const INKS: [string, string][] = [...Object.entries(COLORS).map(([k, c]) => [c, COLOR_NAMES[k][0]] as [string, string]), ['#ffffff', '하얀색'], ['#ffdfc9', '살구빛'], ['#aab4bf', '회색'], ['#6b4a3a', '밤색']]
 const SIZE = [12, 26, 52]
 
 const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }
@@ -184,7 +184,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
       {tool !== 'bucket' && SIZE.map((s, i) => <button key={s} className={`card size ${size === i ? 'on' : ''}`} aria-label={['가늘게', '보통', '굵게'][i]} onClick={() => { sfx.pop(); setSize(i); say(['가늘게!', '보통!', '굵게!'][i], ['Thin!', 'Medium!', 'Thick!'][i]) }}><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={[7, 14, 23][i]} fill={tool === 'eraser' ? '#d8e2ea' : tool === 'rainbow' ? '#c9b3f2' : ink} /></svg></button>)}
       {tool === 'stamp' && Object.keys(DECO).map((k) => <button key={k} className={`card ${deco === k ? 'on' : ''}`} aria-label={DECO_NAMES[k][0]} onClick={() => { sfx.pop(); setDeco(k); say(...DECO_NAMES[k]) }}><DecoIcon k={k} c={ink} /></button>)}
     </div>
-      <div className="dots">{INKS.map(([c, n]) => <button key={c} className={`dot ${ink === c ? 'on' : ''}`} aria-label={n} style={{ background: c }} onClick={() => { sfx.tap(); setInk(c); say(n); if (tool === 'eraser') setTool('crayon') }} />)}</div></div>
+      <div className="dots">{INKS.map(([c, n]) => <button key={c} className={`dot ${ink === c ? 'on' : ''} ${c === '#ffffff' ? 'white' : ''}`} aria-label={n} style={{ background: c }} onClick={() => { sfx.tap(); setInk(c); say(n); if (tool === 'eraser') setTool('crayon') }} />)}</div></div>
     <Confetti k={yay} />
   </div>
 }
