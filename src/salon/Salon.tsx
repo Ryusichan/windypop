@@ -182,8 +182,8 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     sfx.wear(); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: k }))
     if (!on) say(...PRAISE[(hop + id.charCodeAt(2)) % PRAISE.length])
   }
-  // 끌어다 놓기: 칸을 끌어서 그것이 갈 자리(목걸이는 목, 신발은 발 …)에 놓아야 입는다.
-  // 자리 위에 오면 정해진 위치에 미리 쏙 들어가 보이고, 손을 떼면 입는다. 다른 곳에 놓으면 어디에 놓을지 알려 준다
+  // 끌어다 놓기: 칸을 끌어서 무대(칸 판 밖) 어디에든 놓으면 입는다. 꼭 그 자리(발·목 …)에 맞춰 놓지 않아도 된다 — 작은 손가락으로는 맞추기 어렵다.
+  // 무대 위로 나오면 정해진 위치에 미리 쏙 들어가 보이고, 손을 떼면 입는다. 톡 누르면 놓을 자리를 알려 준다
   const zoom = useRef<SVGGElement>(null)
   const [hover, setHover] = useState<{ id: string; x: number; y: number; in: boolean } | null>(null)
   const [aim, setAim] = useState<{ n: number; box: number[] } | null>(null)
@@ -192,8 +192,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [q.x, q.y]
   }
   const inZone = (id: string, e: { clientX: number; clientY: number }) => {
-    const q = toFig(e), [x, y, w, h] = zoneOf(id, look), m = 30
-    return !!q && q[0] > x - m && q[0] < x + w + m && q[1] > y - m && q[1] < y + h + m
+    void id; return !!toFig(e)
   }
   const over = (id: string, e: { clientX: number; clientY: number } | null) => {
     if (!e) return setHover(null)
