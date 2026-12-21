@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
-const [from, ffmpeg = 'ffmpeg', tempo = '0.85'] = process.argv.slice(2) // tempo: 말 빠르기 (1 = 만든 그대로, 작을수록 천천히. 높낮이는 그대로). 빠르기를 바꾸면 public/voice/en 의 mp3 를 지우고 다시 담는다
+const [from, ffmpeg = 'ffmpeg', tempo = '0.85', pitch = '1.08'] = process.argv.slice(2), PITCH = `asetrate=${Math.round(24000 * pitch)},aresample=24000,atempo=${(tempo / pitch).toFixed(4)}` // pitch: 목소리 높이 (1 = 그대로, 클수록 높고 어린 목소리). // tempo: 말 빠르기 (1 = 만든 그대로, 작을수록 천천히. 높낮이는 그대로). 빠르기를 바꾸면 public/voice/en 의 mp3 를 지우고 다시 담는다
 if (!from) throw Error('만든 폴더를 알려 주세요')
 const out = 'public/voice/en', m = JSON.parse(readFileSync(path.join(from, 'manifest.json'), 'utf8')), key = (t) => t.trim().toLowerCase().replace(/\s+/g, ' ')
 mkdirSync(out, { recursive: true })
@@ -15,7 +15,7 @@ for (const a of m.assets) {
   if (!existsSync(to) || statSync(to).mtimeMs < statSync(src).mtimeMs) {
     // 앞의 조용한 곳을 자르고, 뒤집어서 뒤의 조용한 곳도 자른 뒤 끝에 아주 짧은 여유를 둔다
     const cut = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03'
-    const r = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af', `${cut},areverse,${cut},areverse,atempo=${tempo},apad=pad_dur=0.08`, '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k', to], { encoding: 'utf8' })
+    const r = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af', `${cut},areverse,${cut},areverse,${PITCH},apad=pad_dur=0.08`, '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k', to], { encoding: 'utf8' })
     if (r.status !== 0) { console.error('✗', a.text, r.stderr); continue }
     made++
   }
