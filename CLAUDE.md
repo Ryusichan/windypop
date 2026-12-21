@@ -36,7 +36,7 @@ node tools/test-save.mjs                           # npm run build 뒤에. 첫 �
 node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #gallery 화면 사진
 ```
 새 시험은 `tools/cdp.mjs`의 `open()`을 쓴다: `p.tap(선택자|[x,y])`는 그 자리 맨 위 요소가 맞는지 보고 터치한다. `p.js()`, `p.until()`, `p.shot()`. 개발 모드에서는 `window.game`(zustand 상태)으로 방을 옮기고 저장을 읽는다 (`game.getState().go('fashion')`, `game.getState().s`).
-화면 크기는 아이패드를 먼저 본다 (1180×820, 820×1180, 1024×768, 1366×1024). 휴대폰은 844×390, 412×860.
+화면 크기는 아이패드를 먼저 본다 (1180×820, 820×1180, 1024×768, 1366×1024). 휴대폰은 가로로만 논다(844×390). 세로(412×860)로 열면 `core/Turn.tsx`의 '돌려 줘' 그림이 화면을 덮으니 시험은 가로 크기로 돌린다.
 
 ## 구조
 - Vite 5 · React 18 · TS(strict, 안 쓰는 변수 금지) · Zustand · R3F 8/drei 9. 인형·요리·살롱은 SVG, 집·블록·동물은 Three.js.

@@ -371,3 +371,8 @@ g.plop[transform] { animation: none; }
   .diary .side.low { bottom: calc(12px + var(--sb)); }
   .diary .side.low:not(.left) { right: calc(102px + var(--sr)); }
 }
+/* 아주 낮은 화면 (화면을 키워 둔 휴대폰의 가로): 동물 방 오른쪽 단추 셋이 다 들어오게 사이를 좁히고, 놀이 단추는 아래로 붙인다 */
+@media (orientation: landscape) and (max-height: 240px) {
+  .pets .cam { top: calc(var(--b) + 10px + var(--st)); } .pets .cam.up { top: calc(var(--b) * 2 + 16px + var(--st)); }
+  .pets .foot { align-content: end; }
+}

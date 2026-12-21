@@ -13,11 +13,18 @@ export function Turn() {
   useEffect(() => {
     const f = () => setOn(tall())
     addEventListener('resize', f); addEventListener('orientationchange', f)
-    // 가로로 잠근다. 잠기는 기기(설치한 안드로이드 앱)는 세로로 들어도 화면이 가로 그대로다.
-    // 잠글 수 없는 기기(아이폰, 브라우저 탭)만 아래 그림으로 알려 준다. 첫 손길에 한 번 더 해 본다.
-    const lock = () => { if (phone()) (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => { /* 못 잠그는 기기 */ }) }
-    lock(); addEventListener('pointerdown', lock, { once: true })
-    return () => { removeEventListener('resize', f); removeEventListener('orientationchange', f) }
+    // 가로로 잠근다. 설치한 안드로이드 앱은 바로 잠기고, 브라우저 탭은 화면을 가득 채워야만 잠기므로 손이 닿을 때 가득 채우고 잠근다.
+    // 그래도 못 잠그는 기기(아이폰)만 아래 그림으로 알려 준다.
+    const lock = async () => {
+      const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+      if (!phone() || !so?.lock || so.type.startsWith('landscape') && document.fullscreenElement) return
+      try { await so.lock('landscape') } catch (e) {
+        if ((e as Error).name !== 'SecurityError') return // 잠금이 아예 없는 기기
+        try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await so.lock('landscape') } catch { /* 못 잠그는 기기 */ }
+      }
+    }
+    lock(); addEventListener('pointerup', lock) // 손가락은 뗄 때에야 '사람이 눌렀다'로 쳐 준다
+    return () => { removeEventListener('resize', f); removeEventListener('orientationchange', f); removeEventListener('pointerup', lock) }
   }, [])
   useEffect(() => { if (on) { const t = setTimeout(tell, 400); return () => clearTimeout(t) } }, [on])
   if (!on) return null
