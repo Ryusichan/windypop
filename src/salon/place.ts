@@ -65,8 +65,9 @@ export function boxOf(k: string, l?: Who, wf: Fixes = WEAR_FIX, hf: Fixes = HAIR
 }
 
 /** 긴소매 드레스: 소매 끝(손목이 올 곳) [왼 x, y, 오른 x, y] — 드레스 그림 안에서의 비율(0~1). 드레스 자리를 손봐도 따라간다.
- * 이 드레스를 입으면 몸의 팔을 지우고(팔 가리개 ws…, tools/salon-arms.py) 손만 소매 끝에 그린다. 그래야 소매 옆으로 팔 살이 보이지 않는다 */
-export const SLEEVE: Record<string, number[]> = { d05: [0.3, 0.346, 0.699, 0.346], d18: [0.08, 0.602, 0.929, 0.602], d22: [0.194, 0.39, 0.816, 0.39], d24: [0.196, 0.381, 0.814, 0.381] }
+ * 이 드레스를 입으면 몸의 팔을 지우고(팔 가리개 ws…, tools/salon-arms.py) 손만 소매 끝에 그린다. 그래야 소매 옆으로 팔 살이 보이지 않는다.
+ * 다섯째 값이 1 이면 손을 드레스 위에 그린다 (종 모양 소매: 소매 끝이 치마 앞에 있어서 아래에 그리면 치마에 가려진다). 손목 쪽은 부드럽게 사라져 소매 끝 뒤에서 나온 것처럼 보인다 */
+export const SLEEVE: Record<string, number[]> = { d05: [0.305, 0.36, 0.694, 0.36, 1], d18: [0.08, 0.602, 0.929, 0.602], d22: [0.194, 0.39, 0.816, 0.39], d24: [0.196, 0.381, 0.814, 0.381] }
 /** 손 조각: [몸 그림에서 오릴 네모 x, y, 폭, 높이, 옮길 dx, dy] 둘 (왼손, 오른손) */
 export function hands(l: Who, wf: Fixes = WEAR_FIX) {
   const [, , , , lx, ly, rx, ry] = FITS['w' + bodyOf(l)], c = SLEEVE[l.d!], [x, y, w, h] = boxOf(l.d!, l, wf)
@@ -82,6 +83,8 @@ export function armTurn(l: Who, wf: Fixes = WEAR_FIX): number[][] | null {
   if (!j || a == null || a < 1) return null
   return [[j[0], j[1], a - j[2]], [j[3], j[4], j[5] - a]]
 }
+/** 몸통 띠(겨드랑이~엉덩이): 드레스를 입으면 여기서는 드레스가 덮은 곳에만 몸통을 그린다 — 드레스 옆으로 몸이 비치지 않게 (팔은 그대로) */
+export const torsoBand = (l: Who) => [0, FITS['j' + bodyOf(l)][1] + 45, 1000, 195]
 /** 아래팔과 손을 드레스 위에 한 번 더 그린다 (넓은 치마에 손이 가려지지 않게). 긴소매는 빼고, 손본 값 o 가 0 이면 끈다.
  * [[어깨 축 x, y, 돌릴 각도(안 돌리면 0), 여기부터 아래를 그릴 높이(팔꿈치쯤, 돌리기 전 자리)], [오른 …]] */
 export function armOver(l: Who, wf: Fixes = WEAR_FIX): number[][] | null {
@@ -92,6 +95,8 @@ export function armOver(l: Who, wf: Fixes = WEAR_FIX): number[][] | null {
 }
 /** 팔을 돌릴 때 어깨 바깥쪽: 여기서는 드레스(소매)가 덮은 곳에만 살을 그린다 — 소매 위로 어깨 살이 삐져나오지 않게 */
 export const armZones = (t: number[][]) => [[0, 0, t[0][0], t[0][1] + 30], [t[1][0], 0, 1000 - t[1][0], t[1][1] + 30]]
+/** 어깨를 가려도 되는 드레스 = 소매가 어깨를 덮는 것(ARM 에 든 것)만. 어깨가 드러나는 드레스(끈·오프숄더)는 팔을 돌려도 어깨 살을 그대로 둔다 */
+export const shoulderZones = (l: Who, wf: Fixes = WEAR_FIX) => { const t = l.d && ARM[l.d] && !SLEEVE[l.d] ? armTurn(l, wf) : null; return t ? armZones(t) : [] }
 
 // 개발 때: 맞추기 화면이 hairfix.json·wearfix.json 을 저장할 때마다 화면 전체가 새로 고쳐지지 않게, 이 파일에서 바뀜을 받아 둔다
 // (놀이 화면은 다음에 열 때 새 값을 쓴다)

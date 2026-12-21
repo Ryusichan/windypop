@@ -60,7 +60,7 @@
   </div>
 </div>
 <script type="module">
-import { FITS as FIT, HAIR_FIX, ARM, SLEEVE, armOver, armTurn, armZones, bodyOf, boxOf, fixId, hands } from '/src/salon/place.ts'
+import { FITS as FIT, HAIR_FIX, ARM, SLEEVE, armOver, armTurn, shoulderZones, torsoBand, bodyOf, boxOf, fixId, hands } from '/src/salon/place.ts'
 const SRC = '/salon/'
 let WF = await (await fetch('/__wearfix')).json()
 const $ = (id) => document.getElementById(id)
@@ -94,10 +94,12 @@ function draw(svg, g, opts = {}) {
   const t = l.d && !LONG.includes(l.d) ? armTurn(l, WF) : null
   if (t) turned(svg, l, n, t)
   else if (l.d && SLEEVE[l.d]) longSleeve(svg, l, n)
-  else if (l.d) { put('s' + n); put('p' + n) } else put('t' + n)
+  else if (l.d) { const m = cover(svg, l, true, true); for (const k of ['s' + n, 'p' + n]) { const e = img(k, boxOf(k, l, WF)); svg.append(el('g', { mask: `url(#${m})` }, [e])) } } else put('t' + n)
   const mine = (k) => opts.ghost && S.ghost && parts(item).includes(k) ? { opacity: 0.5 } : {}
   if (S.kind === 'f') parts(item).forEach((k) => put(k, mine(k)))
+  if (l.d && SLEEVE[l.d] && !SLEEVE[l.d][4]) handsDraw(svg, l, n)
   if (l.d) put(l.d, mine(l.d))
+  if (l.d && SLEEVE[l.d]?.[4]) handsDraw(svg, l, n)
   if (l.d) forearm(svg, l, n)
   if (S.kind === 'n') put(item, mine(item))
   if (l.h) put(l.h)
@@ -112,24 +114,29 @@ const FULL = { maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1000, height: 130
 const white = () => el('rect', { width: 1000, height: 1300, fill: '#fff' })
 /** 놀이(Salon.tsx 의 BodyPic·ArmPic)와 같게: 몸통에서 팔을 지우고, 살색 덮개와 돌린 두 팔을 그린다. 어깨 바깥쪽은 드레스가 덮은 곳만 */
 function turned(svg, l, n, t) {
-  const id = 'm' + uid++, bk = 's' + n, z = armZones(t), wb = FIT['w' + bk]
-  const zr = (fill) => z.map(([a, b, c, d]) => el('rect', { x: a, y: b, width: c, height: d, ...(fill ? { fill } : {}) }))
-  const dress = img(l.d, boxOf(l.d, l, WF)); dress.setAttribute('filter', `url(#${id}f)`)
-  const g = el('g', { mask: `url(#${id}z)` })
-  svg.append(
-    el('filter', { id: id + 'f', x: 0, y: 0, width: 1, height: 1 }, [el('feColorMatrix', { values: '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0' })]),
-    el('clipPath', { id: id + 'c' }, zr()),
-    el('mask', { id: id + 'z', ...FULL }, [white(), ...zr('#000'), el('g', { 'clip-path': `url(#${id}c)` }, [dress])]),
-    el('mask', { id: id + 'v', ...FULL }, [white(), img('v' + bk, wb)]),
-    el('mask', { id: id + 'w', ...FULL, style: 'mask-type:alpha' }, [img('w' + bk, wb)]),
-    g)
+  const id = 'm' + uid++, bk = 's' + n, wb = FIT['w' + bk]
+  svg.append(el('mask', { id: id + 'v', ...FULL }, [white(), img('v' + bk, wb)]), el('mask', { id: id + 'w', ...FULL, style: 'mask-type:alpha' }, [img('w' + bk, wb)]))
   const body = img(bk, boxOf(bk, l, WF)); body.setAttribute('mask', `url(#${id}v)`)
   const patch = img('p' + n, boxOf('p' + n, l, WF)); patch.setAttribute('mask', `url(#${id}v)`)
-  g.append(body, patch)
+  svg.append(el('g', { mask: `url(#${cover(svg, l, true)})` }, [body, patch]))
+  const g = el('g', { mask: `url(#${cover(svg, l, false)})` }); svg.append(g)
   t.forEach(([cx, cy, deg], i) => {
     const arm = img(bk, boxOf(bk, l, WF)); arm.setAttribute('mask', `url(#${id}w)`)
     g.append(el('g', { transform: `rotate(${deg} ${cx} ${cy})` }, [el('clipPath', { id: id + i }, [el('rect', { x: i * 500, y: 0, width: 500, height: 1300 })]), el('g', { 'clip-path': `url(#${id + i})` }, [arm])]))
   })
+}
+/** 드레스가 덮은 곳만 남기는 가리개 (놀이의 CoverMask 와 같게): 어깨 바깥쪽 + (band) 몸통 띠. arms = 팔은 남긴다. 가리개 이름을 돌려준다 */
+function cover(svg, l, band, arms) {
+  const id = 'm' + uid++, z = [...shoulderZones(l, WF), ...(band ? [torsoBand(l)] : [])]
+  const zr = (fill) => z.map(([a, b, c, d]) => el('rect', { x: a, y: b, width: c, height: d, ...(fill ? { fill } : {}) }))
+  const dress = img(l.d, boxOf(l.d, l, WF)); dress.setAttribute('filter', `url(#${id}f)`)
+  const keep = [dress]
+  if (arms) keep.push(el('g', { filter: `url(#${id}f)` }, [img('ws' + String(l.g).padStart(2, '0'), FIT['ws' + String(l.g).padStart(2, '0')])]))
+  svg.append(
+    el('filter', { id: id + 'f', x: 0, y: 0, width: 1, height: 1 }, [el('feColorMatrix', { values: '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0' })]),
+    el('clipPath', { id: id + 'c' }, zr()),
+    el('mask', { id, ...FULL }, [white(), ...zr('#000'), el('g', { 'clip-path': `url(#${id}c)` }, keep)]))
+  return id
 }
 /** 아래팔과 손을 드레스 위에 (놀이의 ForearmPic 과 같게) */
 function forearm(svg, l, n) {
@@ -149,10 +156,18 @@ function longSleeve(svg, l, n) {
   const id = 'm' + uid++, bk = 's' + n, wb = FIT['w' + bk]
   svg.append(el('mask', { id, ...FULL }, [white(), img('w' + bk, wb), img('v' + bk, wb)]))
   const body = img(bk, boxOf(bk, l, WF)); body.setAttribute('mask', `url(#${id})`)
-  svg.append(body, img('p' + n, boxOf('p' + n, l, WF)))
+  svg.append(el('g', { mask: `url(#${cover(svg, l, true)})` }, [body, img('p' + n, boxOf('p' + n, l, WF))]))
+}
+/** 긴소매의 손: 소매 끝에. 종 모양 소매(다섯째 값 1)는 드레스 위에, 손목 쪽이 부드럽게 사라지게 */
+function handsDraw(svg, l, n) {
+  const id = 'm' + uid++, bk = 's' + n, over = !!SLEEVE[l.d][4]
+  svg.append(el('mask', { id: id + 'w', ...FULL, style: 'mask-type:alpha' }, [img('w' + bk, FIT['w' + bk])]))
   hands(l, WF).forEach(([cx, cy, cw, ch, dx, dy], i) => {
-    const hand = img(bk, boxOf(bk, l, WF)); hand.setAttribute('clip-path', `url(#${id + 'h' + i})`)
-    svg.append(el('g', { transform: `translate(${dx} ${dy})` }, [el('clipPath', { id: id + 'h' + i }, [el('rect', { x: cx, y: cy, width: cw, height: ch })]), hand]))
+    const hand = img(bk, boxOf(bk, l, WF)); hand.setAttribute('mask', `url(#${id}w)`)
+    svg.append(el('g', { transform: `translate(${dx} ${dy})` }, [
+      el('linearGradient', { id: id + 'g' + i, gradientUnits: 'userSpaceOnUse', x1: 0, y1: cy + 6, x2: 0, y2: cy + 22 }, [el('stop', { offset: 0, 'stop-color': '#000' }), el('stop', { offset: 1, 'stop-color': '#fff' })]),
+      el('mask', { id: id + i, ...FULL }, [el('rect', { x: cx, y: cy, width: cw, height: ch, fill: over ? `url(#${id + 'g' + i})` : '#fff' })]),
+      el('g', { mask: `url(#${id + i})` }, [hand])]))
   })
 }
 /** 고른 것 둘레로 확대 */
