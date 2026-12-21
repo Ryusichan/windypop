@@ -110,6 +110,37 @@ function utter(line: string, lang: 'ko' | 'en') {
   u.pitch = lang === 'en' ? 1.05 : 1.25; u.rate = lang === 'en' ? 0.92 : 0.95
   return u
 }
+// ---------------------------------------------------------------- 녹음된 영어 목소리
+// public/voice/en 에 미리 만들어 둔 영어 녹음이 있으면 기기 목소리 대신 그것을 튼다 (만드는 법: tools/voice-pack.mjs, 출처: docs/소스와라이선스.md).
+// 목록(index.json: 영어 문장 → 파일)에 없는 말, 아직 소리를 낼 수 없는 때(첫 손길 전), 파일을 못 받은 때는 기기 목소리로 말한다.
+const VOICE = import.meta.env.BASE_URL + 'voice/en/'
+let REC: Record<string, string> | null = null, vctx: AudioContext | null = null, recTurn = 0, recNow: AudioBufferSourceNode | null = null
+const recBuf = new Map<string, Promise<AudioBuffer>>()
+const recKey = (t: string) => t.trim().toLowerCase().replace(/\s+/g, ' ')
+if (typeof window !== 'undefined') {
+  void fetch(VOICE + 'index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && typeof j === 'object') REC = j }).catch(() => {})
+  // 소리는 손이 닿은 뒤에야 낼 수 있다 (효과음과 따로: 효과음을 꺼도 안내 음성은 나온다)
+  const wake = () => { try { vctx ??= new (window.AudioContext || (window as any).webkitAudioContext)(); if (vctx.state !== 'running') void vctx.resume() } catch { /* 소리 없는 기기 */ } }
+  for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, wake, { capture: true, passive: true })
+}
+function recLoad(f: string) {
+  let b = recBuf.get(f)
+  if (!b) { b = fetch(VOICE + f + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no voice')))).then((a) => vctx!.decodeAudioData(a)); recBuf.set(f, b); b.catch(() => recBuf.delete(f)); if (recBuf.size > 60) recBuf.delete(recBuf.keys().next().value as string) }
+  return b
+}
+const recStop = () => { recTurn++; const s = recNow; recNow = null; try { s?.stop() } catch { /* 이미 끝남 */ } }
+/** 녹음이 있으면 틀고 true. 못 틀게 되면 miss 를 부른다 */
+function recPlay(line: string, done: (() => void) | undefined, miss: () => void) {
+  // 낱말에 느낌표만 붙인 말("Strawberry!")은 낱말 녹음을 쓴다
+  const k = recKey(line), f = REC?.[k] ?? REC?.[k.replace(/[!?.~]+$/, '')], c = vctx
+  if (!f || !c || c.state !== 'running') return false
+  const n = ++recTurn
+  recLoad(f).then((buf) => { if (n !== recTurn) return; const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.onended = () => { if (recNow === s) { recNow = null; done?.() } }; recNow = s; s.start() }).catch(() => { if (n === recTurn) miss() })
+  return true
+}
+/** 지금 영어 녹음으로 말하는 중인가 (시험용) */
+export const recorded = () => !!recNow
+
 /** 말한다. 앞말은 끊는다. 영어가 켜져 있으면 영어로만, 섞어 말하기면 한국어 뒤에 짧은 영어를 덧붙인다 (en 은 사전에 없을 때 쓸 영어). done 은 말이 끝났을 때 (말이 안 나오는 기기에서는 바로) */
 export function say(ko: string, en?: string, done?: () => void) {
   const same = last[0] === ko
@@ -119,18 +150,25 @@ export function say(ko: string, en?: string, done?: () => void) {
   // 같은 말을 또 할 때는 영어를 다시 붙이지 않는다 (말이 길어지지 않게)
   const more = lang === 'ko' && set.mix && !same ? tail(ko, en) : ''
   if (line) caption(more ? `${line}  ${more}` : line)
-  if (!('speechSynthesis' in window)) return done?.()
-  speechSynthesis.cancel()
+  recStop()
+  const tts = 'speechSynthesis' in window
+  if (tts) speechSynthesis.cancel()
   if (!set.voice || !line) return done?.()
-  const u = utter(line, lang), u2 = more ? utter(more, 'en') : null
-  if (!u) return done?.()
-  if (done) (u2 ?? u).onend = done
-  speechSynthesis.speak(u)
-  if (u2) speechSynthesis.speak(u2)
+  const speak = () => {
+    if (!tts) return done?.()
+    const u = utter(line, lang), u2 = more ? utter(more, 'en') : null
+    if (!u) return done?.()
+    if (done) (u2 ?? u).onend = done
+    speechSynthesis.speak(u)
+    if (u2) speechSynthesis.speak(u2)
+  }
+  // 영어는 녹음된 목소리를 먼저 찾는다
+  if (lang === 'en' && recPlay(line, done, speak)) return
+  speak()
 }
 export const again = () => say(...last)
 export const lastLine = () => last[0]
-export const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); caption('') }
+export const hush = () => { recStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); caption('') }
 
 /** 받침이 있는 이름은 "구름이"처럼 부른다 (뒤에 가·랑·를·도·야 가 자연스럽게 붙는다) */
 const closed = (n: string) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0 }

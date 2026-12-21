@@ -9,5 +9,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return
   // 화면은 새 것 먼저(없으면 담아 둔 것), 나머지는 담아 둔 것 먼저 (파일 이름에 판 번호가 들어 있다)
   if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).catch(() => caches.match('./index.html', ANY)))
+  // 영어 녹음은 많아서 미리 담지 않고, 한 번 들은 것만 따로 담아 둔다 (판이 바뀌어도 남는다)
+  else if (u.pathname.includes('/voice/')) e.respondWith(caches.open('wp-voice-1').then((k) => k.match(e.request, ANY).then((r) => r || fetch(e.request).then((n) => { if (n.ok) e.waitUntil(k.put(e.request, n.clone())); return n }))))
   else e.respondWith(caches.match(e.request, ANY).then((r) => r || fetch(e.request).then((n) => { if (n.ok && u.pathname.includes('/assets/')) { const c = n.clone(); e.waitUntil(caches.open(V).then((k) => k.put(e.request, c))) } return n })))
 })
