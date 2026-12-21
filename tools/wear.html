@@ -48,6 +48,7 @@
         <div style="flex:1;display:flex;flex-direction:column;gap:8px">
           <div class="row"><button id="smaller">－</button><input type="range" id="size" min="60" max="140" step="0.5" /><button id="bigger">＋</button></div>
           <div class="row" id="armrow"><b style="font-size:14px">팔 벌리기</b><input type="range" id="arm" min="0" max="36" step="0.5" /><button id="armoff" title="팔을 돌리지 않고 몸 그대로">그대로</button></div>
+          <div class="row" id="overrow"><button id="over" title="아래팔과 손을 드레스 위에 그리기">손을 옷 위로</button></div>
           <div class="val" id="val"></div>
           <div class="row"><button id="reset">처음대로</button><button id="ghost">반투명</button><button id="dress" title="드레스를 입은 몸으로 보기">드레스</button><button id="hair">머리</button></div>
         </div>
@@ -59,7 +60,7 @@
   </div>
 </div>
 <script type="module">
-import { FITS as FIT, HAIR_FIX, ARM, SLEEVE, armTurn, armZones, bodyOf, boxOf, fixId, hands } from '/src/salon/place.ts'
+import { FITS as FIT, HAIR_FIX, ARM, SLEEVE, armOver, armTurn, armZones, bodyOf, boxOf, fixId, hands } from '/src/salon/place.ts'
 const SRC = '/salon/'
 let WF = await (await fetch('/__wearfix')).json()
 const $ = (id) => document.getElementById(id)
@@ -97,6 +98,7 @@ function draw(svg, g, opts = {}) {
   const mine = (k) => opts.ghost && S.ghost && parts(item).includes(k) ? { opacity: 0.5 } : {}
   if (S.kind === 'f') parts(item).forEach((k) => put(k, mine(k)))
   if (l.d) put(l.d, mine(l.d))
+  if (l.d) forearm(svg, l, n)
   if (S.kind === 'n') put(item, mine(item))
   if (l.h) put(l.h)
   if (S.kind === 'e') parts(item).forEach((k) => put(k, mine(k)))
@@ -129,6 +131,19 @@ function turned(svg, l, n, t) {
     g.append(el('g', { transform: `rotate(${deg} ${cx} ${cy})` }, [el('clipPath', { id: id + i }, [el('rect', { x: i * 500, y: 0, width: 500, height: 1300 })]), el('g', { 'clip-path': `url(#${id + i})` }, [arm])]))
   })
 }
+/** 아래팔과 손을 드레스 위에 (놀이의 ForearmPic 과 같게) */
+function forearm(svg, l, n) {
+  const t = armOver(l, WF); if (!t) return
+  const id = 'm' + uid++, bk = 's' + n
+  svg.append(el('mask', { id: id + 'w', ...FULL, style: 'mask-type:alpha' }, [img('w' + bk, FIT['w' + bk])]))
+  t.forEach(([cx, cy, deg, cut], i) => {
+    const arm = img(bk, boxOf(bk, l, WF)); arm.setAttribute('mask', `url(#${id}w)`)
+    svg.append(el('g', { transform: `rotate(${deg} ${cx} ${cy})` }, [
+      el('linearGradient', { id: id + 'g' + i, gradientUnits: 'userSpaceOnUse', x1: 0, y1: cut - 12, x2: 0, y2: cut + 12 }, [el('stop', { offset: 0, 'stop-color': '#000' }), el('stop', { offset: 1, 'stop-color': '#fff' })]),
+      el('mask', { id: id + i, ...FULL }, [el('rect', { x: i * 500, y: 0, width: 500, height: 1300, fill: `url(#${id + 'g' + i})` })]),
+      el('g', { mask: `url(#${id + i})` }, [arm])]))
+  })
+}
 /** 긴소매: 놀이와 같게 몸의 팔을 지우고 손만 소매 끝으로 옮겨 그린다 */
 function longSleeve(svg, l, n) {
   const id = 'm' + uid++, bk = 's' + n, wb = FIT['w' + bk]
@@ -155,7 +170,8 @@ function render() {
   const f = WF[fixId(S.id)] ?? { dx: 0, dy: 0, k: 1 }
   $('size').value = (f.k * 100).toFixed(1)
   const arm = S.kind === 'd' && !LONG.includes(S.id) ? (WF[S.id]?.a ?? ARM[S.id] ?? 0) : null
-  $('armrow').style.display = arm == null ? 'none' : ''
+  $('armrow').style.display = $('overrow').style.display = arm == null ? 'none' : ''
+  $('over').classList.toggle('on', WF[S.id]?.o !== 0)
   if (arm != null) $('arm').value = arm
   $('val').textContent = `${S.id}  ${f.k.toFixed(3)}배  옮김 ${f.dx}, ${f.dy}` + (arm == null ? '' : `  팔 ${arm}°`)
   $('tip').textContent = TIP[S.kind]
@@ -215,6 +231,7 @@ document.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const [
 $('smaller').onclick = () => scale(1 / 1.01); $('bigger').onclick = () => scale(1.01)
 $('size').oninput = () => { fix().k = $('size').value / 100; tidy(fix()); render(); save() }
 $('arm').oninput = () => { fix().a = +$('arm').value; render(); save() }
+$('over').onclick = () => { const f = fix(); if (f.o === 0) delete f.o; else f.o = 0; render(); save() }
 $('armoff').onclick = () => { fix().a = 0; render(); save() }
 $('reset').onclick = () => { delete WF[fixId(S.id)]; render(); save() }
 $('ghost').onclick = () => { S.ghost = !S.ghost; render() }

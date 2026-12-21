@@ -4,7 +4,7 @@ import FIT from './fit.json'
 import HFIX from './hairfix.json'
 import WFIX from './wearfix.json'
 
-export type Fix = { dx: number; dy: number; k: number; ears?: boolean; a?: number }
+export type Fix = { dx: number; dy: number; k: number; ears?: boolean; a?: number; o?: number }
 export type Fixes = Record<string, Fix>
 export const FITS = FIT as unknown as Record<string, number[]>
 export const HAIR_FIX = HFIX as unknown as Fixes
@@ -81,6 +81,14 @@ export function armTurn(l: Who, wf: Fixes = WEAR_FIX): number[][] | null {
   const a = wf[l.d]?.a ?? ARM[l.d], j = FITS['j' + bodyOf(l)]
   if (!j || a == null || a < 1) return null
   return [[j[0], j[1], a - j[2]], [j[3], j[4], j[5] - a]]
+}
+/** 아래팔과 손을 드레스 위에 한 번 더 그린다 (넓은 치마에 손이 가려지지 않게). 긴소매는 빼고, 손본 값 o 가 0 이면 끈다.
+ * [[어깨 축 x, y, 돌릴 각도(안 돌리면 0), 여기부터 아래를 그릴 높이(팔꿈치쯤, 돌리기 전 자리)], [오른 …]] */
+export function armOver(l: Who, wf: Fixes = WEAR_FIX): number[][] | null {
+  if (!l.d || SLEEVE[l.d] || wf[l.d]?.o === 0) return null
+  const j = FITS['j' + bodyOf(l)], w = FITS['w' + bodyOf(l)], t = armTurn(l, wf)
+  if (!j || !w) return null
+  return [0, 1].map((i) => [j[i * 3], j[i * 3 + 1], t ? t[i][2] : 0, j[i * 3 + 1] + (w[5 + i * 2] - j[i * 3 + 1]) * 0.55])
 }
 /** 팔을 돌릴 때 어깨 바깥쪽: 여기서는 드레스(소매)가 덮은 곳에만 살을 그린다 — 소매 위로 어깨 살이 삐져나오지 않게 */
 export const armZones = (t: number[][]) => [[0, 0, t[0][0], t[0][1] + 30], [t[1][0], 0, 1000 - t[1][0], t[1][1] + 30]]
