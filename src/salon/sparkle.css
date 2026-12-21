@@ -5,8 +5,7 @@
 @keyframes sparkglow { 0% { opacity: 0; } 30% { opacity: .55; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .salon .spark, .salon .spark-glow { animation-duration: .01s; } }
 /* 끌어다 놓을 자리: 분홍 점선이 숨 쉬듯 반짝 */
-.salon .aim { fill: #ff8fb11f; stroke: #ff8fb1; stroke-width: 5; stroke-dasharray: 14 10; animation: aim 1.1s ease-in-out infinite; pointer-events: none; }
-@keyframes aim { 50% { opacity: .35; } }
-.salon .aim { vector-effect: non-scaling-stroke; }
+/* 놓을 자리를 알려 주던 분홍 점선은 보이지 않게 했다 (보호자 요청). 자리 계산과 시험은 그대로 */
+.salon .aim { display: none; }
 /* 화장 도구를 고르면 얼굴에 바로 칠한다 */
 .salon svg.guest.painting { pointer-events: auto; touch-action: none; cursor: crosshair; }
