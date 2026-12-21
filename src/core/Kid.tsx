@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { KID, useGame } from './store'
+import { hex } from './colors'
 
 /**
  * 걸어 다니는 3D 아이 (대표 캐릭터). 출처: docs/소스와라이선스.md
@@ -24,6 +25,8 @@ const URL = import.meta.env.BASE_URL + 'pets/kid.glb', LEG = 1.65, HIP = 0.244, 
 /** 만세 팔 각도, 박수 [위팔 모으기, 아래팔 모으기], 앉을 때 치마 [앞으로 눕히기, 위로, 앞으로, 옆·길이·앞뒤 늘이기] */
 /** 안기 [팔 앞으로, 위팔 모으기, 아래팔 모으기, 인형 잡힌 손끝 자리 x, y, z] */
 const HUG = [0.85, 0.7, 0.9, -0.065, 0.68, 0.24]
+/** 목걸이 길 [옆 너비, 어깨 높이, 늘어지는 깊이, 앞뒤 가운데, 앞으로 나오는 만큼] */
+const NECK = [0.15, 0.6, 0.1, 0.03, 0.135]
 const CHEER = 1.75, CLAP = [0.5, 0.5], SKIRT = { sit: [-0.9, 0.02, 0.06, 0.15, 0.3, 0.3], squat: [-0.7, 0.02, 0.05, 0.15, 0.3, 0.3] }
 /** 토끼 인형을 드는 손과 그 위 팔뼈 */
 const DOLL = ['hand.L', 'lowerArm.L']
@@ -80,6 +83,30 @@ function bunny() {
   g.userData.flops = flops
   return g
 }
+/** 구슬 한 알 (반지름 1). 모양은 구슬 꿰기(doll/beads)의 이름을 따른다 */
+function bead3(k: string, c: string) {
+  const m = new THREE.MeshStandardMaterial({ color: hex(c || 'pink'), roughness: 0.35, metalness: 0 })
+  const flat = (sh: THREE.Shape) => { const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }); g.translate(0, 0, -0.25); return g }
+  let g: THREE.BufferGeometry
+  if (k === 'heart' || k === 'berry') { const h = new THREE.Shape(); h.moveTo(0, -0.95); h.bezierCurveTo(-1.7, 0.1, -0.85, 1.35, 0, 0.5); h.bezierCurveTo(0.85, 1.35, 1.7, 0.1, 0, -0.95); g = flat(h) }
+  else if (k === 'star') { const h = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.55 : 1.2; h[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } g = flat(h) }
+  else if (k === 'cube') g = new THREE.BoxGeometry(1.5, 1.5, 1.5)
+  else if (k === 'gem') g = new THREE.OctahedronGeometry(1.15)
+  else g = new THREE.SphereGeometry(k === 'pearl' ? 0.8 : 1, 16, 12)
+  const o = new THREE.Group(); o.add(new THREE.Mesh(g, m))
+  if (k === 'flower') { (o.children[0] as THREE.Mesh).scale.setScalar(0.55); (m as THREE.MeshStandardMaterial).color.set('#ffdf7e'); for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5, q = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), new THREE.MeshStandardMaterial({ color: hex(c || 'lavender'), roughness: 0.4 })); q.position.set(Math.cos(a) * 0.75, Math.sin(a) * 0.75, -0.1); o.add(q) } }
+  return o
+}
+/** 목걸이가 지나는 길 (모델 좌표, a 는 가운데가 0 인 각도): 어깨에서 가슴 앞으로 늘어진다 */
+const neckAt = (a: number) => new THREE.Vector3(Math.sin(a) * NECK[0], NECK[1] - Math.cos(a) * NECK[2], NECK[3] + Math.cos(a) * NECK[4])
+/** 구슬 목걸이를 다시 만든다. list 는 "모양:색,모양:색…" */
+function stringBeads(to: THREE.Group, list: string) {
+  for (const c of [...to.children]) { to.remove(c); c.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } }) }
+  const l = list.split(',').filter(Boolean), n = l.length; if (!n) return
+  const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => neckAt(-1.35 + (i * 2.7) / 12)), false), 24, 0.005, 5), new THREE.MeshStandardMaterial({ color: '#e8cfa8', roughness: 0.8 })); to.add(line)
+  const gap = Math.min(0.3, 2.3 / n), r = Math.min(0.024, 0.2 / n + 0.008)
+  l.forEach((b, i) => { const [k, c] = b.split(':'), a = (i - (n - 1) / 2) * gap, o = bead3(k, c), p = neckAt(a); o.position.copy(p); o.scale.setScalar(r); o.rotation.set(-0.35, a * 0.8, 0); to.add(o) })
+}
 /** 얼굴에 덧그리는 표정 부품 (모델 좌표): 웃는 입, 활짝 벌린 입, 동그란 입, 눈꺼풀과 눈웃음 */
 function faceParts() {
   const g = new THREE.Group(), dark = new THREE.MeshBasicMaterial({ color: '#8f3044' }), lash = new THREE.MeshBasicMaterial({ color: '#4a3028' })
@@ -96,10 +123,12 @@ function faceParts() {
   return { g, smile, joy, wow, up, down }
 }
 
-function Body({ pose, face, h }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h: number }) {
+function Body({ pose, face, h, beads }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h: number; beads?: string }) {
   const g = useGLTF(URL), paint = useGame((s) => s.s.kid)
+  // 구슬 꿰기에서 걸어 준 목걸이를 걸고 다닌다 (지금 고른 인형의 목걸이와 같은 것)
+  const mine = useGame((s) => { const d = s.s.dolls.find((x) => x.id === s.s.doll) ?? s.s.dolls[0], n = d?.wear?.neck; return n?.id === 'beads' ? n.c ?? '' : '' }), worn = beads ?? mine
   // 재질은 아이마다 따로 (색을 바꿔도 받아 온 모델은 그대로)
-  const [o, f, mouth, eyes, dark, doll] = useMemo(() => {
+  const [o, f, mouth, eyes, dark, doll, neck] = useMemo(() => {
     const c = clone(g.scene), mouths: THREE.Object3D[] = [], eyes: THREE.Object3D[] = [], held: THREE.Object3D[] = [], dark: { m: THREE.Mesh; open: THREE.BufferGeometry; shut: THREE.BufferGeometry }[] = []
     c.traverse((m) => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = true; q.frustumCulled = false; q.material = (q.material as THREE.Material).clone(); const n = (q.material as THREE.Material).name; if (n.startsWith('back_')) q.visible = false /* 등에 멘 곰 인형과 가방 끈은 뺀다 (대신 토끼 인형을 손에 든다) */; if (n === 'fix_dark') q.geometry = frontOnly(q.geometry); if (n === 'fix_mouth') mouths.push(q); if (n === 'eyes' || n === 'fix_white') eyes.push(q); if (n === 'fix_dark') dark.push({ m: q, open: q.geometry, shut: noPupil(q.geometry) }) } })
     c.getObjectByName('hips')?.add(skirt())
@@ -108,9 +137,12 @@ function Body({ pose, face, h }: { pose: MutableRefObject<KidPose>; face?: Mutab
       if (hand && arm) { c.updateMatrixWorld(true); const hp = hand.getWorldPosition(new THREE.Vector3()), dir = hp.clone().sub(arm.getWorldPosition(new THREE.Vector3())).normalize(), d = bunny(); d.position.copy(hp).addScaledVector(dir, 0.05); d.scale.setScalar(1.3); c.add(d); hand.attach(d); d.userData.p = d.position.clone(); held.push(d) } }
     // 표정 부품은 처음 자세일 때 모델 좌표로 놓고 머리뼈에 붙인다
     const fp = faceParts(); c.updateMatrixWorld(true); c.add(fp.g); c.getObjectByName('head')?.attach(fp.g)
-    return [c, fp, mouths, eyes, dark, held[0]] as const
+    // 구슬 목걸이 자리 (가슴뼈에 붙는다)
+    const nk = new THREE.Group(); c.add(nk); (c.getObjectByName('chest') ?? c).attach(nk)
+    return [c, fp, mouths, eyes, dark, held[0], nk] as const
   }, [g])
   useEffect(() => { o.traverse((m) => { const q = m as THREE.Mesh, mt = q.material as THREE.MeshStandardMaterial, k = q.isMesh ? PART[mt.name] : undefined; if (k) mt.color.set(paint[k] ?? KID[k]) }) }, [o, paint])
+  useEffect(() => { stringBeads(neck, worn) }, [neck, worn])
   const B = useMemo(() => { const b = (n: string) => o.getObjectByName(n) ?? o.getObjectByName(n.replace('.', '')); return { hips: b('hips'), spine: b('spine'), head: b('head'), aL: b('upperArm.L'), aR: b('upperArm.R'), fL: b('lowerArm.L'), fR: b('lowerArm.R'), skirt: o.getObjectByName('skirtMesh'), lL: b('upperLeg.L'), lR: b('upperLeg.R'), sL: b('lowerLeg.L'), sR: b('lowerLeg.R') } }, [o])
   const mix = useMemo(() => new THREE.AnimationMixer(o), [o]), now = useRef<Clip | ''>(''), made = useRef<{ k: KidPose; w: number }>({ k: 'idle', w: 0 }), time = useRef(0), blink = useRef(2)
   const acts = useMemo(() => Object.fromEntries(g.animations.map((a) => { const c = mix.clipAction(a); if (ONCE.includes(a.name as KidPose)) { c.setLoop(THREE.LoopOnce, 1); c.clampWhenFinished = true } return [a.name, c] })) as Partial<Record<Clip, THREE.AnimationAction>>, [g, mix])
@@ -174,5 +206,5 @@ function Body({ pose, face, h }: { pose: MutableRefObject<KidPose>; face?: Mutab
   })
   return <primitive object={o} scale={h / TALL} />
 }
-/** pose.current 를 바꾸면 그 움직임을 한다. face 를 주면 그 얼굴을, 없으면 자세에 맞는 얼굴을 짓는다. h 는 키 */
-export const Kid = ({ pose, face, h = 1.4 }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h?: number }) => <Suspense fallback={null}><Body pose={pose} face={face} h={h} /></Suspense>
+/** pose.current 를 바꾸면 그 움직임을 한다. face 를 주면 그 얼굴을, 없으면 자세에 맞는 얼굴을 짓는다. h 는 키. beads 를 주면 그 구슬 목걸이를 건다 ('' 는 안 건다; 안 주면 저장된 목걸이) */
+export const Kid = ({ pose, face, h = 1.4, beads }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h?: number; beads?: string }) => <Suspense fallback={null}><Body pose={pose} face={face} h={h} beads={beads} /></Suspense>
