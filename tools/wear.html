@@ -136,7 +136,7 @@ function turned(svg, l, n, t) {
   const g = el('g', { mask: `url(#${cover(svg, l, false)})` }); svg.append(g)
   t.forEach(([cx, cy, deg], i) => {
     const arm = img(bk, boxOf(bk, l, WF)); arm.setAttribute('mask', `url(#${id}w)`)
-    g.append(el('g', { transform: `rotate(${deg} ${cx} ${cy})` }, [el('clipPath', { id: id + i }, [el('rect', { x: i * 500, y: 0, width: 500, height: 1300 })]), el('g', { 'clip-path': `url(#${id + i})` }, [arm])]))
+    g.append(el('g', { transform: `rotate(${deg} ${cx} ${cy})` }, [el('clipPath', { id: id + i }, [el('rect', { x: i * 500, y: 0, width: 500, height: 1300 })]), el('g', { 'clip-path': `url(#${id + i})` }, [img('r' + bk, wb), arm])]))
   })
 }
 /** 드레스가 덮은 곳만 남기는 가리개 (놀이의 CoverMask 와 같게): 어깨 바깥쪽 + (band) 몸통 띠. arms = 팔은 남긴다. 가리개 이름을 돌려준다 */

@@ -2,6 +2,7 @@
 - 긴소매 드레스를 입으면 앱이 이 가리개로 몸의 팔을 지우고(소매 옆으로 살이 보이지 않게), 손만 소매 끝으로 옮겨 그린다.
 - 찾는 법: 줄마다 몸을 가로로 훑어, 몸통과 떨어진 바깥 덩어리 = 팔. 겨드랑이 위(몸통과 붙은 곳)는 겨드랑이 x 바깥쪽을 팔로 본다.
 - fit.json 'ws01' 등 = [가리개 x, y, 폭, 높이, 왼 손목 x, y, 오른 손목 x, y] (1000×1300 틀). 손목 = 팔 아래쪽에서 가장 가는 곳.
+- rs01….webp = 팔 안쪽 채움(팔 가리개와 같은 자리·크기). 돌린 팔 아래에 같이 돌려 그린다.
 - fit.json 'js01' 등 = [왼 어깨 축 x, y, 왼팔 기울기(도), 오른 어깨 축 x, y, 오른팔 기울기]. 짧은 소매 드레스는 팔을 이 축으로 돌려 소매 방향에 맞춘다.
 쓰는 법: python tools/salon-arms.py [미리보기.png]   (scipy 필요)"""
 import json, sys
@@ -15,7 +16,7 @@ for n in [f's{g:02d}' for g in range(1, 11)]:
     x, y, w, h = fit[n][:4]
     im = np.zeros((1300, 1000, 4), np.uint8); im[y:y + h, x:x + w] = np.asarray(Image.open(f'public/salon/{n}.webp').convert('RGBA').resize((w, h)))
     A = im[..., 3] > 128; sh = int(fit['b' + n][0])
-    arm = np.zeros_like(A); wr = []; jt = []; tops = []
+    arm = np.zeros_like(A); wr = []; jt = []; tops = []; fill = np.zeros((1300, 1000, 4), float)
     for side in (-1, 1):
         rows = {}
         for r in range(sh + 60, 900):
@@ -43,6 +44,20 @@ for n in [f's{g:02d}' for g in range(1, 11)]:
         for r in range(sh + 25, top):
             if side < 0: arm[r, :ax] |= A[r, :ax]
             else: arm[r, ax:] |= A[r, ax:]
+        # 팔 안쪽 채움(rs01…): 겨드랑이 위는 몸통과 붙어 있어 곧게 잘린다. 팔을 돌리면 그 잘린 선이 보이므로,
+        # 겨드랑이 아래 팔 안쪽 선을 위로 이어 그 사이를 팔 살색(같은 줄의 팔 안쪽 색)으로 채운 조각을 만든다
+        rr = [r for r in range(top + 4, min(top + 46, bot))]
+        ka, kb = np.polyfit(rr, [rows[r][1] if side < 0 else rows[r][0] for r in rr], 1)
+        for r in range(sh + 25, top + 8):
+            edge = ax if r < top else (rows[r][1] if side < 0 else rows[r][0])
+            tx = int(round(float(np.clip(ka * r + kb, edge - 34, edge + 34))))
+            col = None
+            for d in range(5, 40):  # 팔 안쪽에서 바깥으로 가며 흰 속옷이 아닌 살색을 찾는다
+                c = im[r, edge + d * side]
+                if c[3] > 200 and not (c[:3].min() > 140 and int(c[:3].max()) - int(c[:3].min()) < 40): col = c[:3]; break
+            if col is None: continue
+            a0, a1 = (edge - 4, tx) if side < 0 else (tx, edge + 4)
+            if a1 > a0: fill[r, a0:a1 + 1, :3] = col; fill[r, a0:a1 + 1, 3] = 1
         # 손목: 손끝에서 위로 68~98 사이에서 가장 가는 줄
         cand = [r for r in rows if bot - 98 < r < bot - 68]
         wy = min(cand, key=lambda r: rows[r][1] - rows[r][0]); wr += [float(round((rows[wy][0] + rows[wy][1]) / 2, 1)), int(wy)]
@@ -68,6 +83,9 @@ for n in [f's{g:02d}' for g in range(1, 11)]:
     fr = soft(white & near & ~ndimage.binary_erosion(patch, iterations=4))
     o = np.zeros((y1 - y0, x1 - x0, 4), np.uint8); o[..., 3] = (M[y0:y1, x0:x1] * 255).astype(np.uint8)  # 검은 그림: 몸 가리개(밝기)에 얹으면 그 자리가 지워진다
     Image.fromarray(o).save(f'public/salon/w{n}.webp', 'WEBP', lossless=True)
+    fa = ndimage.gaussian_filter(fill[..., 3], 1.2); fc = np.stack([ndimage.gaussian_filter(fill[..., c] * fill[..., 3], (4, 1.2)) for c in range(3)], -1) / np.maximum(ndimage.gaussian_filter(fill[..., 3], (4, 1.2)), 1e-3)[..., None]
+    o = np.dstack([fc, fa * 255]).clip(0, 255).astype(np.uint8)[y0:y1, x0:x1]
+    Image.fromarray(o).save(f'public/salon/r{n}.webp', 'WEBP', quality=82, alpha_quality=90)
     # 몸통 가리개(vs01…): 팔을 돌려 그릴 때 몸통에서 지울 곳 = 겨드랑이부터 아래의 팔과 흰 속옷 자국. 어깨는 몸통에 남겨서 돌린 팔과 사이에 틈이 안 생긴다
     ramp = np.zeros((1300, 1000))
     for half, t in ((slice(0, 500), tops[0]), (slice(500, 1000), tops[1])): ramp[:, half] = np.clip((np.arange(1300) - (t - 26)) / 20, 0, 1)[:, None]

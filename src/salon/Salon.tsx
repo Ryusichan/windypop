@@ -100,7 +100,8 @@ async function cutCanvas(h: string, l: Look, W: number, H: number, k: number, bo
 const bodyKey = (l: Look) => (l.d ? 's' : 't') + String(l.g).padStart(2, '0')
 const shoeHide = (l: Look) => !l.f ? [] : ['L', 'R'].map((s) => { const [x, y, w] = boxOf(l.f + s, l); return [x - 25, y + 2, w + 50, 1300 - y] }) // 2 만큼 겹쳐서 이음매 선이 안 보이게
 const FULL = { maskUnits: 'userSpaceOnUse' as const, x: 0, y: 0, width: 1000, height: 1300 }
-/** 팔 가리개 그림 (ws… 팔, vs… 팔을 돌릴 때 몸통에서 지울 곳): 검은 그림이라 밝기 가리개에 얹으면 그 자리가 지워진다 */
+/** 팔 가리개 그림 (ws… 팔, vs… 팔을 돌릴 때 몸통에서 지울 곳): 검은 그림이라 밝기 가리개에 얹으면 그 자리가 지워진다.
+ * rs… 는 같은 자리의 팔 안쪽 채움(살색): 돌린 팔 아래에 깔아 겨드랑이 위의 잘린 선을 메운다 */
 const ArmMask = ({ p, bk }: { p: string; bk: string }) => { const [x, y, w, h] = FITS['w' + bk]; return <image href={SRC + p + bk + '.webp'} x={x} y={y} width={w} height={h} /> }
 /** 드레스가 덮은 곳만 남기는 가리개: 팔을 돌릴 때의 어깨 바깥쪽 + (band) 몸통 띠. arms = 몸 그림에 팔이 붙어 있으면 팔은 남긴다 */
 function CoverMask({ id, l, band, arms }: { id: string; l: Look; band?: boolean; arms?: boolean }) {
@@ -142,7 +143,7 @@ function ArmPic({ l }: { l: Look }) {
       <CoverMask id={id + 'z'} l={l} />
       {armTurn(l)!.map(([cx, cy, deg], i) => <g key={i} transform={`rotate(${deg} ${cx} ${cy})`}>
         <clipPath id={id + i}><rect x={i * 500} y="0" width="500" height="1300" /></clipPath>
-        <g clipPath={`url(#${id + i})`}><image href={SRC + bk + '.webp'} x={x} y={y} width={w} height={h} mask={`url(#${id}w)`} /></g>
+        <g clipPath={`url(#${id + i})`}><ArmMask p="r" bk={bk} /><image href={SRC + bk + '.webp'} x={x} y={y} width={w} height={h} mask={`url(#${id}w)`} /></g>
       </g>)}
     </g>
   </>
@@ -195,12 +196,13 @@ async function turnCanvas(l: Look, W: number, H: number, k: number, part: 'body'
     for (const [a, b, c, d] of shoeHide(l)) og.clearRect(a * k, b * k, c * k, d * k)
     cut(); await coverCut(og, l, W, H, k, true)
   } else {
-    const pk = 'p' + bk.slice(1), p = await loadPic(SRC + pk + '.webp'), [px, py, pw, ph] = boxOf(pk, l), wm = await loadPic(SRC + 'w' + bk + '.webp')
+    const pk = 'p' + bk.slice(1), p = await loadPic(SRC + pk + '.webp'), [px, py, pw, ph] = boxOf(pk, l), wm = await loadPic(SRC + 'w' + bk + '.webp'), rf = await loadPic(SRC + 'r' + bk + '.webp')
     if (p) { og.drawImage(p, px * k, py * k, pw * k, ph * k); cut(); await coverCut(og, l, W, H, k, true) }
     const [ar, ag] = mk()
     for (let i = 0; i < 2 && im && wm; i++) {
       const [c, cg] = mk()
       cg.drawImage(wm, ax * k, ay * k, aw * k, ah * k); cg.globalCompositeOperation = 'source-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
+      if (rf) { cg.globalCompositeOperation = 'destination-over'; cg.drawImage(rf, ax * k, ay * k, aw * k, ah * k) }
       cg.clearRect(i ? 0 : 500 * k, 0, 500 * k, H)
       ag.save(); ag.translate(t[i][0] * k, t[i][1] * k); ag.rotate(t[i][2] * Math.PI / 180); ag.translate(-t[i][0] * k, -t[i][1] * k); ag.drawImage(c, 0, 0); ag.restore()
     }
