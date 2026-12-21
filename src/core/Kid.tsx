@@ -26,6 +26,8 @@ const URL = import.meta.env.BASE_URL + 'pets/kid.glb', LEG = 1.65, HIP = 0.244, 
 /** 만세 팔 각도, 박수 [위팔 모으기, 아래팔 모으기], 앉을 때 치마 [앞으로 눕히기, 위로, 앞으로, 옆·길이·앞뒤 늘이기] */
 /** 안기 [팔 앞으로, 위팔 모으기, 아래팔 모으기, 인형 잡힌 손끝 자리 x, y, z] */
 const HUG = [0.85, 0.7, 0.9, -0.065, 0.68, 0.24]
+/** 앉으면 토끼 인형은 무릎 위에 앉는다 (몸 뒤로 숨지 않게): 좌우, 높이 보탬, 앞 */
+const LAP = [0, -0.06, 0.3]
 /** 목걸이 길 [옆 너비, 어깨 높이, 늘어지는 깊이, 앞뒤 가운데, 앞으로 나오는 만큼] */
 const NECK = [0.15, 0.6, 0.1, 0.03, 0.135]
 const CHEER = 1.75, CLAP = [0.5, 0.5], SKIRT = { sit: [-0.9, 0.02, 0.06, 0.15, 0.3, 0.3], squat: [-0.7, 0.02, 0.05, 0.15, 0.3, 0.3] }
@@ -198,13 +200,13 @@ function Body({ pose, face, h, beads, mute }: { pose: MutableRefObject<KidPose>;
     // 토끼 인형은 손이 어디를 보든 아래로 늘어진다
     if (doll?.parent) { doll.parent.getWorldQuaternion(tmp.q); o.getWorldQuaternion(tmp.q0); tmp.q.premultiply(tmp.q0.invert()); doll.quaternion.copy(tmp.q.invert())
       // 안을 때는 인형을 손에서 가슴 앞으로 옮긴다
-      const hw = k === 'hug' ? w : 0; doll.position.copy(doll.userData.p); if (hw) doll.position.lerp(doll.parent.worldToLocal(o.localToWorld(tmp.v2.set(HUG[3], HUG[4], HUG[5]))), hw)
+      const lap = k === 'sit', hw = k === 'hug' || lap ? w : 0; doll.position.copy(doll.userData.p); if (hw) doll.position.lerp(doll.parent.worldToLocal(o.localToWorld(lap ? tmp.v2.set(LAP[0], HUG[4] - (HIP + LIFT - 0.1) + LAP[1], LAP[2]) : tmp.v2.set(HUG[3], HUG[4], HUG[5]))), hw)
       // 손이 움직인 만큼(가속) 마디마다 뒤처져 흔들리고, 스스로 잦아든다. 가만히 있을 때도 아주 조금 흔들린다
       const hp = o.worldToLocal(doll.parent.getWorldPosition(tmp.v)), sw = sway.current, lim = (v: number, a: number) => Math.max(-a, Math.min(a, v))
       if (!sw.ok) { sw.p.copy(hp); sw.ok = true }
-      const vx = (hp.x - sw.p.x) / dt, vz = (hp.z - sw.p.z) / dt, acx = lim((vx - sw.vx) / dt, 28) + Math.sin(t * 2.1) * 1.2, acz = lim((vz - sw.vz) / dt, 28) + Math.sin(t * 1.7 + 1) * 0.8; sw.p.copy(hp); sw.vx = vx; sw.vz = vz
+      const sd = Math.max(dt, 0.004), vx = (hp.x - sw.p.x) / sd, vz = (hp.z - sw.p.z) / sd, acx = lim((vx - sw.vx) / sd, 28) + Math.sin(t * 2.1) * 1.2, acz = lim((vz - sw.vz) / sd, 28) + Math.sin(t * 1.7 + 1) * 0.8; sw.p.copy(hp); sw.vx = vx; sw.vz = vz
       const fl = doll.userData.flops as Flop[], lay = Math.acos(lim((hp.y - 0.05) / 0.3, 1) < 0 ? 0 : lim((hp.y - 0.05) / 0.3, 1)); sw.lay += (lay - sw.lay) * Math.min(1, dt * 8); fl[0].rz = sw.lay * 0.95 * (1 - hw)
-      for (const f of fl) { f.vz += (-f.k * f.az - 4.2 * f.vz - f.gain * acx) * dt; f.az = lim(f.az + f.vz * dt, 1); f.vx += (-f.k * f.ax - 4.2 * f.vx + f.gain * acz) * dt; f.ax = lim(f.ax + f.vx * dt, 1); f.o.rotation.set(f.rx + (f.hx - f.rx) * hw + f.ax, 0, f.rz + (f.hz - f.rz) * hw + f.az) } }
+      for (const f of fl) { if (!(f.az + f.vz + f.ax + f.vx < 9)) f.az = f.vz = f.ax = f.vx = 0 /* 시간이 0인 프레임에서 숫자가 깨져도 인형이 사라지지 않게 */; f.vz += (-f.k * f.az - 4.2 * f.vz - f.gain * acx) * dt; f.az = lim(f.az + f.vz * dt, 1); f.vx += (-f.k * f.ax - 4.2 * f.vx + f.gain * acz) * dt; f.ax = lim(f.ax + f.vx * dt, 1); f.o.rotation.set(f.rx + (f.hx - f.rx) * hw + f.ax, 0, f.rz + (f.hz - f.rz) * hw + f.az) } }
     // ---- 얼굴: 웃는 입·활짝·동그란 입을 덧그리고, 가끔 눈을 깜빡인다
     const fc = face?.current ?? MOOD[p]; blink.current -= dt; if (blink.current < -0.13) blink.current = 2.4 + Math.random() * 2.6
     const shut = blink.current < 0 && fc !== 'joy'
