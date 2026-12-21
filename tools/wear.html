@@ -91,12 +91,26 @@ function draw(svg, g, opts = {}) {
   svg.replaceChildren()
   const l = look(g), n = nn(g), item = S.id
   const put = (k, extra) => svg.append(img(k, boxOf(k, l, WF), extra))
+  // 몸은 한 묶음으로: 신발을 볼 때는 놀이처럼 신발 자리(신발 위 끝부터 아래)를 지운다
+  const real = svg, bk = (l.d ? 's' : 't') + n, shoes = S.kind === 'f' ? parts(item).map((k) => boxOf(k, l, WF)) : []
+  svg = el('g'); real.append(svg)
   const t = l.d && !LONG.includes(l.d) ? armTurn(l, WF) : null
   if (t) turned(svg, l, n, t)
   else if (l.d && SLEEVE[l.d]) longSleeve(svg, l, n)
   else if (l.d) { const m = cover(svg, l, true, true); for (const k of ['s' + n, 'p' + n]) { const e = img(k, boxOf(k, l, WF)); svg.append(el('g', { mask: `url(#${m})` }, [e])) } } else put('t' + n)
+  if (shoes.length) {
+    const id = 'm' + uid++
+    real.append(el('mask', { id, ...FULL }, [white(), ...shoes.map(([x, y, w]) => el('rect', { x: x - 25, y: y + 2, width: w + 50, height: 1300 - y, fill: '#000' }))]))
+    svg.setAttribute('mask', `url(#${id})`)
+  }
+  svg = real
   const mine = (k) => opts.ghost && S.ghost && parts(item).includes(k) ? { opacity: 0.5 } : {}
-  if (S.kind === 'f') parts(item).forEach((k) => put(k, mine(k)))
+  if (S.kind === 'f') {
+    parts(item).forEach((k) => put(k, mine(k)))
+    // 신발 구멍 안에만 발을 다시 얹는다 (놀이의 FootPic 과 같게) — 신은 것처럼 보인다
+    const id = 'm' + uid++, foot = img(bk, boxOf(bk, l, WF)); foot.setAttribute('mask', `url(#${id})`)
+    svg.append(el('mask', { id, ...FULL }, parts(item).map((k) => img('u' + k, boxOf(k, l, WF)))), foot)
+  }
   if (l.d && SLEEVE[l.d] && !SLEEVE[l.d][4]) handsDraw(svg, l, n)
   if (l.d) put(l.d, mine(l.d))
   if (l.d && SLEEVE[l.d]?.[4]) handsDraw(svg, l, n)
