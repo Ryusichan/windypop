@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Pet, PetHome, Worn } from '../core/types'
@@ -9,6 +9,7 @@ import { Btn, CameraIcon, CheckIcon, DragCard, Hand, RoomBar, TrashIcon } from '
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { say, named, hey } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { Kid, type KidPose } from '../core/Kid'
 import type { V3 } from '../core/mover'
 import { ToolIcon } from '../fashion/art'
 import { Ball, Box, Lathe } from '../core/kit'
@@ -101,18 +102,23 @@ export default function PetRoom() {
 }
 function Room({ pet }: { pet: Pet }) {
   const s = useGame((g) => g.s), [mode, setMode] = useState<Mode>('idle'), [toys, setToys] = useState(false), [wash, setWash] = useState(0), [suds, setSuds] = useState(0), [puff, setPuff] = useState({ k: 0, at: [0, 1, 0] as V3, c: '#ff8fb0', heart: true }), [tip, setTip] = useState<{ x: number; y: number } | null>(null), [cover, setCover] = useState(false), [ready, setReady] = useState(false), [wear, setWear] = useState<string | null>(null), [eyes, setEyes] = useState(false), [shot, setShot] = useState<string | null>(null), [flash, setFlash] = useState(0), [demo, setDemo] = useState<{ k: Trick; n: number } | null>(null), [pick, setPick] = useState(false)
-  const view = useRef<View>({ yaw: 0, pitch: 0.3, dist: 8.6 * NEAR, at: [0, 0.75, 0], min: 4, max: NEAR < 1 ? 14.5 : 12, lo: 0.12, hi: 0.9, roam: 1.5, swing: 0.6 }), eye = useRef<Eye | null>(null), name = pet.name, rubbed = useRef(0), last = useRef({ x: 0, y: 0 }), beat = useRef(0), seen = useRef(pet.seen), trail = useRef<{ x: number; y: number }[]>([]), done = useRef(new Set<Trick>())
+  const view = useRef<View>({ yaw: 0, pitch: 0.3, dist: 8.6 * NEAR, at: [0, 0.75, 0], min: 4, max: NEAR < 1 ? 14.5 : 12, lo: 0.12, hi: 0.9, roam: 1.5, swing: 0.6 }), eye = useRef<Eye | null>(null), name = pet.name, rubbed = useRef(0), last = useRef({ x: 0, y: 0 }), beat = useRef(0), seen = useRef(pet.seen), trail = useRef<{ x: number; y: number }[]>([]), done = useRef(new Set<Trick>()), miss = useRef(0)
   const me = () => useGame.getState().s.pets.find((p) => p.id === pet.id)!
+  // 신나게 놀면 조금 출출해지고 조금 지저분해진다 (빼는 값). 그래도 20 아래로는 안 내려간다
+  const up = (v: number, d = 0) => (d < 0 ? Math.max(Math.min(v, 20), v + d) : Math.min(100, v + d))
   const give = (f: Partial<Record<'food' | 'clean' | 'joy' | 'love', number>>) => {
     const was = me().love
-    edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + (f.food ?? 0)), clean: Math.min(100, p.clean + (f.clean ?? 0)), joy: Math.min(100, p.joy + (f.joy ?? 0)), love: p.love + (f.love ?? 0), seen: Date.now() } : p)) })
+    edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: up(p.food, f.food), clean: up(p.clean, f.clean), joy: up(p.joy, f.joy), love: p.love + (f.love ?? 0), seen: Date.now() } : p)) })
     const now = me().love, toy = TOYS.find((t) => t[3] > was && t[3] <= now)
     const trick = TRICKS.find((t) => t.love > was && t.love <= now)
     if (toy) setTimeout(() => { sfx.yay(); say(`${named(name)}랑 더 친해졌어! 새 놀이가 생겼네!`, 'A new game!') }, 2500)
     else if (trick) setTimeout(() => { sfx.yay(); say(`${named(name)}랑 더 친해졌어! 새 재주를 배웠대!`, 'A new trick!') }, 2500)
     if (now >= 15) award('friend')
   }
-  const love = (c = '#ff8fb0', heart = true) => setPuff((p) => ({ k: p.k + 1, at: [brain.m.p[0], brain.m.p[1] + 0.9, brain.m.p[2]], c, heart }))
+  // 3D 아이는 방 한쪽에 앉아 구경한다. 동물이 좋아하면 만세, 재주를 부리면 박수, 춤출 때는 같이 춘다
+  const kid = useRef<KidPose>('sit'), kidT = useRef(0)
+  const kidDo = (p: KidPose, ms = 1800) => { kid.current = p; clearTimeout(kidT.current); kidT.current = window.setTimeout(() => { kid.current = 'sit' }, ms) }
+  const love = (c = '#ff8fb0', heart = true) => { if (heart) kidDo(brain.mode === 'trick' ? 'clap' : 'cheer'); setPuff((p) => ({ k: p.k + 1, at: [brain.m.p[0], brain.m.p[1] + 0.9, brain.m.p[2]], c, heart })) }
   const voice = () => petVoice(pet.id)
   // ---- 방 꾸미기
   const home = s.petHome, [part, setPart] = useState<Tab>('wall'), [spot, setSpot] = useState(-1)
@@ -127,22 +133,25 @@ function Room({ pet }: { pet: Pet }) {
   const heard = useRef<(e: Say) => void>(() => {}), brain = useMemo(() => new Brain(pet.id, (e) => heard.current(e)), [])
   heard.current = (e) => {
     switch (e) {
-      case 'hello': { voice(); love(); const h = (Date.now() - seen.current) / 36e5; say(h > 20 ? `${named(name)}가 정말 보고 싶었대! 와 줘서 고마워!` : `안녕! ${named(name)}야. 나랑 놀자!`, 'Hello! Play with me!'); break }
+      case 'hello': { voice(); love(); const h = (Date.now() - seen.current) / 36e5; say(h > 20 ? `어서 와! ${named(name)}랑 같이 놀자!` : `안녕! ${named(name)}야. 나랑 놀자!`, 'Hello! Play with me!'); break }
       case 'came': voice(); love(); break
       case 'ate': give({ food: 34, love: 1 }); love(); sfx.yay(); say('냠냠! 배가 볼록해졌어!', 'Yummy! Thank you!'); break
-      case 'fetched': give({ joy: 12, love: 1 }); love(); voice(); say('물어 왔어! 또 던져 줘!', 'Again, again!'); award('ball'); break
+      case 'fetched': give({ joy: 12, love: 1, food: -5, clean: -3 }); love(); voice(); say('물어 왔어! 또 던져 줘!', 'Again, again!'); award('ball'); break
       case 'hidden': setEyes(false); sfx.ding(); say(`${named(name)}가 어디 숨었을까? 찾아봐!`, 'Where am I?'); break
       case 'nothere': sfx.pop(); say(['여기는 꽃이 있네!', '여기엔 없네. 다른 데도 볼까?'][Math.floor(Math.random() * 2)], 'Not here!'); break
-      case 'found': give({ joy: 14, love: 1 }); sfx.yay(); love(); say(`찾았다! ${name} 여기 있었네!`, 'You found me!'); setTimeout(() => { if (brain.mode === 'hide') setEyes(true) }, 2700); break
+      case 'found': give({ joy: 14, love: 1, food: -4 }); sfx.yay(); love(); say(`찾았다! ${name} 여기 있었네!`, 'You found me!'); setTimeout(() => { if (brain.mode === 'hide') setEyes(true) }, 2700); break
       case 'pounce': give({ joy: 3 }); sfx.pop(); if (Math.random() < 0.3) { love(); voice() } break
       case 'pop': give({ joy: 2 }); sfx.pop(); break
       case 'inbed': setReady(true); say(`${named(name)}가 졸린가 봐. 이불을 덮어 줄까?`, 'So sleepy…'); break
       case 'asleep': give({ joy: 12, love: 1 }); sfx.ding(); sfx.purr(); say(`쉿, ${named(name)}가 코 잠들었어.`, 'Good night.'); break
       case 'woke': setMode('idle'); setCover(false); setReady(false); voice(); say('잘 잤다! 기지개 쭉!', 'Good morning!'); break
       case 'shaken': say(WASH[2][1], WASH[2][2]); setWash(2); break
-      case 'trick': { const k = brain.last; const t = TRICKS.find((x) => x.k === k); give({ joy: 8, love: 1 }); love(); voice(); if (t) say(t.ko, t.en); if (k) done.current.add(k); award('trick'); break }
-      case 'tilt': { voice(); const t = TRICKS.find((x) => x.love <= me().love && !done.current.has(x.k)) ?? TRICKS[Math.floor(Math.random() * 3)]; showDemo(t.k); break }
-      case 'danced': give({ joy: 12, love: 1 }); love(); setMode('idle'); say('신나게 춤췄다!', 'That was fun!')
+      case 'trick': { const k = brain.last; const t = TRICKS.find((x) => x.k === k); give({ joy: 8, love: 1, food: -2 }); love(); voice(); if (t) say(t.ko, t.en); if (k) done.current.add(k); miss.current = 0; award('trick'); break }
+      case 'tilt': { voice(); const t = TRICKS.find((x) => x.love <= me().love && !done.current.has(x.k)) ?? TRICKS[Math.floor(Math.random() * 3)]; showDemo(t.k)
+        // 두 번 갸웃했으면 손가락 모양이 서툴러도 친구가 알아서 해 준다 (막히는 곳이 없게)
+        if (++miss.current >= 2) { miss.current = 0; setTimeout(() => { if (brain.mode === 'trick') doTrick(t.k) }, 1900) }
+        break }
+      case 'danced': give({ joy: 12, love: 1, food: -5, clean: -3 }); love(); setMode('idle'); say('신나게 춤췄다!', 'That was fun!')
     }
   }
   const showDemo = (k: Trick) => { const t = TRICKS.find((x) => x.k === k)!; setDemo((d) => ({ k, n: (d?.n ?? 0) + 1 })); say(t.hint) }
@@ -150,11 +159,11 @@ function Room({ pet }: { pet: Pet }) {
   const go = (m: Mode, ko = '', en?: string) => { setToys(false); setDemo(null); setMode(m); setCover(false); setReady(false); setWash(0); setSuds(0); setTip(null); setEyes(m === 'hide'); brain.set(m); if (m === 'idle') brain.step = 1; if (ko) say(ko, en); const [dist, at]: [number, V3] = m === 'bath' ? [6.2, [0, 0.55, 0.4]] : m === 'dress' ? [6.8, [0, 0.05, 0.9]] : m === 'sleep' ? [6.4, [2, 0.3, -0.4]] : m === 'deco' ? (NEAR < 1 ? [14.2 / NEAR, [0, -0.6, 0]] : [9.6, [0, -0.3, 0]]) : m === 'feed' ? [6.8, [-1, 0.05, 0.5]] : m === 'trick' ? [7.2, [0, 0.5, 0.9]] : m === 'hide' ? [8.6 / NEAR ** 1.4, [0, 0.75, 0]] : [8.6, [0, 0.75, 0]]; view.current = { ...view.current, yaw: 0, pitch: 0.3, dist: dist * NEAR, at } }
 
   useEffect(() => {
-    // 오래 안 왔어도 조금 출출할 뿐이다 (20 아래로는 안 내려간다)
-    const h = (Date.now() - pet.seen) / 36e5, dn = (v: number) => Math.round(Math.max(Math.min(v, 20), v - h * 2))
-    edit((g) => { g.pet = pet.id; g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: dn(p.food), clean: dn(p.clean), joy: dn(p.joy), seen: Date.now() } : p)) })
+    // 안 온 동안에는 배부름·깨끗함·기분이 줄지 않는다 (자주 안 와도 벌이 없다). 줄어드는 것은 같이 놀 때뿐이다 (아래 give)
+    edit((g) => { g.pet = pet.id; g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, seen: Date.now() } : p)) })
     if (import.meta.env.DEV) (window as unknown as { brain: unknown }).brain = brain
   }, [])
+  useEffect(() => { clearTimeout(kidT.current); kid.current = mode === 'dance' ? 'dance' : 'sit'; return () => clearTimeout(kidT.current) }, [mode])
   useEffect(() => { if (mode === 'dance') { const t = setInterval(() => [0, 1, 2].forEach((i) => setTimeout(() => sfx.pop(), i * 220)), 900); return () => clearInterval(t) } }, [mode])
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot) }, [shot])
 
@@ -202,6 +211,11 @@ function Room({ pet }: { pet: Pet }) {
     },
   }
   const toss = (e: { clientX: number; clientY: number }) => { const f = floor(e); if (f && brain.step === 0) { brain.toss(f); sfx.whee() } }
+  // 먹을 것은 끌어서 그릇에 넣어야 한다. 바닥에 놓으면 다시 해 본다 (꾸중은 없다)
+  const bowlAt = () => new THREE.Vector3(BOWL[0], 0.25, BOWL[2])
+  const inBowl = (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e)?.ray; return !!r && r.distanceToPoint(bowlAt()) < 0.62 }
+  const drop = (k: string, e: { clientX: number; clientY: number }) => { if (inBowl(e)) return feed(k); if (brain.step === 1 || brain.step === 2) return; brain.treat = false; sfx.pop(); say('어, 바닥에 놓였네. 그릇에 쏙 넣어 볼까?', 'Try the bowl!') }
+  useEffect(() => { if (import.meta.env.DEV) (window as unknown as { bowlXY: unknown }).bowlXY = () => { const c = eye.current; if (!c) return null; const v = bowlAt().project(c.camera), b = c.el.getBoundingClientRect(); return [b.left + ((v.x + 1) / 2) * b.width, b.top + ((1 - v.y) / 2) * b.height] } }, [])
   const feed = (k: string) => { if (brain.step === 1 || brain.step === 2) return; brain.treat = false; brain.feed(k); sfx.put(); say(k === 'treat' ? '간식이다! 신난다!' : '밥 먹자! 냠냠!', 'Dinner time!'); let i = 0; const t = setInterval(() => { if (brain.step === 2) sfx.munch(); if (++i > 8 || brain.mode !== 'feed') clearInterval(t) }, 620) }
   const dressUp = (id: string, c?: string) => {
     const w = PET_WEAR[id], on = me().wear[w.slot]
@@ -212,7 +226,7 @@ function Room({ pet }: { pet: Pet }) {
 
   const now = s.pets.find((p) => p.id === pet.id)!, dark = mode === 'sleep'
   return <div className="room full pets" style={{ background: dark ? '#5d5580' : '#ffe4d6' }}>
-    <div className="stage"><Touch view={view} eye={eye} {...touch}><Stage3D fov={34} at={[0, 3, 9]}><Rig view={view} eye={eye} speed={4} /><Scene home={home} spot={mode === 'deco' && part === 'item' ? spot : -2} brain={brain} pet={now} mode={mode} foam={mode === 'bath' ? (wash === 2 ? 0 : suds) : 0} dark={dark} blanket={cover} puff={puff} /></Stage3D></Touch></div>
+    <div className="stage"><Touch view={view} eye={eye} {...touch}><Stage3D fov={34} at={[0, 3, 9]}><Rig view={view} eye={eye} speed={4} /><Scene home={home} spot={mode === 'deco' && part === 'item' ? spot : -2} brain={brain} pet={now} mode={mode} foam={mode === 'bath' ? (wash === 2 ? 0 : suds) : 0} dark={dark} blanket={cover} puff={puff} kid={kid} /></Stage3D></Touch></div>
     <RoomBar back={mode === 'idle' ? undefined : () => go('idle', `${named(name)}랑 또 뭐 하고 놀까?`)}><div className="bars"><Ring v={now.food} c="#ffb48a">{ART.feed}</Ring><Ring v={now.clean} c="#8fd0f5">{ART.bath}</Ring><Ring v={now.joy} c="#ff9db5"><PetFace id={pet.id} shut={now.joy > 70} /></Ring></div></RoomBar>
     {mode === 'idle' && <>
       <div className="side left"><Btn label="친구 바꾸기" on onTap={() => { setPick(true); sfx.pop(); say('누구랑 놀까?', 'Who shall we play with?') }}><PetFace id={pet.id} /></Btn></div>
@@ -222,7 +236,7 @@ function Room({ pet }: { pet: Pet }) {
     {mode === 'deco' && <><div className="side left decotabs">{([['wall', '벽지'], ['floor', '바닥'], ['rug', '깔개'], ['bed', '침대'], ['item', '물건 놓기']] as [Tab, string][]).map(([k, n]) => <Btn key={k} label={n} on={part === k} onTap={() => { setPart(k); say(n + '!') }}>{k === 'item' ? <ItemArt id="bear" c="brown" /> : <PartArt part={k} id={home[k].id} c={home[k].c} />}</Btn>)}</div>
       <div className="tray mini decotray"><div className="cards">{part === 'item' ? Object.entries(ITEMS).map(([k, w]) => { const on = home.items[spot]?.id === k; return <DragCard key={k} label={w.name[0]} on={on} art={<ItemArt id={k} c={on ? home.items[spot]!.c : w.c} />} onTap={() => place(k)} onDrop={(e) => place(k, e)} />}) : LISTS[part].map(([k, n, en]) => <button key={k} className={`card ${home[part].id === k ? 'on' : ''}`} aria-label={n} onClick={() => { change((h) => ({ ...h, [part]: { id: k, c: h[part].c } })); say(n, en) }}><PartArt part={part} id={k} c={home[part].c} /></button>)}</div>
         {(part !== 'item' || home.items[spot]) && <div className="dots">{part === 'item' && <Btn label="치우기" className="small" onTap={() => { put(spot, null); sfx.pop() }}><TrashIcon /></Btn>}{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(part === 'item' ? home.items[spot]?.c : home[part].c) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { say(...COLOR_NAMES[c]); if (part === 'item') put(spot, { ...home.items[spot]!, c }); else change((h) => ({ ...h, [part]: { ...h[part], c } })) }} />)}</div>}</div></>}
-    {mode === 'feed' && <div className="tray mini"><div className="cards">{FOODS.map(([k, n]) => <DragCard key={k} label={n} art={ART[k]} onTap={() => feed(k)} onMove={(e) => { brain.treat = !!e && brain.step === 0 }} onDrop={() => feed(k)} />)}</div></div>}
+    {mode === 'feed' && <div className="tray mini"><div className="cards">{FOODS.map(([k, n]) => <DragCard key={k} label={n} art={ART[k]} onTap={() => { sfx.tap(); say('끌어서 그릇에 쏙 넣어 줘!', 'Drag it into the bowl!') }} onMove={(e) => { brain.treat = !!e && brain.step === 0 }} onDrop={(e) => drop(k, e)} />)}</div></div>}
     {mode === 'trick' && <div className="tray mini"><div className="cards">{TRICKS.filter((t) => t.love <= now.love).map((t) => <Btn key={t.k} label={t.hint} className="card" on={demo?.k === t.k} onTap={() => showDemo(t.k)}><TrickArt k={t.k} /></Btn>)}</div></div>}
     {mode === 'trick' && demo && <div className="trickdemo" key={demo.n} onAnimationEnd={() => setDemo(null)}><svg viewBox="-120 -120 240 240"><Hand x={0} y={0} d={TRICKS.find((t) => t.k === demo.k)!.d} /></svg></div>}
     {mode === 'sleep' && ready && !cover && <div className="tray mini"><div className="cards"><DragCard className="want" label="이불" art={ART.blanket} onTap={() => { setCover(true); brain.cover(); sfx.wear(); say('이불을 덮었어. 살살 쓰다듬어 줘.', 'Night night.') }} onDrop={() => { setCover(true); brain.cover(); sfx.wear(); say('이불을 덮었어. 살살 쓰다듬어 줘.', 'Night night.') }} /></div></div>}
@@ -240,7 +254,7 @@ const Ring = ({ v, c, children }: { v: number; c: string; children: ReactNode })
 // ---------------------------------------------------------------- 3D 방
 const FOOD_C: Record<string, string> = { kibble: '#b07a56', fish: '#8fc7ee', meat: '#d98a5f', milk: '#ffffff', treat: '#f3c98f' }
 
-function Scene({ home, spot, brain, pet, mode, foam, dark, blanket, puff }: { home: PetHome; /** 고른 자리. -1 은 빈자리 모두, -2 는 안 보임 */ spot: number; brain: Brain; pet: Pet; mode: Mode; foam: number; dark: boolean; blanket: boolean; puff: { k: number; at: V3; c: string; heart: boolean } }) {
+function Scene({ home, spot, brain, pet, mode, foam, dark, blanket, puff, kid }: { kid: MutableRefObject<KidPose>; home: PetHome; /** 고른 자리. -1 은 빈자리 모두, -2 는 안 보임 */ spot: number; brain: Brain; pet: Pet; mode: Mode; foam: number; dark: boolean; blanket: boolean; puff: { k: number; at: V3; c: string; heart: boolean } }) {
   const g = useRef<THREE.Group>(null), ball = useRef<THREE.Group>(null), wand = useRef<THREE.Group>(null), act = useRef(brain.act), hides = useRef<(THREE.Group | null)[]>([]), bub = useRef<THREE.InstancedMesh>(null), drops = useRef<THREE.Group>(null), hemi = useRef<THREE.HemisphereLight>(null), sun = useRef<THREE.DirectionalLight>(null), quilt = useRef<THREE.Group>(null), zs = useRef<THREE.Group>(null), M = useMemo(() => new THREE.Matrix4(), [])
   useFrame(({ camera, clock }, raw) => {
     const t = clock.elapsedTime, dt = Math.min(raw, 0.05)
@@ -260,9 +274,10 @@ function Scene({ home, spot, brain, pet, mode, foam, dark, blanket, puff }: { ho
   const zGeo = useMemo(() => { const s = new THREE.Shape(); s.moveTo(-0.1, 0.12); for (const [x, y] of [[0.1, 0.12], [0.1, 0.07], [-0.035, -0.07], [0.1, -0.07], [0.1, -0.12], [-0.1, -0.12], [-0.1, -0.07], [0.035, 0.07], [-0.1, 0.07]]) s.lineTo(x, y); return new THREE.ShapeGeometry(s) }, [])
   return <><color attach="background" args={[dark ? '#5d5580' : '#ffe4d6']} /><hemisphereLight ref={hemi} args={[dark ? '#b8b0ff' : '#ffffff', '#ffd9c9', 1.75]} /><directionalLight ref={sun} position={[4, 8, 6]} intensity={1.7} color="#fff3e2" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} />
     <Still k={JSON.stringify(home) + dark + (mode === 'hide')}><PetHouse dark={dark} home={home} hide={mode === 'hide'} /></Still>{spot > -2 && <Spots spot={spot} home={home} />}
+    <group position={innerWidth < innerHeight ? [1.05, 0, 1.9] : [2.75, 0, 1.45]} rotation-y={-0.7}><Kid pose={kid} h={1.25} /></group>
     {/* 밥그릇 */}
     <group position={BOWL}><Lathe c="#ff9db5" p={[[0, 0.02], [0.3, 0.02], [0.4, 0.2], [0.36, 0.22], [0.3, 0.1], [0, 0.1]]} /></group>
-    <Bowl brain={brain} />
+    <Bowl brain={brain} />{mode === 'feed' && <mesh position={[BOWL[0], 0.02, BOWL[2]]} rotation-x={-Math.PI / 2}><ringGeometry args={[0.5, 0.6, 36]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.85} /></mesh>}
     {/* 침대 */}
     <group position={BED}><group ref={quilt} visible={false} position={[0, 0.2, 0.06]}><Ball s={[0.56, 0.42, 0.5]} p={[0, 0, -0.16]} c="#9fd6f7" />{[[0.2, 0.36, 0], [-0.22, 0.34, -0.1], [0, 0.4, -0.3], [0.36, 0.22, -0.2], [-0.4, 0.2, -0.16]].map((p, i) => <Ball key={i} p={p as V3} s={0.05} c="#fff3b8" />)}</group><group ref={zs} visible={false} position={[0.2, 0.9, 0.3]}>{[0, 1, 2].map((i) => <mesh key={i} geometry={zGeo}><meshBasicMaterial color="#e3d6ff" side={THREE.DoubleSide} /></mesh>)}</group></group>
     {/* 욕조 */}

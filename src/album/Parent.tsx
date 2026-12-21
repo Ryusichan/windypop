@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { edit, exportFile, importFile, restore, useGame } from '../core/store'
+import { Canvas } from '@react-three/fiber'
+import { Kid, type KidPose } from '../core/Kid'
+import { KID, edit, exportFile, importFile, restore, undoImport, useGame } from '../core/store'
 import type { Beads, Build, Dish, Doll, Photo, Trash } from '../core/types'
 import { HoldBtn, RoomBar } from '../core/ui'
 import { hush } from '../core/voice'
@@ -9,8 +11,11 @@ import { DishSvg } from '../cook/food'
 import { BuildPic } from '../blocks/Blocks'
 import { buildKey } from '../blocks/pic'
 
+/** 안내하는 말: 한국어, 섞어서(한국어 + 짧은 영어 한마디), 영어 */
+const LANG: [string, string, boolean, boolean][] = [['ko', '한국어', false, false], ['mix', '섞어서', false, true], ['en', '영어', true, false]]
+const KID_PARTS: [keyof typeof KID, string][] = [['skin', '살결'], ['hair', '머리'], ['eyes', '눈'], ['blush', '볼'], ['tie', '머리끈'], ['top', '윗옷'], ['trim', '옷 테두리'], ['pants', '치마'], ['legs', '스타킹'], ['shoes', '신발']]
 const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진', beads: '목걸이' }
-const SET: ['voice' | 'sound' | 'music' | 'english' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['english', '영어로 말하기', '안내를 모두 영어로 말하고 화면에 영어 자막을 띄웁니다. 끄면 한국어로 말하고 한국어 자막이 나옵니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
+const SET: ['voice' | 'sound' | 'music' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
 
 /** 보호자 방. 여기만 글자로 되어 있다 */
 export default function Parent() {
@@ -23,24 +28,31 @@ function Gate({ onOpen }: { onOpen: () => void }) {
   return <div className="gate panel"><h1>보호자 방</h1><p>어른인지 확인할게요. {q.a} × {q.b} = ?</p><div className="answers">{q.list.map((v) => <button key={v} onClick={() => (v === q.v ? onOpen() : setN(n + 1))}>{v}</button>)}</div></div>
 }
 function Inside() {
-  const s = useGame((g) => g.s), file = useRef<HTMLInputElement>(null), [note, setNote] = useState(''), [pick, setPick] = useState<File | null>(null), [busy, setBusy] = useState(false)
+  const s = useGame((g) => g.s), file = useRef<HTMLInputElement>(null), [note, setNote] = useState(''), [pick, setPick] = useState<File | null>(null), [busy, setBusy] = useState(false), [voice, setVoice] = useState(false), [came, setCame] = useState(false), kidPose = useRef<KidPose>('idle')
   const save = async () => {
     setBusy(true)
     try {
-      const b = await exportFile(), a = document.createElement('a'), u = URL.createObjectURL(b)
-      a.href = u; a.download = `원더하우스-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); setNote('파일로 내보냈어요. 다른 기기에서 이 파일을 가져오면 그대로 이어져요.')
+      const b = await exportFile(voice), a = document.createElement('a'), u = URL.createObjectURL(b)
+      a.href = u; a.download = `윈디팝-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); setNote('파일로 내보냈어요. 다른 기기에서 이 파일을 가져오면 그대로 이어져요.')
     } catch { setNote('파일을 만들지 못했어요. 저장 공간을 확인해 주세요.') } finally { setBusy(false) }
   }
   const load = async () => {
     if (!pick) return
     setBusy(true)
-    try { await importFile(pick); setNote('파일을 가져왔어요.') } catch { setNote('이 파일은 읽을 수 없어요. 이 놀이에서 내보낸 파일인지 확인해 주세요.') } finally { setBusy(false); setPick(null) }
+    try { await importFile(pick); setCame(true); setNote('파일을 가져왔어요. 잘못 가져왔으면 아래 단추로 되돌릴 수 있어요.') } catch { setNote('이 파일은 읽을 수 없어요. 이 놀이에서 내보낸 파일인지 확인해 주세요.') } finally { setBusy(false); setPick(null) }
   }
   return <div className="parentbox"><h1>보호자 방</h1>
-    <section><h2>설정</h2>{SET.map(([k, n, d]) => <label key={k} className="line"><span><b>{n}</b><small>{d}</small></span><input type="checkbox" checked={s.set[k]} onChange={(e) => { const v = e.target.checked; edit((g) => { g.set = { ...g.set, [k]: v } }); if (k === 'voice' && !v) hush() }} /></label>)}</section>
+    <section><h2>설정</h2>{SET.map(([k, n, d]) => <label key={k} className="line"><span><b>{n}</b><small>{d}</small></span><input type="checkbox" checked={s.set[k]} onChange={(e) => { const v = e.target.checked; edit((g) => { g.set = { ...g.set, [k]: v } }); if (k === 'voice' && !v) hush() }} /></label>)}
+      <div className="line"><span><b>안내하는 말</b><small>섞어서: 한국어로 말하고 짧은 영어 한마디를 덧붙입니다 ("딸기! Strawberry!"). 영어: 모두 영어로 말하고 영어 자막이 나옵니다.</small></span><span className="langs">{LANG.map(([k, n, en, mix]) => <button key={k} data-lang={k} className={`pill ${s.set.english === en && (en || !!s.set.mix === mix) ? '' : 'light'}`} onClick={() => { hush(); edit((g) => { g.set = { ...g.set, english: en, mix } }) }}>{n}</button>)}</span></div></section>
+    <section><h2>마을의 3D 아이</h2><p>마을을 걸어 다니는 아이의 색을 고칩니다. 색을 누르면 바로 바뀝니다.</p>
+      <div className="kidbox"><div className="kidview"><Canvas camera={{ fov: 30, position: [0, 0.95, 3.6] }} dpr={[1, 1.6]} onCreated={({ camera }) => camera.lookAt(0, 0.72, 0)}><hemisphereLight args={['#ffffff', '#ffd9c9', 2.2]} /><directionalLight position={[2, 4, 5]} intensity={1.6} /><group rotation-y={0.35}><Kid pose={kidPose} h={1.45} /></group></Canvas></div>
+        <div className="kidparts">{KID_PARTS.map(([k, n]) => <label key={k}><input type="color" aria-label={n} value={s.kid[k] ?? KID[k]} onChange={(e) => { const v = e.target.value; edit((g) => { g.kid = { ...g.kid, [k]: v } }) }} /><span>{n}</span></label>)}</div></div>
+      <div className="row"><button className="pill light" onClick={() => { edit((g) => { g.kid = { ...KID } }); kidPose.current = 'wave' }}>처음 색으로</button></div></section>
     <section><h2>작품 보관</h2><p>인형 {s.dolls.length}명, 블록 {s.builds.length}개, 요리 {s.dishes.length}가지, 사진 {s.photos.length}장이 이 기기에만 저장되어 있어요. 브라우저 기록을 지우면 함께 사라지니 가끔 파일로 내보내 두세요.</p>
+      <label className="line"><span><b>아이 목소리도 파일에 담기</b><small>꺼 두면 목소리 이름표 녹음은 파일에 넣지 않아요. 켜고 내보낸 파일은 아이 목소리가 들어 있으니 잘 보관해 주세요.</small></span><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /></label>
       <div className="row"><button className="pill" disabled={busy} onClick={save}>파일로 내보내기</button><button className="pill light" disabled={busy} onClick={() => file.current?.click()}>파일에서 가져오기</button><input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { setPick(e.target.files?.[0] ?? null); e.target.value = '' }} /></div>
       {pick && <div className="warn"><p>가져오면 지금 이 기기에 있는 작품이 파일 속 작품으로 바뀌어요. 지금 것을 남기려면 먼저 내보내세요.</p><div className="row"><button className="pill light" onClick={() => setPick(null)}>그만두기</button><button className="pill" disabled={busy} onClick={load}>바꾸고 가져오기</button></div></div>}
+      {came && <div className="row"><button className="pill light" onClick={() => { if (undoImport()) setNote('가져오기 전으로 되돌렸어요.'); setCame(false) }}>가져오기 전으로 되돌리기</button></div>}
       {note && <p className="note" role="status">{note}</p>}</section>
     <section><h2>휴지통</h2>{s.trash.length ? <><p>지운 작품은 30일 동안 여기에 있어요. 버튼을 길게 누르면 되살아나요.</p><div className="bins">{s.trash.map((t) => <HoldBtn key={t.at + t.item.id} label={`${NAME[t.kind]} 되살리기`} ms={700} className="back" onDone={() => restore(t)}><Small t={t} /></HoldBtn>)}</div></> : <p>비어 있어요.</p>}</section>
     <section><h2>이 놀이에 대해</h2><p>광고, 결제, 외부 링크, 가입이 없어요. 그림과 사진, 녹음은 밖으로 보내지 않아요. 안내 음성은 기기의 읽기 기능을 쓰며, 기기에 따라 정해진 안내 문장이 음성 서버로 전해질 수 있어요.</p></section>

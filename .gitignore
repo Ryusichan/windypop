@@ -5,3 +5,8 @@ dist
 assets-src/salon/
 assets-src/salon-acc/
 assets-src/salon-face/
+assets-src/icon/
+assets-src/salon-tools/
+
+# 집에서만 쓰는 그림 (남의 캐릭터 도안 등). 올리지 않는다
+public/home/

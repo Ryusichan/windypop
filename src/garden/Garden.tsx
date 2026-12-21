@@ -6,10 +6,11 @@ import type { Bed, Block } from '../core/types'
 import { award, basket, edit, keepPhoto, save, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES, hex } from '../core/colors'
 import { Light, PaperDoll, Puff, Stage3D } from '../core/three'
-import { Btn, CameraIcon, CheckIcon, DragCard, RoomBar } from '../core/ui'
+import { Btn, CameraIcon, CheckIcon, DragCard, RoomBar, UndoIcon } from '../core/ui'
 import { Mover, type V3 } from '../core/mover'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { hey, named, say } from '../core/voice'
+import { Kid, type KidPose } from '../core/Kid'
 import { sfx } from '../core/sfx'
 import type { Mood } from '../doll/Doll'
 import { Blocks } from '../blocks/World'
@@ -38,9 +39,13 @@ export default function Garden() {
   const view = useRef<View>({ yaw: 0, pitch: land ? 0.6 : 0.72, dist: land ? 10.5 : 10.4, at: [0, land ? -0.1 : -0.9, land ? 0.5 : 0.1], min: 5, max: 16, lo: 0.25, hi: 1.2, roam: 3, swing: 0.7 }), eye = useRef<Eye | null>(null)
   const wet = useRef<number[]>(spots.map(() => 0)), pour = useRef<{ clientX: number; clientY: number } | null>(null), target = useRef<V3 | null>(null), flies = useRef<Fly[]>([]), [, draw] = useState(0), joy = useRef(0), since = useRef(0)
   const treat = useRef<{ k: string; c: string } | null>(null)
+  // 방금 뽑은 것: 잠깐 동안 되돌리기 단추로 다시 심을 수 있다
+  const [pulled, setPulled] = useState<{ i: number; b: Bed } | null>(null)
+  useEffect(() => { if (!pulled) return; const t = setTimeout(() => setPulled(null), 8000); return () => clearTimeout(t) }, [pulled])
   const set = (i: number, b: Bed | null) => edit((g) => { g.garden = g.garden.map((x, k) => (k === i ? b : x)) })
   const burst = (i: number, c: string, heart = false, y = 0.9) => setPuff((p) => ({ k: p.k + 1, at: [spots[i][0], y, spots[i][2]], c, heart }))
-  const cheer = () => { setMood('joy'); clearTimeout(joy.current); joy.current = window.setTimeout(() => setMood('open'), 2200) }
+  const kid = useRef<KidPose>('wave')
+  const cheer = () => { setMood('joy'); kid.current = 'cheer'; clearTimeout(joy.current); joy.current = window.setTimeout(() => { setMood('open'); kid.current = 'idle' }, 2200) }
 
   useEffect(() => {
     // 네 시간 넘게 지났으면 혼자서도 한 뼘 자라 있다. 줄어드는 것은 없다
@@ -102,7 +107,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
   const touch = {
     onTap: tap,
     // 길게 누르면 뽑아서 다른 것을 심을 수 있다
-    onHold: can ? undefined : (e: { clientX: number; clientY: number }) => { const i = bedAt(e); if (i >= 0 && beds[i]) { set(i, null); sfx.pop(); burst(i, '#c99468', false, 0.5); say('쏙 뽑았어. 다른 걸 심어 볼까?', 'What shall we plant?') } },
+    onHold: can ? undefined : (e: { clientX: number; clientY: number }) => { const i = bedAt(e); if (i >= 0 && beds[i]) { setPulled({ i, b: beds[i]! }); set(i, null); sfx.pop(); burst(i, '#c99468', false, 0.5); say('쏙 뽑았어. 다른 걸 심어 볼까?', 'What shall we plant?') } },
     onGrab: (e: { clientX: number; clientY: number }) => { if (!can) return false; since.current = performance.now(); pour.current = { clientX: e.clientX, clientY: e.clientY }; setTip({ x: e.clientX, y: e.clientY }); return true },
     onDrag: (e: { clientX: number; clientY: number }) => { pour.current = { clientX: e.clientX, clientY: e.clientY }; setTip({ x: e.clientX, y: e.clientY }) },
     onLet: () => { pour.current = null; target.current = null; setTip(null) },
@@ -110,7 +115,8 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
   // 손가락이 닿은 동안 물이 나온다
   const beat = useRef(0)
   const water = (dt: number) => {
-    const e = pour.current; if (!e) { target.current = null; return }
+    const e = pour.current; if (!e) { target.current = null; if (kid.current === 'squat') kid.current = 'idle'; return }
+    if (kid.current === 'idle' || kid.current === 'wave') kid.current = 'squat' // 물을 주는 동안 아이는 쪼그려 앉아 구경한다
     const p = ground(e); target.current = p; if (!p) return
     beat.current -= dt; if (beat.current < 0) { beat.current = 0.3; sfx.water() }
     spots.forEach((q, i) => { const b = save().garden[i]; if (!b || b.g >= 3 || Math.hypot(q[0] - p[0], q[2] - p[2]) > 1.05) return; wet.current[i] += dt * 0.85 })
@@ -128,7 +134,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
       <Outdoors /><Around land={land} rainbow={grew >= 6} />
       {spots.map((p, i) => <group key={i} position={p}><Frame wet={wet} i={i} want={aim === i || (!!seed && !can && !beds[i])} />{beds[i] && <group position-y={0.3}><Plant bed={beds[i]!} /></group>}{beds[i] && beds[i]!.g < 3 && <Thirst wet={wet} i={i} y={[0.95, 1.1, 1.35][beds[i]!.g]} />}</group>)}
       <Soak wet={wet} water={water} grow={grow} /><Rain at={target} /><Flies list={flies} done={() => draw((v) => v + 1)} /><Bugs spots={spots} beds={beds} />
-      <group position={HOME(land)}><PaperDoll d={doll} h={1.75} mood={mood} /></group><Buddy kind={pet.id} wear={pet.wear} land={land} treat={treat} ate={() => { sfx.munch(); edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + 12), joy: Math.min(100, p.joy + 6), love: p.love + 1 } : p)) }); say('아삭아삭! 정말 맛있대!', 'Crunch, crunch!') }} />
+      <group position={HOME(land)}><PaperDoll d={doll} h={1.75} mood={mood} /></group><group position={KIDAT(land)} rotation-y={land ? -0.6 : 0.2}><Kid pose={kid} h={1.3} /></group><Buddy kind={pet.id} wear={pet.wear} land={land} treat={treat} ate={() => { sfx.munch(); edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + 12), joy: Math.min(100, p.joy + 6), love: p.love + 1 } : p)) }); say('아삭아삭! 정말 맛있대!', 'Crunch, crunch!') }} />
       <group position={puff.at}><Puff k={puff.k} c={puff.c} heart={puff.heart} at={[0, 0, 0]} n={9} /></group>
     </Stage3D></Touch></div>
     <RoomBar />
@@ -139,6 +145,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
         onMove={(e) => { if (seed !== k) { setColor(null); setSeed(k) } setCan(false); setAim(e ? bedAt({ clientX: e.clientX, clientY: e.clientY + 24 }) : -1) }}
         onDrop={(e) => { setAim(-1); sow(bedAt({ clientX: e.clientX, clientY: e.clientY + 24 }), k) }} />)}</div>
       {flower && <div className="dots">{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(color ?? CROPS[seed!].c) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { sfx.tap(); setColor(c); say(...COLOR_NAMES[c]) }} />)}</div>}</div>
+    {pulled && !beds[pulled.i] && <Btn label="되돌리기" className="undo big" onTap={() => { set(pulled.i, { ...pulled.b, at: Date.now() }); setPulled(null); sfx.put(); burst(pulled.i, '#9fdc97'); say('다시 심었어!', 'It is back!') }}><UndoIcon /></Btn>}
     {tip && <div className="tip can" style={{ left: tip.x, top: tip.y }}>{CAN}</div>}
     {open && <div className="sheet" onClick={() => setOpen(false)}><div className="faces items">{items.map(([key, n]) => { const { k, c, crop } = basketItem(key); return crop && <button key={key} className="card" aria-label={`${crop.name[0]} ${n}개`} onClick={(e) => { e.stopPropagation(); use(key) }}><ShapePic k={picked(k)} c={c} /><b className="many">{n}</b></button> })}</div></div>}
     {flash > 0 && <div className="flash" key={flash} />}
@@ -147,6 +154,8 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
 }
 /** 인형이 서 있는 자리 */
 const HOME = (land: boolean): V3 => (land ? [-4.75, 0, 0.9] : [-0.75, 0, -4.9])
+/** 3D 아이가 서는 자리: 가로 화면은 밭 오른쪽 위(동물 맞은편), 세로 화면은 인형 옆 */
+const KIDAT = (land: boolean): V3 => (land ? [4.25, 0, -0.95] : [-2.1, 0, -4.7])
 
 /** 둘레: 울타리, 나무, 버섯 집. 잘 자라면 무지개가 뜬다 */
 function Around({ land, rainbow }: { land: boolean; rainbow: boolean }) {

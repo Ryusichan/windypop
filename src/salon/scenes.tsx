@@ -12,13 +12,14 @@ const Star = ({ x, y, r, c = '#fff6c9' }: { x: number; y: number; r: number; c?:
 const Flower = ({ x, y, c, s = 1 }: { x: number; y: number; c: string; s?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 0v46" stroke="#6fae6a" strokeWidth="5" strokeLinecap="round" />{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cy="-12" rx="10" ry="13" fill={c} transform={`rotate(${a})`} />)}<circle r="8" fill="#ffe08a" /></g>
 const Floor = ({ c, d, y = 1130 }: { c: string; d: string; y?: number }) => <><rect x="-300" y={y} width="1600" height={1300 - y} fill={c} /><rect x="-300" y={y} width="1600" height="14" fill={d} opacity=".5" /></>
 
-function Salon() {
+/** mirror 를 끄면 화장대: 큰 거울 없이 커튼과 화분만 (화장할 때는 얼굴을 비추는 둥근 거울을 Salon.tsx 가 따로 그린다) */
+function Salon({ mirror = true }: { mirror?: boolean } = {}) {
   return <>
     <Sky id="sw" a="#ffeef3" b="#ffd9e5" />
     {Array.from({ length: 17 }, (_, i) => <rect key={i} x={-300 + i * 100} y="0" width="46" height="1130" fill="#ffffff" opacity=".28" />)}
     {/* 큰 거울 */}
-    <path d="M190 1130V420a310 310 0 0 1 620 0v710Z" fill="#f6d9a8" /><path d="M222 1130V424a278 278 0 0 1 556 0v706Z" fill="#e9f4fb" />
-    <path d="M300 300 380 220M330 400 470 260" stroke="#fff" strokeWidth="26" strokeLinecap="round" opacity=".7" />
+    {mirror && <><path d="M190 1130V420a310 310 0 0 1 620 0v710Z" fill="#f6d9a8" /><path d="M222 1130V424a278 278 0 0 1 556 0v706Z" fill="#e9f4fb" />
+    <path d="M300 300 380 220M330 400 470 260" stroke="#fff" strokeWidth="26" strokeLinecap="round" opacity=".7" /></>}
     {/* 커튼 */}
     {[-1, 1].map((s) => <g key={s} transform={`translate(${s < 0 ? -300 : 1300} 0) scale(${s < 0 ? 1 : -1} 1)`}><path d="M0 0h260c-30 300-20 700 40 1130H0Z" fill="#ffb7c9" /><path d="M60 0c-10 380 0 760 40 1130M150 0c-14 380-6 760 60 1130" stroke="#f79ab3" strokeWidth="10" fill="none" opacity=".6" /><circle cx="200" cy="560" r="22" fill="#ffd56b" /></g>)}
     {/* 별 전구 */}
@@ -118,5 +119,7 @@ function Ball() {
   </>
 }
 
+/** 화장대 (화장할 때의 뒷그림) */
+export const Vanity = () => <Salon mirror={false} />
 export const SCENES: Record<SceneId, () => ReactNode> = { salon: Salon, picnic: Picnic, birthday: Birthday, fairy: Fairy, concert: Concert, ball: Ball }
 export const Scene = ({ k }: { k: SceneId }) => { const S = SCENES[k]; return <S /> }

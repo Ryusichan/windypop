@@ -24,5 +24,6 @@ await p.tap(await at(5, 0.8)); await p.sleep(2500); ok('꽃 따기 (다시 핀�
 await p.tap('[aria-label="바구니"]'); await p.sleep(900); await shot('basket'); await p.tap('[aria-label="장미 3개"]'); await p.sleep(1500); ok('꽃다발 주기', (await p.js("game.getState().s.dolls[0].wear.hand?.c")) === 'lavender'); await shot('bouquet')
 const f0 = await p.js('game.getState().s.pets[0].food'); await p.tap('[aria-label="바구니"]'); await p.sleep(500); await p.tap('[aria-label="당근 3개"]'); await p.sleep(2600); await shot('treat'); await p.until(`game.getState().s.pets[0].food>${f0}`, 30000); ok('당근 먹이기', (await p.js('game.getState().s.pets[0].food')) > f0)
 const n0 = await p.js('game.getState().s.garden.filter(Boolean).length'), q = await at(4, 0.5); await T('touchStart', q); await p.sleep(900); await T('touchEnd'); ok('길게 눌러 뽑기', (await p.js('game.getState().s.garden.filter(Boolean).length')) === n0 - 1)
+await p.tap('[aria-label="되돌리기"]'); await p.sleep(600); ok('뽑은 것 되돌리기', (await p.js('game.getState().s.garden.filter(Boolean).length')) === n0); await shot('undo')
 await p.tap('[aria-label="사진 찍기"]'); await p.sleep(900); await shot('photo'); ok('사진', (await p.js("game.getState().s.photos[0]?.kind")) === 'garden')
 await p.close()

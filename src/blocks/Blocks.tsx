@@ -57,7 +57,7 @@ const PlanCard = ({ id, p, onTap }: { id: string; p: Plan; onTap: () => void }) 
 
 const same = (a: Block, b: Block) => a.k === b.k && a.x === b.x && a.z === b.z && Math.abs(a.y - b.y) < 0.01
 function Editor({ first, play, back }: { first: Build; play: boolean; back: () => void }) {
-  const s = useGame((g) => g.s), [list, setList] = useState(first.blocks), hist = useRef<Block[][]>([]), [steps, setSteps] = useState(0), born = useRef(first)
+  const s = useGame((g) => g.s), [list, setList] = useState(first.blocks), hist = useRef<Block[][]>([]), [steps, setSteps] = useState(0), fut = useRef<Block[][]>([]), [redos, setRedos] = useState(0), born = useRef(first)
   const t = THEMES[first.theme] ?? THEMES.princess, plan = first.plan ? PLANS[first.plan] : undefined
   const [tab, setTab] = useState(-1), [brush, setBrush] = useState<string | null>(null), [color, setColor] = useState<string | null>(null), [hand, setHand] = useState(false), [sel, setSel] = useState<Block | null>(null), [peek, setPeek] = useState(false)
   const [ghost, setGhost] = useState<Block | null>(null), [mode, setMode] = useState<'build' | 'play' | 'gift'>(play ? 'play' : 'build'), [ask, setAsk] = useState(false), [yay, setYay] = useState(0), [shot, setShot] = useState<string | null>(null), [flash, setFlash] = useState(0)
@@ -66,8 +66,10 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
 
   // 저절로 저장 (빈 땅은 남기지 않는다)
   const keep = (blocks: Block[], more: Partial<Build> = {}) => { born.current = { ...born.current, ...more, blocks, at: Date.now() }; if (blocks.length) edit((g) => { g.builds = upsert(g.builds, born.current) }) }
-  const change = (next: Block[]) => { hist.current = [...hist.current.slice(-59), list]; setSteps(hist.current.length); setList(next); keep(next); if (next.length >= 10) award('castle') }
-  const undo = () => { const was = hist.current.pop(); if (!was) return; setSteps(hist.current.length); setList(was); keep(was); setSel(null) }
+  const change = (next: Block[]) => { hist.current = [...hist.current.slice(-59), list]; setSteps(hist.current.length); fut.current = []; setRedos(0); setList(next); keep(next); if (next.length >= 10) award('castle') }
+  const undo = () => { const was = hist.current.pop(); if (!was) return; fut.current.push(list); setRedos(fut.current.length); setSteps(hist.current.length); setList(was); keep(was); setSel(null) }
+  // 되돌린 것을 다시 한다 (되돌리기를 너무 많이 눌렀을 때). 새로 놓으면 사라진다
+  const redo = () => { const next = fut.current.pop(); if (!next) return; hist.current.push(list); setSteps(hist.current.length); setRedos(fut.current.length); setList(next); keep(next); setSel(null) }
 
   // ---- 따라 짓기: 아직 안 놓은 것 가운데 첫 모양을 반짝이게
   const todo = useMemo(() => plan?.blocks.filter((p) => !list.some((b) => same(b, p))) ?? [], [plan, list]), step = todo[0], rings = todo.filter((p) => p.k === step.k && p.y === step.y)
@@ -100,16 +102,26 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   const pickAt = (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e); return r ? cast(seen, r.ray.origin.toArray(), r.ray.direction.toArray())?.b ?? null : null }
   const swap = (a: Block, b: Block) => { pop.current = { b, t: 0 }; change(list.map((x) => (x === a ? b : x))); setSel(b) }
 
-  const grabbed = useRef(false)
+  // 놓인 블록은 바로 끌어서 옮긴다. 끄는 동안 아래에 통이 나오고, 거기에 놓으면 블록이 빠진다 (되돌리기로 다시 온다)
+  const held = useRef<Block | null>(null), bin = useRef<HTMLDivElement>(null), told = useRef(false), [drag, setDrag] = useState(false), [over, setOver] = useState(false)
+  const inBin = (e: { clientX: number; clientY: number }) => { const r = bin.current?.getBoundingClientRect(); return !!r && e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 14 && e.clientY < r.bottom + 14 }
   const touch = mode !== 'build' ? { onTap: (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e); if (r) guide.current?.tap(r) } } : {
     onTap: (e: { clientX: number; clientY: number }) => {
       if (brush && !hand) return add(aim(brush, turn.current, e))
       const b = pickAt(e); if (!b && !list.length) say('아래에서 블록을 골라 끌어다 놓아 봐!', 'Drag a block!'); choose(b === sel ? null : b)
     },
     onHold: (e: { clientX: number; clientY: number }) => { const b = pickAt(e); if (b) { choose(b); setHand(true) } },
-    onGrab: (e: { clientX: number; clientY: number }) => (grabbed.current = !!sel && pickAt(e) === sel),
-    onDrag: (e: { clientX: number; clientY: number }) => { if (sel) setGhost(aim(sel.k, sel.r, { clientX: e.clientX, clientY: e.clientY - 20 }, list.filter((b) => b !== sel))) },
-    onLet: (e: unknown) => { if (e && ghost && sel) { swap(sel, { ...ghost, c: sel.c }); sfx.put() } setGhost(null) },
+    onGrab: (e: { clientX: number; clientY: number }) => !!(held.current = pickAt(e)),
+    onDrag: (e: { clientX: number; clientY: number }) => {
+      const b = held.current; if (!b) return
+      if (!drag) { setDrag(true); if (sel !== b) setSel(b); sfx.pop(); if (!told.current) { told.current = true; say('옮길 곳에 놓아 봐. 아래 통에 넣으면 쏙 빠져!', 'Move it, or put it in the bin!') } }
+      const o = inBin(e), at = o ? null : aim(b.k, b.r, { clientX: e.clientX, clientY: e.clientY - 20 }, list.filter((x) => x !== b)); setOver(o); setGhost((was) => (o ? null : at ? { ...at, c: b.c } : was ?? b))
+    },
+    onLet: (e: { clientX: number; clientY: number } | null) => {
+      const b = held.current; held.current = null
+      if (e && b) { if (inBin(e)) { change(list.filter((x) => x !== b)); setSel(null); sfx.pop(); say('쏙 뺐어!', 'Out it goes!') } else if (ghost) { swap(b, { ...ghost, c: b.c }); sfx.put() } }
+      setGhost(null); setDrag(false); setOver(false)
+    },
   }
   const spin = () => {
     if (!sel) return
@@ -144,13 +156,13 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     <div className="stage">
       <Touch view={view} eye={eye} {...touch}>
         <Stage3D fov={32} at={[12, 18, 20]}><Rig view={view} eye={eye} speed={mode === 'build' ? 7 : 4.5} /><Light size={mode === 'build' ? 15 : 15} warm={t.light} /><Land theme={first.theme} grid={mode === 'build'} />
-          {mode === 'build' ? <><Blocks list={seen} pop={pop} />{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong />}{sel && !ghost && <Pick b={sel} />}</>
+          {mode === 'build' ? <><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} />{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{sel && !ghost && <Pick b={sel} />}</>
             : <Explore build={born.current} doll={doll} pet={pet} home={home} gift={mode === 'gift'} view={view} guide={guide} />}
         </Stage3D>
       </Touch>
       {mode === 'build' ? <>
-        <div className="side left low"><Btn label="되돌리기" className={steps ? '' : 'off'} onTap={undo}><UndoIcon /></Btn>{!sel && <Btn label="블록 고르기" on={hand} onTap={() => { setHand(!hand); setSel(null); if (!hand) say('옮기거나 바꾸고 싶은 블록을 눌러 봐.', 'Pick a block.') }}><HandIcon /></Btn>}</div>
-        {sel ? <div className="foot"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
+        <div className="side left low"><Btn label="되돌리기" className={steps ? '' : 'off'} onTap={undo}><UndoIcon /></Btn>{redos > 0 && <Btn label="다시 하기" onTap={redo}><span className="flipx"><UndoIcon /></span></Btn>}{!sel && <Btn label="블록 고르기" on={hand} onTap={() => { setHand(!hand); setSel(null); if (!hand) say('옮기거나 바꾸고 싶은 블록을 눌러 봐.', 'Pick a block.') }}><HandIcon /></Btn>}</div>
+        {drag ? <div ref={bin} className={`blockbin ${over ? 'on' : ''}`}><TrashIcon /></div> : sel ? <div className="foot"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
           : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
       </> : <>
         <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); sayName(d, '', d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${named(p.name)}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>

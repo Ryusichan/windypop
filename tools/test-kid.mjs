@@ -1,0 +1,22 @@
+// 마을의 3D 아이를 진짜 터치로: node tools/test-kid.mjs <폴더> [폭 높이]
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2)
+const p = await open('http://localhost:5190/', { w: +w, h: +h, out })
+const ok = (n, v) => console.log(v ? '✓' : '✗', n), at = () => p.js('[kid.p[0],kid.p[2]]')
+await p.until('!!window.game && game.getState().ready'); await p.js("game.getState().go('village')"); await p.until('!!window.kid', 60000); await p.sleep(5000); await p.shot(`k${w}_hello`)
+const land = +w > +h, to = land ? [5, 0, 0] : [0, 0, 6.2], a = await at()
+await p.tap(await p.where(...to)); await p.sleep(1200); await p.shot(`k${w}_walk`)
+await p.until('!kid.moving', 20000); const b = await at()
+ok(`빈 길을 누르면 아이가 그리로 걸어간다 ${a.map((v) => v.toFixed(1))} → ${b.map((v) => v.toFixed(1))}`, Math.hypot(b[0] - to[0], b[1] - to[2]) < 0.8)
+await p.sleep(2500); const pet = await p.js("(()=>{const s=game.getState().s;return s.pet})()"); await p.shot(`k${w}_there`)
+await p.tap(await p.where(b[0], 0.7, b[1])); await p.sleep(900); await p.shot(`k${w}_wave`)
+ok('아이를 누르면 인사한다 (자리는 그대로)', Math.hypot(...(await at()).map((v, i) => v - b[i])) < 0.1)
+ok('방은 그대로 마을', (await p.js('game.getState().room')) === 'village')
+// 아이 꾸미기: 부위 그림을 누르고 색을 고른다
+const K = (k) => p.js(`game.getState().s.kid.${k}`)
+await p.tap('[aria-label="아이 꾸미기"]'); await p.sleep(1500); ok('꾸미기 판이 열린다 (부위 일곱)', (await p.js("document.querySelectorAll('.kidpaint .card').length")) === 7)
+const h0 = await K('hair'); await p.tap('.kidpaint .dot:nth-child(4)'); await p.sleep(500); ok('머리 색을 바꾼다', (await K('hair')) !== h0)
+await p.tap('.kidpaint .card[aria-label="윗옷"]'); await p.sleep(700); const t0 = await K('top'); await p.tap('.kidpaint .dot:nth-child(1)'); await p.sleep(1200); ok('윗옷 색을 바꾼다', (await K('top')) !== t0); await p.shot(`k${w}_paint`)
+await p.tap('[aria-label="뒤로"]'); await p.sleep(900); ok('뒤로를 누르면 판이 닫히고 마을 그대로', !(await p.js("!!document.querySelector('.kidpaint')")) && (await p.js('game.getState().room')) === 'village')
+await p.js("game.getState().edit(s=>{s.kid={...s.kid,hair:'#8a5a3c',top:'#ffc2d1'}})"); await p.sleep(900)
+console.log('  따라오는 동물', pet, ' 오류', JSON.stringify(p.errors ?? [])); await p.close()

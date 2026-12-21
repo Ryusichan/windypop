@@ -66,8 +66,9 @@ export const Blocks = memo(function Blocks({ list, pop, near, shadow = true }: {
 
 /** 비치는 블록 (놓일 자리, 따라 짓기 안내) */
 const GHOST = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.34, depthWrite: false })
-export function Ghost({ b, c, strong, beat }: { b: Block; c?: string; strong?: boolean; beat?: boolean }) {
-  const g = geo(b.k), r = useRef<THREE.Group>(null), m = useMemo(() => { const x = GHOST.clone(); x.color.set(c ? hex(c) : '#ffffff'); x.opacity = strong ? 0.72 : 0.34; return x }, [c, strong])
+/** solid: 놓인 블록을 옮길 때는 거의 진짜처럼 보인다 (원본은 숨긴다) */
+export function Ghost({ b, c, strong, beat, solid }: { b: Block; c?: string; strong?: boolean; beat?: boolean; solid?: boolean }) {
+  const g = geo(b.k), r = useRef<THREE.Group>(null), m = useMemo(() => { const x = GHOST.clone(); x.color.set(c ? hex(c) : '#ffffff'); x.opacity = solid ? 0.95 : strong ? 0.72 : 0.34; return x }, [c, strong, solid])
   useEffect(() => () => m.dispose(), [m])
   useFrame(({ clock }) => { if (beat && r.current) { const k = 1 + Math.sin(clock.elapsedTime * 4) * 0.035; r.current.scale.set(k, k, k); m.opacity = 0.62 + Math.sin(clock.elapsedTime * 4) * 0.22 } })
   return <group ref={r} position={centre(b)} rotation-y={(b.r * Math.PI) / 2}>{[g.tint, g.fixed].map((x, i) => x && <mesh key={i} geometry={x} material={m} dispose={null} renderOrder={3} />)}{SHAPES[b.k].move && <group position={SHAPES[b.k].move!.at}>{[g.moveTint, g.moveFixed].map((x, i) => x && <mesh key={i} geometry={x} material={m} dispose={null} renderOrder={3} />)}</group>}</group>

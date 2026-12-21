@@ -86,5 +86,7 @@ export interface Save {
   /** 지금 데리고 노는 인형·동물 */
   doll: string
   pet: string
-  set: { voice: boolean; sound: boolean; music: boolean; english: boolean; /** 목소리 이름표 녹음 */ mic: boolean }
+  /** 3D 아이의 색 (부위 → 색). 보호자 방에서 고친다 */
+  kid: Record<string, string>
+  set: { voice: boolean; sound: boolean; music: boolean; english: boolean; /** 한국어로 말하고 영어 낱말을 한마디 덧붙인다 (english 가 꺼져 있을 때) */ mix: boolean; /** 목소리 이름표 녹음 */ mic: boolean }
 }

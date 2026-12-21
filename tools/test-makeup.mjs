@@ -12,14 +12,21 @@ const drag = async (n, id) => {
   const b = await p.js(`salonZone('${id}')`)
   await p.path([a, [a[0], a[1] - 60], [(a[0] + b[0]) / 2, (a[1] + b[1] + 24) / 2], [b[0], b[1] + 24]], 500); await p.sleep(700)
 }
-const card = async (label, n = 1) => { await p.js(`[...document.querySelectorAll('.cards .card')].filter(c=>c.getAttribute('aria-label')==='${label}')[${n - 1}].scrollIntoView({block:'nearest'})`); await p.sleep(200); await p.tap(`.cards .card[aria-label="${label}"]:nth-child(${await p.js(`[...document.querySelectorAll('.cards .card')].indexOf([...document.querySelectorAll('.cards .card')].filter(c=>c.getAttribute('aria-label')==='${label}')[${n - 1}])+1`)})`); await p.sleep(500) }
+// 아래 도구 줄에서 도구를 누르고, 그 위에 생긴 색(또는 스티커) 줄에서 n 번째를 고른다
+const card = async (label, n = 1) => {
+  await p.tap(`.mktool[aria-label="${label}"]`); await p.sleep(500); if (label === '지우개') return
+  if (label === '얼굴 스티커') { await p.js(`document.querySelectorAll('.mkpanel .cards .card')[${n - 1}].scrollIntoView({block:'nearest',inline:'nearest'})`); await p.sleep(300); await p.tap(`.mkpanel .cards .card:nth-child(${n})`) }
+  else await p.tap(`.mkpanel .dot:nth-child(${n})`)
+  await p.sleep(300)
+}
 const zone = (id) => p.js(`salonZone('${id}')`)
 await p.until('!!window.game && game.getState().ready')
 await p.js("game.getState().go('salon')"); await p.until("!!document.querySelector('[aria-label=\"왕궁 무도회\"]')"); await p.sleep(800)
 await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
 await drag(2, 'd02')
 await p.tap('[aria-label="화장"]'); await p.sleep(1500)
-ok(await p.js("document.querySelectorAll('.cards .card').length") === 51, '화장 칸 51개 (입술 6, 볼 5, 눈 6, 반짝이 3, 스티커 30, 지우개)')
+ok(await p.js("document.querySelectorAll('.mktools .mktool').length === 6 && !document.querySelector('.tabs')"), '화장을 누르면 오른쪽 판이 들어가고 아래에 도구 여섯 개가 나온다')
+await card('입술', 1); ok(await p.js("document.querySelectorAll('.mkpanel .dot').length") === 6, '입술 도구 하나에 색 여섯 가지'); await p.tap('[aria-label="뒤로"]'); await p.sleep(600); await p.tap('[aria-label="화장"]'); await p.sleep(1200)
 const n0 = (await marks()).length
 // 도구 없이 얼굴을 만지면 아무 일도 없다
 let z = await zone('l1'); await p.tap([z[0], z[1]]); await p.sleep(300)
@@ -49,6 +56,7 @@ const gl = (await marks()).find((m) => m.c === 'g1')
 ok(!!gl && gl.p.length >= 20, '꾹 누르고 있으면 반짝이가 뿌려진다 ' + (gl?.p.length ?? 0) / 2 + '알')
 // 스티커: 카드를 끌어서 얼굴에 놓는다 (손끝보다 24 위에 붙는다), 붙인 것은 끌어서 옮긴다
 const stk = async (n, to) => {
+  if (!(await p.js("!!document.querySelector('.mkpanel .cards')"))) { await p.tap('.mktool[aria-label="얼굴 스티커"]'); await p.sleep(600) }
   const a = await p.js(`(()=>{const c=[...document.querySelectorAll('.cards .card')].filter(c=>c.getAttribute('aria-label')==='얼굴 스티커')[${n - 1}];c.scrollIntoView({block:'nearest',inline:'nearest'});const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`)
   await p.sleep(200); await p.path([a, [a[0], a[1] - 60], [(a[0] + to[0]) / 2, (a[1] + to[1] + 24) / 2], [to[0], to[1] + 24]], 500); await p.sleep(700)
 }
@@ -70,7 +78,7 @@ ok(await count('l') === 0 && await count('y') === 2, '지우개로 문지르면 
 await card('입술', 4); z = await zone('l4')
 await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0], z[1] + 2], [z[0] + z[2] * 0.3, z[1]]], 500); await p.sleep(900); await p.shot(w + '_mk2')
 // 다른 손님(내 마음대로가 아니라서 손님은 그대로) — 저장된 화장이 다시 그려지는지 화면을 나갔다 와서 본다
-await p.tap('[aria-label="뒤로"]'); await p.sleep(1200); await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
+await p.tap('[aria-label="뒤로"]'); await p.sleep(800); ok(await p.js("!!document.querySelector('.tabs')"), '뒤로를 누르면 옷 입히기 판이 돌아온다'); await p.tap('[aria-label="뒤로"]'); await p.sleep(1200); await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
 ok((await marks()).length === n0 + 10, '나갔다 와도 화장이 그대로 ' + (await marks()).length)
 await p.tap('[aria-label="다 했어요"]'); await p.sleep(3000)
 await p.tap('[aria-label="사진 찍기"]'); await p.sleep(4000)

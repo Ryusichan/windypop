@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 7 // 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다)
+const VERSION = 11 // 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -12,6 +12,8 @@ const doll = (id: string, name: string, o: Partial<Doll>): Doll => ({
 })
 export const newDoll = (o: Partial<Doll> = {}) => doll(uid(), '', { at: Date.now(), wear: { dress: { id: 'sun', c: 'butter' }, shoes: { id: 'flat', c: 'pink' } }, ...o })
 
+/** 3D 아이의 처음 색: 살결, 머리, 눈, 볼, 머리끈, 윗옷, 옷 테두리, 치마(pants 칸), 스타킹, 신발 */
+export const KID = { skin: '#ffe2d0', hair: '#644434', eyes: '#5a3a2a', blush: '#ff9fb0', tie: '#ff8fb1', top: '#ffc2d1', trim: '#ffffff', pants: '#c0a6f0', legs: '#fff6f0', shoes: '#ff9fbc' }
 const pet = (id: string, name: string): Pet => ({ id, name, food: 60, clean: 60, joy: 60, love: 0, wear: {}, seen: Date.now() })
 
 const fresh = (): Save => ({
@@ -26,8 +28,8 @@ const fresh = (): Save => ({
   photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [],
   petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
   salon: { looks: {}, stars: [] },
-  doll: 'd1', pet: 'choco',
-  set: { voice: true, sound: true, music: true, english: true, mic: true },
+  doll: 'd1', pet: 'choco', kid: { ...KID },
+  set: { voice: true, sound: true, music: true, english: true, mix: false, mic: false },
 })
 
 /** 지난 판 저장을 지금 꼴로. 없는 칸은 새 것으로 채우고, 있는 것은 절대 버리지 않는다 */
@@ -36,8 +38,9 @@ function migrate(s: Partial<Save>): Save {
   // 동물 네 마리는 집 안 곳곳에 자리가 정해져 있어 모자라면 채운다
   const pets = [...(s.pets ?? []), ...f.pets.filter((p) => !s.pets?.some((x) => x.id === p.id))]
   // 판 7: 보호자가 안내를 영어로 바꾸기로 했다. 지난 판의 '영어 한마디'(꺼져 있던 것)를 '영어로 말하기'로 켠다
-  const set = { ...f.set, ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}) }
-  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, set, v: VERSION }
+  // 목소리 녹음은 새로 시작하는 기기에서는 꺼 둔다 (보호자가 켠다). 이미 쓰던 기기에 녹음 칸이 없으면 예전처럼 켠 채로 둔다
+  const set = { ...f.set, ...(s.v && s.set && s.set.mic === undefined ? { mic: true } : {}), ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}) }
+  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }
 }
 
 export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon'
@@ -80,14 +83,20 @@ export const upsert = <T extends { id: string }>(list: T[], it: T) => (list.some
 /** 지운 것은 30일 동안 휴지통에 둔다 (보호자 방에서 되살린다) */
 const KEEP = 30 * 864e5
 const boxOf = { doll: 'dolls', dish: 'dishes', build: 'builds', photo: 'photos', beads: 'beads' } as const
+/** 방금 치운 것을 알린다: 바로 그 자리에서 되돌릴 수 있게 (core/Undo.tsx) */
+const goneFns = new Set<(t: Trash) => void>()
+export const onGone = (f: (t: Trash) => void) => { goneFns.add(f); return () => { goneFns.delete(f) } }
 export function discard(kind: Trash['kind'], id: string) {
+  let gone: Trash | undefined
   edit((s) => {
     const list = s[boxOf[kind]] as { id: string }[], item = list.find((x) => x.id === id)
     if (!item || (kind === 'doll' && s.dolls.length <= 1)) return
     ;(s as unknown as Record<string, unknown>)[boxOf[kind]] = list.filter((x) => x !== item)
-    s.trash = [{ at: Date.now(), kind, item: item as Trash['item'] }, ...s.trash]
+    gone = { at: Date.now(), kind, item: item as Trash['item'] }
+    s.trash = [gone, ...s.trash]
     if (kind === 'doll' && s.doll === id) s.doll = s.dolls[0].id
   })
+  if (gone) goneFns.forEach((f) => f(gone!))
 }
 export function restore(t: Trash) {
   edit((s) => {
@@ -143,14 +152,20 @@ export async function loadSave() {
 
 // ---- 파일로 내보내기·가져오기 (보호자 방) ----
 const toUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsDataURL(b) })
-export async function exportFile() {
+/** voice 를 켜야 아이 목소리 녹음('v:'로 시작하는 것)이 파일에 담긴다 */
+export async function exportFile(voice = false) {
   const photos: Record<string, string> = {}
-  for (const k of await db.keys('photo')) { const b = await db.get<Blob>('photo', k); if (b) photos[k] = await toUrl(b) }
+  for (const k of await db.keys('photo')) { if (!voice && k.startsWith('v:')) continue; const b = await db.get<Blob>('photo', k); if (b) photos[k] = await toUrl(b) }
   return new Blob([JSON.stringify({ app: 'lwh', save: save(), photos })], { type: 'application/json' })
 }
+let before: Save | undefined
+/** 가져오기 전으로 (이번에 가져온 것만 되돌린다. 사진 그림은 그대로 둔다) */
+export const undoImport = () => { if (!before) return false; useGame.setState({ s: before }); before = undefined; return true }
 export async function importFile(f: File) {
   const d = JSON.parse(await f.text()) as { app?: string; save?: Save; photos?: Record<string, string> }
   if (d.app !== 'lwh' || !d.save?.dolls?.length) throw new Error('이 놀이의 파일이 아니에요')
+  // 바꾸기 전의 것을 따로 남긴다 (보호자 방에서 가져오기 전으로 되돌린다)
+  before = save(); await db.put('save', 'before-import', before)
   for (const [k, u] of Object.entries(d.photos ?? {})) if (u.startsWith('data:image/') || u.startsWith('data:audio/')) await db.put('photo', k, await (await fetch(u)).blob())
   useGame.setState({ s: migrate(d.save) })
 }

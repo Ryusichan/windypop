@@ -10,6 +10,7 @@ import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, RoomBar } from '../core
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
+import { Kid, type KidPose } from '../core/Kid'
 import { Still } from '../core/still'
 import type { V3 } from '../core/mover'
 import { DishSvg } from '../cook/food'
@@ -70,6 +71,9 @@ export default function Party() {
   const anew = () => { setLit([]); setGone([]); setReady(false); setStep('cake'); near(8.4, 1.5); say('또 잔치하자! 어떤 케이크로 할까?', 'Another party!') }
 
   const guests = s.dolls.slice(0, 4), joy = step === 'fun' || step === 'sing'
+  // 3D 아이도 손님이다: 노래할 때 박수, 촛불을 끄거나 풍선이 터지면 만세, 그 뒤로는 춤
+  const kid = useRef<KidPose>('wave')
+  useEffect(() => { if (step === 'sing') kid.current = 'clap'; else if (step === 'fun') { kid.current = 'cheer'; const t = setTimeout(() => { kid.current = 'dance' }, 2200); return () => clearTimeout(t) } else kid.current = 'wave' }, [step, yay])
   return <div className="room full party" style={{ background: dark ? '#5d5580' : '#cfeafc' }}>
     <div className="stage"><Touch view={view} eye={eye} {...touch}><Stage3D fov={34} at={[0, 3, 10]}><Rig view={view} eye={eye} speed={3.5} /><Mood dark={dark} />
       <Still><group position-y={-0.01}><Outdoors /></group><group position={[0, 0, -5.4]} rotation-y={-0.25}><Mini blocks={newest(s) ?? PLANS.castle.blocks} k={0.4} /></group>
@@ -77,6 +81,7 @@ export default function Party() {
       <Box p={[0, 0.47, 0]} s={[3, 0.92, 1.1]} c="#fffaf3" e={0.12} /><Box p={[0, 0.89, 0]} s={[3.12, 0.18, 1.22]} c="#ff9fbc" e={0.08} />{Array.from({ length: 9 }, (_, i) => <Ball key={i} p={[-1.4 + i * 0.35, 0.78, 0.58]} s={[0.17, 0.12, 0.05]} c="#ffc2d1" />)}</Still>
       <group position={CAKE}><DishStand d={dish} w={CW} /></group>{lit.map((v, i) => <Candle key={i} p={spot(i, lit.length)} c={FIVE[i % 5]} on={v && step !== 'candle'} />)}
       {guests.map((d, i) => { const n = guests.length, x = [-1.75, 1.75, -2.75, 2.75][i]; return <group key={d.id} position={[x, 0, i > 1 || n < 3 ? 0.1 : 0.15]}><Bob by={joy ? 0.18 : 0.04} at={i * 1.3}><PaperDoll d={d} h={1.75} mood={joy ? 'joy' : 'open'} /></Bob></group> })}
+      <group position={[[-1.75, 1.75, -2.75, 2.75, -3.75][guests.length], 0, 0.2]} rotation-y={[0.25, -0.25, 0.35, -0.35, 0.45][guests.length]}><Kid pose={kid} h={1.45} /></group>
       {/* 친구가 많아도 모두 화면 안에 선다: 사이를 좁히고 앞뒤로 엇갈려 세운다 */}
       {s.pets.map((p, i) => { const n = s.pets.length, gap = Math.min(0.9, 5.2 / Math.max(1, n - 1)), x = (i - (n - 1) / 2) * gap; return <Friend key={p.id} pet={p} p={[x, 0, 1.25 + (i % 2) * (n > 4 ? 0.45 : 0.1)]} r={-x * 0.12} size={n > 4 ? 0.54 : 0.62} pose={step === 'fun' ? 'happy' : 'sit'} hat={['pink', 'sky', 'butter', 'mint'][i % 4]} /> })}
       {balloons.map((b, i) => !gone.includes(i) && <Float key={i} at={i}><Ball p={b.p} s={[0.27, 0.33, 0.27]} c={b.c} /><Cyl p={[b.p[0], b.p[1] - 0.75, b.p[2]]} a={0.007} b={0.007} h={0.85} c="#ffffff" n={5} /></Float>)}

@@ -1,6 +1,7 @@
 // 안내 음성. 글을 모르는 아이를 위한 것이라 모든 방이 이걸로 말한다.
 // 기기에 들어 있는 읽기 기능을 쓴다. 목소리가 없으면 조용히 넘어간다 (그림만으로도 놀 수 있다).
 // 보호자가 '영어'를 켜면(처음부터 켜져 있다) 모든 안내를 영어로 말하고, 말하는 동안 화면에 자막을 띄운다.
+// '섞어 말하기'는 한국어로 말한 뒤 짧은 영어 한마디를 덧붙인다 ("딸기를 올려 볼까? Strawberry!").
 // 방마다 한국어로 적힌 말은 en.json 사전(한국어 문장 → 영어 문장)으로 바꾼다. 사전에 없으면 부른 곳이 준 영어를 쓴다.
 import { save } from './store'
 import EN from './en.json'
@@ -95,23 +96,37 @@ function caption(t: string) { cap = { t, n: cap.n + 1, ms: Math.max(3500, t.leng
 export const onCaption = (f: (c: Cap) => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const english = () => save().set.english
 
-/** 말한다. 앞말은 끊는다. 영어가 켜져 있으면 영어로만 말한다 (en 은 사전에 없을 때 쓸 영어). done 은 말이 끝났을 때 (말이 안 나오는 기기에서는 바로) */
-export function say(ko: string, en?: string, done?: () => void) {
-  last = [ko, en]; turn++
-  const set = save().set, lang = set.english ? 'en' : 'ko'
-  const line = lang === 'en' ? toEnglish(ko, en) : ko
-  if (line) caption(line)
-  if (!('speechSynthesis' in window)) return done?.()
-  speechSynthesis.cancel()
-  if (!set.voice || !line) return done?.()
+/** 섞어 말할 때 덧붙일 짧은 영어 (네 낱말까지). 부른 곳이 준 짧은 영어를 먼저 쓴다 */
+function tail(ko: string, en?: string) {
+  const short = (t?: string | null) => (t && !HANGUL.test(t) && t.trim().split(/\s+/).length <= 4 ? t.trim() : '')
+  return short(en) || short(DICT[ko.trim()])
+}
+function utter(line: string, lang: 'ko' | 'en') {
   const v = pick(lang), u = new SpeechSynthesisUtterance(line)
-  if (!v && speechSynthesis.getVoices().length) return done?.()
+  if (!v && speechSynthesis.getVoices().length) return null
   if (v) u.voice = v
   u.lang = lang === 'ko' ? 'ko-KR' : 'en-US'
   // 영어는 사람 목소리 그대로에 가깝게 (높이를 많이 올리면 기계처럼 들린다), 아이가 알아듣게 조금 천천히
   u.pitch = lang === 'en' ? 1.05 : 1.25; u.rate = lang === 'en' ? 0.92 : 0.95
-  if (done) u.onend = done
+  return u
+}
+/** 말한다. 앞말은 끊는다. 영어가 켜져 있으면 영어로만, 섞어 말하기면 한국어 뒤에 짧은 영어를 덧붙인다 (en 은 사전에 없을 때 쓸 영어). done 은 말이 끝났을 때 (말이 안 나오는 기기에서는 바로) */
+export function say(ko: string, en?: string, done?: () => void) {
+  const same = last[0] === ko
+  last = [ko, en]; turn++
+  const set = save().set, lang = set.english ? 'en' : 'ko'
+  const line = lang === 'en' ? toEnglish(ko, en) : ko
+  // 같은 말을 또 할 때는 영어를 다시 붙이지 않는다 (말이 길어지지 않게)
+  const more = lang === 'ko' && set.mix && !same ? tail(ko, en) : ''
+  if (line) caption(more ? `${line}  ${more}` : line)
+  if (!('speechSynthesis' in window)) return done?.()
+  speechSynthesis.cancel()
+  if (!set.voice || !line) return done?.()
+  const u = utter(line, lang), u2 = more ? utter(more, 'en') : null
+  if (!u) return done?.()
+  if (done) (u2 ?? u).onend = done
   speechSynthesis.speak(u)
+  if (u2) speechSynthesis.speak(u2)
 }
 export const again = () => say(...last)
 export const lastLine = () => last[0]

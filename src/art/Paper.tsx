@@ -10,7 +10,7 @@ import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DECO, DECO_NAMES, Deco, DecoIcon } from '../doll/deco'
 import { svgImage } from '../doll/paper'
-import { PAGES, PageArt } from './pages'
+import { PAGES, PageArt, homeUrl, isHome } from './pages'
 
 const W = 1000, H = 750
 type Tool = 'crayon' | 'brush' | 'rainbow' | 'glitter' | 'bucket' | 'stamp' | 'eraser'
@@ -89,7 +89,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
     let live = true
     void (async () => {
       if (page) {
-        const img = await svgImage(<PageArt k={page} />, '0 0 800 600', W, H), c = sheet(), g = ctx(c); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H)
+        const img = isHome(page) ? await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = homeUrl(page) }) : await svgImage(<PageArt k={page} />, '0 0 800 600', W, H), c = sheet(), g = ctx(c); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H)
         // 흰 바탕에서 선만 뽑는다: 어두운 만큼 진하게
         const d = g.getImageData(0, 0, W, H), w = new Uint8Array(W * H), [r0, g0, b0] = rgb('#9a7462')
         for (let i = 0; i < w.length; i++) { const a = Math.min(255, (255 - d.data[i * 4 + 2]) * 1.63); d.data[i * 4] = r0; d.data[i * 4 + 1] = g0; d.data[i * 4 + 2] = b0; d.data[i * 4 + 3] = a; if (a > 150) w[i] = 1 }
@@ -105,7 +105,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
       if (!live) return
       setReady(true); show()
     })()
-    say(pic ? '네가 그린 그림이네! 더 그려 볼까?' : page ? `${PAGES[page].name[0]}! 무슨 색으로 칠할까?` : '하얀 종이야! 마음껏 그려 봐!', pic ? "Let's draw more!" : page ? `${PAGES[page].name[1]}!` : 'Draw anything!')
+    say(pic ? '네가 그린 그림이네! 더 그려 볼까?' : page ? `${PAGES[page] ? PAGES[page].name[0] + '! ' : ''}무슨 색으로 칠할까?` : '하얀 종이야! 마음껏 그려 봐!', pic ? "Let's draw more!" : page ? (PAGES[page] ? `${PAGES[page].name[1]}!` : 'What colour?') : 'Draw anything!')
     // 나갈 때 아직 저장하지 않은 그림을 남긴다
     return () => { live = false; cancelAnimationFrame(raf.current); clearTimeout(timer.current); clearTimeout(leave.current); if (dirty.current) void keep() }
   }, [])

@@ -11,6 +11,7 @@ import { MORE } from './blocks/more'
 import { PLANTS } from './blocks/plants'
 import { usePic } from './blocks/pic'
 import { Light, PaperDoll, Stage3D } from './core/three'
+import { Kid, type KidFace, type KidPose } from './core/Kid'
 import { KINDS, PetModel, PET_WEAR, newAct, type Pose } from './pets/PetModel'
 
 const One = ({ kind, pose, x, z, pat = 0, wear, foam }: { kind: string; pose: Pose; x: number; z: number; pat?: number; wear?: string[]; foam?: number }) => {
@@ -32,6 +33,14 @@ const Poses = ({ only }: { only: string }) => { const kinds = Object.keys(KINDS)
 
 const Shape1 = ({ k }: { k: string }) => { const u = usePic('gal' + k, [{ k, x: 0, y: 0, z: 0, r: 0, c: SHAPES[k].c }], 190, 190); return <span title={k} style={{ display: 'inline-block', width: 196, textAlign: 'center', fontSize: 12 }}>{u && <img src={u} alt={k} />}<br />{k}</span> }
 
+/** 3D 아이의 자세표(#gallery-kid)와 얼굴표(#gallery-kidface) */
+const KID_POSES: KidPose[] = ['idle', 'walk', 'run', 'wave', 'jump', 'cheer', 'clap', 'sit', 'bow', 'dance', 'squat', 'spin', 'hug'], KID_FACES: KidFace[] = ['calm', 'smile', 'joy', 'wow']
+const KidOne = ({ p, f, x, z, r = 0.3 }: { p: KidPose; f?: KidFace; x: number; z: number; r?: number }) => { const pose = useRef<KidPose>(p), face = useRef<KidFace>(f ?? 'calm'); pose.current = p; return <group position={[x, f ? -1.12 : 0, z]} rotation-y={r}><Kid pose={pose} face={f ? face : undefined} h={1.5} /></group> }
+/** only: 가까이 볼 자세들 (#gallery-kid-clap,sit,hug) */
+const Kids = ({ faces, only = [] }: { faces: boolean; only?: KidPose[] }) => <div style={{ height: '100vh' }}><Stage3D at={faces ? [0, 0.3, 4] : only.length ? [0, 2.6, 6.2] : [0, 3, 8.6]} fov={faces ? 22 : only.length ? 30 : 36}><color attach="background" args={['#ffe9ee']} /><Light size={9} />
+  <mesh rotation-x={-Math.PI / 2} position-y={faces ? -1.2 : 0} receiveShadow><planeGeometry args={[40, 40]} /><meshLambertMaterial color="#f7d9b8" /></mesh>
+  {faces ? KID_FACES.map((f, i) => <KidOne key={f} p="idle" f={f} x={-0.98 + i * 0.65} z={0} r={0.1} />) : only.length ? only.map((p, i) => <KidOne key={p + i} p={p} x={(i - (only.length - 1) / 2) * 1.5} z={0} r={i % 2 ? -0.5 : 0.35} />) : KID_POSES.map((p, i) => <KidOne key={p} p={p} x={-4.05 + (i % 7) * 1.35} z={i < 7 ? -1.2 : 1.6} r={0.2} />)}</Stage3D></div>
+
 export default function Gallery() {
   const at = location.hash.slice(8), hairs = Object.keys(HAIR), hc = Object.keys(HAIR_COLORS)
   const cell = { width: 170, height: 300, display: 'inline-block' } as const
@@ -40,7 +49,7 @@ export default function Gallery() {
   return <div style={{ overflow: 'auto', height: '100%', background: '#fff6ea' }}>
     {at === '-pages' && Object.keys(PAGES).map((k) => <svg key={k} viewBox="0 0 800 600" width="296" style={{ margin: 3, background: '#fff', display: 'inline-block' }}><PageArt k={k} /></svg>)}
     {at === '-more' && Object.keys(MORE).map((k) => <Shape1 key={k} k={k} />)}{at === '-plants' && Object.keys(PLANTS).map((k) => <Shape1 key={k} k={k} />)}
-    {at === '-pets' && <Pets />}{at.startsWith('-poses') && <Poses only={at.slice(7)} />}
+    {at === '-pets' && <Pets />}{at.startsWith('-kid') && <Kids faces={at === '-kidface'} only={at.startsWith('-kid-') ? (at.slice(5).split(',').filter((k) => (KID_POSES as string[]).includes(k)) as KidPose[]) : []} />}{at.startsWith('-poses') && <Poses only={at.slice(7)} />}
     {at === '' && hairs.map((h, i) => <span key={h} style={cell}><DollSvg d={newDoll({ hair: { id: h, c: hc[i] }, skin: SKINS[i % 6], eyes: i % 3 })} /></span>)}
     {at === '-dress' && of('dress').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ dress: id, shoes: 'flat' }, i)} /></span>)}
     {at === '-sep' && of('top').map((id, i) => <span key={id} style={cell}><DollSvg d={look({ top: id, bottom: of('bottom')[i % of('bottom').length], socks: of('socks')[i % 4], shoes: of('shoes')[i % 6] }, i)} /></span>)}
