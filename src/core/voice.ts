@@ -107,7 +107,7 @@ function utter(line: string, lang: 'ko' | 'en') {
   if (v) u.voice = v
   u.lang = lang === 'ko' ? 'ko-KR' : 'en-US'
   // 영어는 사람 목소리 그대로에 가깝게 (높이를 많이 올리면 기계처럼 들린다), 아이가 알아듣게 조금 천천히
-  u.pitch = lang === 'en' ? 1.05 : 1.25; u.rate = lang === 'en' ? 0.92 : 0.95
+  u.pitch = lang === 'en' ? 1.05 : 1.25; u.rate = lang === 'en' ? 0.8 : 0.95
   return u
 }
 // ---------------------------------------------------------------- 녹음된 영어 목소리
