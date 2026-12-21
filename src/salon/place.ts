@@ -4,7 +4,7 @@ import FIT from './fit.json'
 import HFIX from './hairfix.json'
 import WFIX from './wearfix.json'
 
-export type Fix = { dx: number; dy: number; k: number; ears?: boolean }
+export type Fix = { dx: number; dy: number; k: number; ears?: boolean; a?: number }
 export type Fixes = Record<string, Fix>
 export const FITS = FIT as unknown as Record<string, number[]>
 export const HAIR_FIX = HFIX as unknown as Fixes
@@ -63,6 +63,19 @@ export function boxOf(k: string, l?: Who, wf: Fixes = WEAR_FIX, hf: Fixes = HAIR
   if (!l) return b
   return k[0] === 'c' || k[0] === 'e' ? toGuest(b, l) : k[0] === 'd' || k[0] === 'n' || k[0] === 'f' ? toBody(k, b, l) : b
 }
+
+/** 짧은 소매 드레스: 팔을 벌릴 각도(도, 곧은 아래에서 바깥으로). 드레스 그림의 소매가 향한 쪽으로 팔을 돌려야 소매에서 팔이 바로 나온다.
+ * 맞추기 화면(tools/wear.html)에서 손본 값(wearfix 의 a)이 있으면 그것을 쓴다. 1 보다 작으면 돌리지 않는다 */
+export const ARM: Record<string, number> = { d03: 20, d04: 18, d06: 22, d08: 20, d10: 18, d11: 20, d14: 20, d15: 20, d17: 20, d20: 22, d27: 18, d28: 20, d29: 20 }
+/** 팔 돌리기: [[왼 어깨 축 x, y, 돌릴 각도], [오른 …]] (fit 'js01' 등 = 축과 그 몸의 원래 팔 기울기, tools/salon-arms.py). 안 돌리면 null */
+export function armTurn(l: Who, wf: Fixes = WEAR_FIX): number[][] | null {
+  if (!l.d) return null
+  const a = wf[l.d]?.a ?? ARM[l.d], j = FITS['j' + bodyOf(l)]
+  if (!j || a == null || a < 1) return null
+  return [[j[0], j[1], a - j[2]], [j[3], j[4], j[5] - a]]
+}
+/** 팔을 돌릴 때 어깨 바깥쪽: 여기서는 드레스(소매)가 덮은 곳에만 살을 그린다 — 소매 위로 어깨 살이 삐져나오지 않게 */
+export const armZones = (t: number[][]) => [[0, 0, t[0][0], t[0][1] + 30], [t[1][0], 0, 1000 - t[1][0], t[1][1] + 30]]
 
 // 개발 때: 맞추기 화면이 hairfix.json·wearfix.json 을 저장할 때마다 화면 전체가 새로 고쳐지지 않게, 이 파일에서 바뀜을 받아 둔다
 // (놀이 화면은 다음에 열 때 새 값을 쓴다)

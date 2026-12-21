@@ -7,7 +7,7 @@ import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, Hand, NextIcon, RoomBar } from '../core/ui'
 import { svgImage } from '../doll/paper'
-import { FITS, HAIR_FIX as FIXES, bodyOf, boxOf } from './place'
+import { FITS, HAIR_FIX as FIXES, armTurn, armZones, bodyOf, boxOf } from './place'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
 import './sparkle.css'
 import { EraserThumb, MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat, onEye, onFace, paintZone, PEN, toRef, type MkCat } from './makeup'
@@ -52,11 +52,13 @@ function hands(l: Look) {
   const [, , , , lx, ly, rx, ry] = FITS['w' + bodyKey(l)], c = SLEEVE[l.d!], [x, y, w, h] = boxOf(l.d!, l)
   return [[lx, ly, c[0], c[1]], [rx, ry, c[2], c[3]]].map(([wx, wy, fx, fy]) => [wx - 50, wy - 8, 95, 123, x + w * fx - wx, y + h * fy - wy])
 }
+/** 짧은 소매 드레스: 팔을 몸에서 떼어 소매 방향으로 돌려 그린다 (긴소매는 손만 옮기므로 빼고) */
+const turning = (l: Look) => !!l.d && !SLEEVE[l.d] && !!armTurn(l)
 function layers(l: Look) {
   const n = String(l.g).padStart(2, '0')
   // 드레스를 입으면 어깨끈 없는 몸 + 흰 윗속옷을 피부색으로 덮는 조각
   // 맨 뒤에 뒷머리: 같은 머리를 같은 자리·크기로, 지우지 않고 몸 뒤에 깐다 (턱 뒤로 흰 틈이 보이지 않게)
-  const out: string[] = [...(l.h ? ['_' + l.h] : []), ...(l.d ? ['s' + n, 'p' + n] : ['t' + n])]
+  const out: string[] = [...(l.h ? ['_' + l.h] : []), ...(l.d ? ['s' + n, turning(l) ? 'AR' : 'p' + n] : ['t' + n])] // AR: 살색 덮개 + 돌린 두 팔
   if (l.d && SLEEVE[l.d]) out.push('HD') // 긴소매: 손을 소매 끝으로 옮겨 그린다 (드레스 아래)
   if (l.f) out.push(l.f + 'L', l.f + 'R', 'FT') // FT: 신발 구멍 안에 발을 다시 얹는다 (신은 것처럼)
   if (l.d) out.push(l.d)
@@ -70,7 +72,7 @@ function layers(l: Look) {
   if (l.c) out.push(l.c)
   return out
 }
-const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} preserveAspectRatio={k[0] === 'h' ? 'none' : undefined} /> }
+const Pic = ({ k, l }: { k: string; l?: Look }) => { const [x, y, w, h] = boxOf(k, l); return <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} preserveAspectRatio={k[0] === 'h' || k[0] === 'd' ? 'none' : undefined} /> } // 드레스는 어깨 폭만큼 옆으로 늘린다 (맞추기 화면·사진과 같게)
 /** 머리 지우기 두 겹 (tools/salon-face.py, tools/hair.html):
  * 손님 턱선 mt01 등(몸마다 자기 얼굴·턱·목) → 머리마다 되살림 kNN(흰 칠) → 머리마다 더 지움 xNN(검은 칠). 검게 남은 만큼 머리를 빼고 그린다 */
 const PART = (p: string, h: string) => SRC + p + h.slice(1) + '.png'
@@ -103,15 +105,74 @@ async function cutCanvas(h: string, l: Look, W: number, H: number, k: number, bo
  * 그래야 발이 신발 밖으로 삐져나오지 않고, 다리가 신발 속으로 들어간 것처럼 보인다 */
 const bodyKey = (l: Look) => (l.d ? 's' : 't') + String(l.g).padStart(2, '0')
 const shoeHide = (l: Look) => !l.f ? [] : ['L', 'R'].map((s) => { const [x, y, w] = boxOf(l.f + s, l); return [x - 25, y + 2, w + 50, 1300 - y] }) // 2 만큼 겹쳐서 이음매 선이 안 보이게
+const FULL = { maskUnits: 'userSpaceOnUse' as const, x: 0, y: 0, width: 1000, height: 1300 }
+/** 팔 가리개 그림 (ws… 팔, vs… 팔을 돌릴 때 몸통에서 지울 곳): 검은 그림이라 밝기 가리개에 얹으면 그 자리가 지워진다 */
+const ArmMask = ({ p, bk }: { p: string; bk: string }) => { const [x, y, w, h] = FITS['w' + bk]; return <image href={SRC + p + bk + '.webp'} x={x} y={y} width={w} height={h} /> }
+/** 어깨 바깥쪽은 드레스가 덮은 곳만 남기는 가리개 */
+function ShoulderMask({ id, l }: { id: string; l: Look }) {
+  const z = armZones(armTurn(l)!), [x, y, w, h] = boxOf(l.d!, l)
+  return <>
+    <filter id={id + 'w'} x="0" y="0" width="1" height="1"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" /></filter>
+    <clipPath id={id + 'c'}>{z.map(([a, b, c, d], i) => <rect key={i} x={a} y={b} width={c} height={d} />)}</clipPath>
+    <mask id={id} {...FULL}>
+      <rect width="1000" height="1300" fill="#fff" />
+      {z.map(([a, b, c, d], i) => <rect key={i} x={a} y={b} width={c} height={d} fill="#000" />)}
+      <g clipPath={`url(#${id}c)`}><image href={SRC + l.d + '.webp'} x={x} y={y} width={w} height={h} preserveAspectRatio="none" filter={`url(#${id}w)`} /></g>
+    </mask>
+  </>
+}
 function BodyPic({ k, l }: { k: string; l: Look }) {
   const id = 'bd' + useId().replace(/:/g, '')
-  const arms = l.d && SLEEVE[l.d] ? 'w' + k : ''
-  if ((!l.f && !arms) || k !== bodyKey(l)) return <Pic k={k} l={l} />
+  const long = !!l.d && !!SLEEVE[l.d], turn = turning(l)
+  if ((!l.f && !long && !turn) || k !== bodyKey(l)) return <Pic k={k} l={l} />
   const [x, y, w, h] = boxOf(k, l)
+  const pic = <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} mask={`url(#${id})`} />
   return <>
-    <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1300"><rect width="1000" height="1300" fill="#fff" />{shoeHide(l).map(([a, b, c, d], i) => <rect key={i} x={a} y={b} width={c} height={d} fill="#000" />)}{arms && <image href={SRC + arms + '.webp'} x={FITS[arms][0]} y={FITS[arms][1]} width={FITS[arms][2]} height={FITS[arms][3]} />}</mask>
-    <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} mask={`url(#${id})`} />
+    <mask id={id} {...FULL}><rect width="1000" height="1300" fill="#fff" />{shoeHide(l).map(([a, b, c, d], i) => <rect key={i} x={a} y={b} width={c} height={d} fill="#000" />)}{long && <ArmMask p="w" bk={k} />}{(long || turn) && <ArmMask p="v" bk={k} />}</mask>
+    {turn ? <g mask={`url(#${id}z)`}><ShoulderMask id={id + 'z'} l={l} />{pic}</g> : pic}
   </>
+}
+/** 살색 덮개 + 돌린 두 팔 (드레스 아래). 팔 = 몸 그림에서 팔 가리개 자리만, 어깨 축을 붙잡고 돌린다 */
+function ArmPic({ l }: { l: Look }) {
+  const id = 'ar' + useId().replace(/:/g, ''), bk = bodyKey(l), [x, y, w, h] = boxOf(bk, l), pk = 'p' + bk.slice(1), [px, py, pw, ph] = boxOf(pk, l)
+  return <g mask={`url(#${id}z)`}>
+    <ShoulderMask id={id + 'z'} l={l} />
+    <mask id={id + 'v'} {...FULL}><rect width="1000" height="1300" fill="#fff" /><ArmMask p="v" bk={bk} /></mask>
+    <mask id={id + 'w'} {...FULL} style={{ maskType: 'alpha' }}><ArmMask p="w" bk={bk} /></mask>
+    <image href={SRC + pk + '.webp'} x={px} y={py} width={pw} height={ph} mask={`url(#${id}v)`} />
+    {armTurn(l)!.map(([cx, cy, deg], i) => <g key={i} transform={`rotate(${deg} ${cx} ${cy})`}>
+      <clipPath id={id + i}><rect x={i * 500} y="0" width="500" height="1300" /></clipPath>
+      <g clipPath={`url(#${id + i})`}><image href={SRC + bk + '.webp'} x={x} y={y} width={w} height={h} mask={`url(#${id}w)`} /></g>
+    </g>)}
+  </g>
+}
+/** 사진용: 팔을 돌려 그릴 때의 몸통(body) 또는 살색 덮개 + 두 팔(AR) */
+async function turnCanvas(l: Look, W: number, H: number, k: number, part: 'body' | 'AR') {
+  const load = async (src: string) => { const im = new Image(); im.src = src; try { await im.decode(); return im } catch { return null } }
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')!] as const }
+  const bk = bodyKey(l), t = armTurn(l)!, [x, y, w, h] = boxOf(bk, l), [ax, ay, aw, ah] = FITS['w' + bk]
+  const im = await load(SRC + bk + '.webp'), v = await load(SRC + 'v' + bk + '.webp'), [o, og] = mk()
+  const cut = () => { if (v) { og.globalCompositeOperation = 'destination-out'; og.drawImage(v, ax * k, ay * k, aw * k, ah * k); og.globalCompositeOperation = 'source-over' } }
+  if (part === 'body') {
+    if (im) og.drawImage(im, x * k, y * k, w * k, h * k)
+    for (const [a, b, c, d] of shoeHide(l)) og.clearRect(a * k, b * k, c * k, d * k)
+    cut()
+  } else {
+    const pk = 'p' + bk.slice(1), p = await load(SRC + pk + '.webp'), [px, py, pw, ph] = boxOf(pk, l), wm = await load(SRC + 'w' + bk + '.webp')
+    if (p) { og.drawImage(p, px * k, py * k, pw * k, ph * k); cut() }
+    for (let i = 0; i < 2 && im && wm; i++) {
+      const [c, cg] = mk()
+      cg.drawImage(wm, ax * k, ay * k, aw * k, ah * k); cg.globalCompositeOperation = 'source-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
+      cg.clearRect(i ? 0 : 500 * k, 0, 500 * k, H)
+      og.save(); og.translate(t[i][0] * k, t[i][1] * k); og.rotate(t[i][2] * Math.PI / 180); og.translate(-t[i][0] * k, -t[i][1] * k); og.drawImage(c, 0, 0); og.restore()
+    }
+  }
+  // 어깨 바깥쪽: 드레스가 덮지 않은 살은 지운다
+  const d = await load(SRC + l.d + '.webp'), [z, zg] = mk(), [dx, dy, dw, dh] = boxOf(l.d!, l)
+  for (const [a, b, c, e] of armZones(t)) zg.fillRect(a * k, b * k, c * k, e * k)
+  if (d) { zg.globalCompositeOperation = 'destination-out'; zg.drawImage(d, dx * k, dy * k, dw * k, dh * k) }
+  og.globalCompositeOperation = 'destination-out'; og.drawImage(z, 0, 0)
+  return o
 }
 function HandPic({ l }: { l: Look }) {
   const id = 'hd' + useId().replace(/:/g, ''), k = bodyKey(l), [x, y, w, h] = boxOf(k, l)
@@ -127,7 +188,7 @@ function FootPic({ l }: { l: Look }) {
     <image href={SRC + k + '.webp'} x={x} y={y} width={w} height={h} mask={`url(#${id})`} />
   </>
 }
-export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k === 'FT' ? <FootPic key={k} l={look} /> : k === 'HD' ? <HandPic key={k} l={look} /> : 'st'.includes(k[0]) ? <BodyPic key={k} k={k} l={look} /> : k === 'MK' || k === 'MK2' ? <MakeupPic key={k} l={look} top={k === 'MK2'} /> : k[0] === 'h' ? <HairPic key={k} h={k} l={look} /> : <Pic key={k} k={k[0] === '_' ? k.slice(1) : k} l={look} />)}</>
+export const Figure = ({ look }: { look: Look }) => <>{layers(look).map((k) => k === 'FT' ? <FootPic key={k} l={look} /> : k === 'HD' ? <HandPic key={k} l={look} /> : k === 'AR' ? <ArmPic key={k} l={look} /> : 'st'.includes(k[0]) ? <BodyPic key={k} k={k} l={look} /> : k === 'MK' || k === 'MK2' ? <MakeupPic key={k} l={look} top={k === 'MK2'} /> : k[0] === 'h' ? <HairPic key={k} h={k} l={look} /> : <Pic key={k} k={k[0] === '_' ? k.slice(1) : k} l={look} />)}</>
 
 /** 판 위에서 볼 곳: 머리를 꾸밀 때는 얼굴로 다가간다 */
 const FOCUS: Record<Slot | 'all' | 'm', [number, number, number, number]> = { all: [60, 20, 880, 1270], d: [60, 20, 880, 1270], f: [60, 20, 880, 1270], h: [230, 0, 540, 700], m: [310, 70, 380, 420], c: [230, 0, 540, 640], e: [250, 60, 500, 600], n: [210, 120, 580, 760] }
@@ -420,6 +481,7 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
       g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
       for (const id of layers(look)) {
         if (id === 'MK' || id === 'MK2') { await drawMakeup(g, look, k, (s, n) => svgImage(<StickerArt id={s} />, '-55 -55 110 110', n, n), id === 'MK2'); continue }
+        if (id === 'AR' || (turning(look) && id === bodyKey(look))) { g.drawImage(await turnCanvas(look, W, H, k, id === 'AR' ? 'AR' : 'body'), 0, 0); continue }
         if (id === 'HD') {
           const bk = bodyKey(look), [x, y, w, h] = boxOf(bk, look), im = new Image(); im.src = SRC + bk + '.webp'; await im.decode()
           for (const [cx, cy, cw, ch, dx, dy] of hands(look)) { g.save(); g.beginPath(); g.rect((cx + dx) * k, (cy + dy) * k, cw * k, ch * k); g.clip(); g.drawImage(im, (x + dx) * k, (y + dy) * k, w * k, h * k); g.restore() }
@@ -434,7 +496,7 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
             og.globalCompositeOperation = 'source-in'; og.drawImage(im, x * k, y * k, w * k, h * k)
           } else {
             og.drawImage(im, x * k, y * k, w * k, h * k); for (const [a, b, c2, d] of shoeHide(look)) og.clearRect(a * k, b * k, c2 * k, d * k)
-            if (look.d && SLEEVE[look.d]) { const a = 'w' + bk, u = new Image(); u.src = SRC + a + '.webp'; try { await u.decode(); og.globalCompositeOperation = 'destination-out'; og.drawImage(u, FITS[a][0] * k, FITS[a][1] * k, FITS[a][2] * k, FITS[a][3] * k) } catch { /* 가리개가 없으면 팔을 그대로 둔다 */ } }
+            if (look.d && SLEEVE[look.d]) for (const m of ['w', 'v']) { const a = 'w' + bk, u = new Image(); u.src = SRC + m + bk + '.webp'; try { await u.decode(); og.globalCompositeOperation = 'destination-out'; og.drawImage(u, FITS[a][0] * k, FITS[a][1] * k, FITS[a][2] * k, FITS[a][3] * k) } catch { /* 가리개가 없으면 팔을 그대로 둔다 */ } }
           }
           g.drawImage(o, 0, 0); continue
         }
