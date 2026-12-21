@@ -49,6 +49,7 @@
           <div class="row"><button id="smaller">－</button><input type="range" id="size" min="60" max="140" step="0.5" /><button id="bigger">＋</button></div>
           <div class="row" id="armrow"><b style="font-size:14px">팔 벌리기</b><input type="range" id="arm" min="0" max="36" step="0.5" /><button id="armoff" title="팔을 돌리지 않고 몸 그대로">그대로</button></div>
           <div class="row" id="overrow"><button id="over" title="아래팔과 손을 드레스 위에 그리기">손을 옷 위로</button></div>
+          <div class="row" id="cutrow"><button id="tMove" class="on">✋ 옮기기</button><button id="tErase" title="신발을 지워 발이 보이게">🧽 지우개</button><button id="tRestore" title="지운 신발을 되살리기">🖌️ 복구</button><button id="undo" title="한 번 되돌리기">↩</button><input type="range" id="brush" min="2" max="30" step="1" value="8" title="붓 크기" /></div>
           <div class="val" id="val"></div>
           <div class="row"><button id="reset">처음대로</button><button id="ghost">반투명</button><button id="dress" title="드레스를 입은 몸으로 보기">드레스</button><button id="hair">머리</button></div>
         </div>
@@ -73,9 +74,11 @@ const TIP = {
   n: '목걸이 줄이 목 둘레(쇄골)에 닿게 맞춰요.',
   e: '귀걸이 위쪽이 귓불에 닿게 맞춰요. 좌우로 끌면 두 짝이 같이 벌어지거나 좁혀져요.',
   c: '왕관이 머리 위에 살짝 얹히게 맞춰요 (머리마다 앉는 높이는 따로 계산돼요).',
-  f: '신발이 발을 덮게 맞춰요. 좌우로 끌면 두 짝이 같이 벌어지거나 좁혀져요.',
+  f: '신발이 발을 덮게 맞춰요. 좌우로 끌면 두 짝이 같이 벌어지거나 좁혀져요. 🧽 지우개로 신발을 문지르면 그 자리에 발·발목이 신발 위로 보여요(신은 것처럼). 🖌️ 복구는 다시 신발이 보이게. 한 짝을 칠하면 다른 짝도 같이 칠해져요.',
 }
-const S = { kind: 'd', id: 'd01', g: 1, ghost: false, dress: true, hair: true, lock: null }
+const S = { kind: 'd', id: 'd01', g: 1, ghost: false, dress: true, hair: true, lock: null, tool: 'move', brush: 8 }
+/** 신발 구멍 가리개를 손본 그림: { f01L: { c: canvas, url } } (흰 칠 = 신발 위로 발이 보인다) */
+const CUT = {}, undoStack = []
 const ids = (k, n) => Array.from({ length: n }, (_, i) => k + nn(i + 1))
 const parts = (id) => id[0] === 'e' || id[0] === 'f' ? [id + 'L', id + 'R'] : [id]
 const look = (g) => ({ g, d: (S.kind === 'd' ? S.id : S.dress ? 'd07' : undefined), h: S.hair ? HAIRS[g - 1] : undefined })
@@ -109,7 +112,8 @@ function draw(svg, g, opts = {}) {
     parts(item).forEach((k) => put(k, mine(k)))
     // 신발 구멍 안에만 발을 다시 얹는다 (놀이의 FootPic 과 같게) — 신은 것처럼 보인다
     const id = 'm' + uid++, foot = img(bk, boxOf(bk, l, WF)); foot.setAttribute('mask', `url(#${id})`)
-    svg.append(el('mask', { id, ...FULL }, parts(item).map((k) => img('u' + k, boxOf(k, l, WF)))), foot)
+    svg.append(el('mask', { id, ...FULL }, parts(item).map((k) => { const e = img('u' + k, boxOf(k, l, WF)); if (CUT[k]) e.setAttribute('href', CUT[k].url); return e })), foot)
+    if (opts.cursor) svg.append(el('circle', { cx: opts.cursor[0], cy: opts.cursor[1], r: S.brush, fill: 'none', stroke: S.tool === 'erase' ? '#f28cb0' : '#7cc4a0', 'stroke-width': 1 }))
   }
   if (l.d && SLEEVE[l.d] && !SLEEVE[l.d][4]) handsDraw(svg, l, n)
   if (l.d) put(l.d, mine(l.d))
@@ -194,12 +198,15 @@ function view(g) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.max(x1 - x0, y1 - y0) * 1.9 + 80
   return `${cx - s / 2} ${cy - s / 2} ${s} ${s}`
 }
-function render() {
-  $('svg').setAttribute('viewBox', S.lock ?? view(S.g)); draw($('svg'), S.g, { ghost: true })
+function render(cursor) {
+  $('svg').setAttribute('viewBox', S.lock ?? view(S.g)); draw($('svg'), S.g, { ghost: true, cursor })
   const f = WF[fixId(S.id)] ?? { dx: 0, dy: 0, k: 1 }
   $('size').value = (f.k * 100).toFixed(1)
   const arm = S.kind === 'd' && !LONG.includes(S.id) ? (WF[S.id]?.a ?? ARM[S.id] ?? 0) : null
   $('armrow').style.display = $('overrow').style.display = arm == null ? 'none' : ''
+  $('cutrow').style.display = S.kind === 'f' ? '' : 'none'
+  if (S.kind !== 'f') S.tool = 'move'
+  for (const [id, t] of [['tMove', 'move'], ['tErase', 'erase'], ['tRestore', 'restore']]) $(id).classList.toggle('on', S.tool === t)
   $('over').classList.toggle('on', WF[S.id]?.o !== 0)
   if (arm != null) $('arm').value = arm
   $('val').textContent = `${S.id}  ${f.k.toFixed(3)}배  옮김 ${f.dx}, ${f.dy}` + (arm == null ? '' : `  팔 ${arm}°`)
@@ -273,22 +280,67 @@ addEventListener('keydown', (e) => {
   else if (e.key === '+' || e.key === '=') scale(1.01); else if (e.key === '-') scale(1 / 1.01)
 })
 
+// 신발 지우개·복구 붓: 신발 구멍 가리개(u…)를 3배 크기 캔버스에 불러 칠하고, 손을 떼면 저장한다
+for (const [id, t] of [['tMove', 'move'], ['tErase', 'erase'], ['tRestore', 'restore']]) $(id).onclick = () => { S.tool = t; render() }
+$('brush').oninput = (e) => { S.brush = +e.target.value }
+async function cutOf(k) {
+  if (CUT[k]) return CUT[k]
+  const im = new Image(); im.src = SRC + 'u' + k + '.webp?' + Date.now(); await im.decode()
+  const [, , w, h] = FIT[k], c = document.createElement('canvas'); c.width = Math.round(w * 3); c.height = Math.round(h * 3)
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
+  return (CUT[k] = { c, url: c.toDataURL() })
+}
+/** 틀 자리 (x, y) 에 붓을 한 번 찍는다. 다른 짝에는 좌우를 뒤집어 같이 찍는다 */
+function dab(k, x, y) {
+  const ks = parts(S.id), [bx, by, bw, bh] = boxOf(k, look(S.g), WF), u = (x - bx) / bw, v = (y - by) / bh
+  for (const q of ks) {
+    const { c } = CUT[q], g = c.getContext('2d'), px = (q === k ? u : 1 - u) * c.width, py = v * c.height, r = Math.max(1, S.brush / bw * c.width)
+    const gr = g.createRadialGradient(px, py, r * 0.6, px, py, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+    g.globalCompositeOperation = S.tool === 'erase' ? 'source-over' : 'destination-out'; g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill()
+  }
+}
+const cutUrls = () => { for (const q of parts(S.id)) CUT[q].url = CUT[q].c.toDataURL() }
+async function saveCut() {
+  $('msg').textContent = '저장 중…'
+  const rs = await Promise.all(parts(S.id).map((q) => fetch('/__shoecut?k=' + q, { method: 'POST', body: CUT[q].c.toDataURL('image/png') })))
+  $('msg').textContent = rs.every((r) => r.ok) ? '저장됨 ✓' : '저장 실패'
+}
+$('undo').onclick = () => { const u = undoStack.pop(); if (!u || u.id !== S.id) return; for (const q of parts(u.id)) CUT[q].c.getContext('2d').putImageData(u[q], 0, 0); cutUrls(); render(); saveCut() }
+/** 붓이 닿은 짝: 점에서 가까운 쪽 신발 */
+const shoeAt = (x) => { const ks = parts(S.id), bs = ks.map((k) => boxOf(k, look(S.g), WF)); return Math.abs(x - (bs[0][0] + bs[0][2] / 2)) < Math.abs(x - (bs[1][0] + bs[1][2] / 2)) ? ks[0] : ks[1] }
+let paint = null
 // 손가락으로 끌기·두 손가락으로 크기 (짝은 왼쪽 짝을 잡으면 반대로 벌어진다)
 const svg = $('svg'), pts = new Map()
 let side = 0, pinch = 0
 const toSvg = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y] }
-svg.onpointerdown = (e) => {
+svg.onpointerdown = async (e) => {
+  if (S.kind === 'f' && S.tool !== 'move') {
+    svg.setPointerCapture(e.pointerId); S.lock = svg.getAttribute('viewBox')
+    const p = toSvg(e), k = shoeAt(p[0]); paint = { k, p, ready: false }
+    await Promise.all(parts(S.id).map(cutOf))
+    const u = { id: S.id }; for (const q of parts(S.id)) u[q] = CUT[q].c.getContext('2d').getImageData(0, 0, CUT[q].c.width, CUT[q].c.height)
+    undoStack.push(u); if (undoStack.length > 20) undoStack.shift()
+    if (paint) { paint.ready = true; dab(k, p[0], p[1]); cutUrls(); render(p) }
+    return
+  }
   svg.setPointerCapture(e.pointerId); S.lock = svg.getAttribute('viewBox'); pts.set(e.pointerId, toSvg(e))  // 끄는 동안은 화면을 멈춘다
   if (pts.size === 1) { const [x] = toSvg(e); side = parts(S.id).length === 2 && x < 500 ? -1 : 0 }
   if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) }
 }
 svg.onpointermove = (e) => {
+  if (paint) {
+    if (!paint.ready) return
+    const q = toSvg(e), a = paint.p, n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / (S.brush * 0.3)))
+    for (let i = 1; i <= n; i++) dab(paint.k, a[0] + (q[0] - a[0]) * i / n, a[1] + (q[1] - a[1]) * i / n)
+    paint.p = q; cutUrls(); render(q); return
+  }
   if (!pts.has(e.pointerId)) return
   const q = toSvg(e), p = pts.get(e.pointerId)
   if (pts.size === 1) { move(q[0] - p[0], q[1] - p[1], side); pts.set(e.pointerId, toSvg(e)) }
   else { pts.set(e.pointerId, q); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) scale(d / pinch); pinch = d }
 }
-svg.onpointerup = svg.onpointercancel = (e) => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) { S.lock = null; render() } }
+svg.onpointerup = svg.onpointercancel = (e) => { if (paint) { const done = paint.ready; paint = null; S.lock = null; render(); if (done) saveCut(); return }
+  pts.delete(e.pointerId); pinch = 0; if (!pts.size) { S.lock = null; render() } }
 svg.onwheel = (e) => { e.preventDefault(); scale(e.deltaY < 0 ? 1.01 : 1 / 1.01) }
 items(); render(); $('msg').textContent = '준비됨'
 void HAIR_FIX

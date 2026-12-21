@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -40,6 +41,21 @@ const hairfix = (): Plugin => ({
         const m = /^data:image\/png;base64,(.+)$/.exec(body)
         if (!m) { res.statusCode = 400; res.end('bad'); return }
         writeFileSync(`public/salon/${part}${n}.png`, Buffer.from(m[1], 'base64')); res.end('ok')
+      })
+    })
+    // 신발 구멍 가리개(신발 위로 발이 보일 곳): POST /__shoecut?k=f05L + PNG data URL → public/salon/uf05L.webp (python PIL 로 webp 로 바꾼다)
+    server.middlewares.use('/__shoecut', (req, res) => {
+      const k = new URL(req.url ?? '', 'http://x').searchParams.get('k') ?? ''
+      if (req.method !== 'POST' || !/^f\d\d[LR]$/.test(k)) { res.statusCode = 400; res.end('bad'); return }
+      let body = ''
+      req.on('data', (c) => { body += c })
+      req.on('end', () => {
+        const m = /^data:image\/png;base64,(.+)$/.exec(body)
+        if (!m) { res.statusCode = 400; res.end('bad'); return }
+        try {
+          execFileSync('python', ['-c', "import sys,io;from PIL import Image;Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('RGBA').save(sys.argv[1],'WEBP',lossless=True)", `public/salon/u${k}.webp`], { input: Buffer.from(m[1], 'base64') })
+          res.end('ok')
+        } catch { res.statusCode = 500; res.end('fail') }
       })
     })
   },
