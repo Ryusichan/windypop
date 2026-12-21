@@ -10,11 +10,17 @@ export function setMuted(on: boolean) { muted = on; if (ctx) void (on ? ctx.susp
 /** 녹음하는 동안 음악을 멈춘다 */
 export const hold = { music: false }
 
+/** 마지막으로 효과음을 낸 때 (ms). 누른 곳이 제 소리를 냈는지 보고, 안 냈으면 기본 소리를 낸다 (core/ui.tsx) */
+let heard = 0
+export const lastSound = () => heard
+
 /** 소리를 낼 준비. 화면을 처음 누를 때 불러야 브라우저가 소리를 허락한다 */
 export function ac() {
-  if (muted || typeof window === 'undefined' || !('AudioContext' in window)) return null
+  // 오래된 아이패드는 webkitAudioContext 만 있다
+  const AC = typeof window === 'undefined' ? undefined : window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (muted || !AC) return null
   if (!ctx) {
-    ctx = new AudioContext()
+    ctx = new AC()
     // 탭을 가리면 조용히, 돌아오면 다시
     document.addEventListener('visibilitychange', () => { if (ctx) void (document.hidden || muted ? ctx.suspend() : ctx.resume()) })
   }
@@ -26,6 +32,7 @@ export function ac() {
 const live = () => (ctx && ctx.state === 'running' ? ctx : null)
 
 export function tone(from: number, to: number, dur: number, type: OscillatorType = 'square', vol = 0.08, delay = 0) {
+  heard = performance.now()
   const c = ac()
   if (!c) return
   const t = c.currentTime + delay
@@ -52,6 +59,7 @@ function noiseBuf(c: AudioContext) {
 
 /** 잡음 한 번: 걸러내는 높이가 from → to 로 움직인다. kind 로 음색을 고른다 (lowpass 는 둔탁, highpass 는 가늘게) */
 export function puff(from: number, to: number, dur: number, vol = 0.1, delay = 0, kind: BiquadFilterType = 'bandpass', q = 0.8) {
+  heard = performance.now()
   const c = ac()
   if (!c) return
   const t = c.currentTime + delay
@@ -176,6 +184,7 @@ export function buzzLoop(freq = 210) {
 
 /** 첨벙: size 0(찰박) ~ 1(풍덩). 둔탁한 물 덩어리 + 쏴 하는 물보라 + 뒤따르는 물방울 */
 export function splash(size = 0.6) {
+  heard = performance.now()
   const s = Math.max(0, Math.min(1, size))
   puff(900 + 500 * s, 220, 0.22 + 0.3 * s, 0.07 + 0.13 * s, 0, 'lowpass', 0.5)
   puff(2600, 1200, 0.18 + 0.25 * s, 0.03 + 0.06 * s, 0.02, 'highpass', 0.5)

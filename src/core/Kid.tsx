@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { KID, useGame } from './store'
 import { hex } from './colors'
+import { sfx } from './sfx'
 
 /**
  * 걸어 다니는 3D 아이 (대표 캐릭터). 출처: docs/소스와라이선스.md
@@ -123,7 +124,8 @@ function faceParts() {
   return { g, smile, joy, wow, up, down }
 }
 
-function Body({ pose, face, h, beads }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h: number; beads?: string }) {
+function Body({ pose, face, h, beads, mute }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h: number; beads?: string; mute?: boolean }) {
+  const snd = useRef({ p: '' as KidPose | '', step: 0, clap: 0 })
   const g = useGLTF(URL), paint = useGame((s) => s.s.kid)
   // 구슬 꿰기에서 걸어 준 목걸이를 걸고 다닌다 (지금 고른 인형의 목걸이와 같은 것)
   const mine = useGame((s) => { const d = s.s.dolls.find((x) => x.id === s.s.doll) ?? s.s.dolls[0], n = d?.wear?.neck; return n?.id === 'beads' ? n.c ?? '' : '' }), worn = beads ?? mine
@@ -162,6 +164,13 @@ function Body({ pose, face, h, beads }: { pose: MutableRefObject<KidPose>; face?
   }
   useFrame((_, raw) => {
     const dt = Math.min(raw, 0.05), p = pose.current, clip: Clip = (CLIPS as string[]).includes(p) ? (p as Clip) : 'idle', m = made.current, t = (time.current += dt)
+    // ---- 몸짓 소리: 걸음, 손뼉, 폴짝, 인사, 빙글, 안기, 앉기
+    if (!mute) {
+      const q = snd.current
+      if (p !== q.p) { q.p = p; q.step = 0.12; if (p === 'jump') sfx.boing(); else if (p === 'wave') sfx.hi(); else if (p === 'spin') sfx.swish(); else if (p === 'hug') sfx.hug(); else if (p === 'sit' || p === 'squat') sfx.put() }
+      if (p === 'walk' || p === 'run') { q.step -= dt; if (q.step <= 0) { sfx.step(); q.step = p === 'run' ? 0.22 : 0.34 } }
+      if (p === 'clap') { const c = Math.cos(t * 9); if (c * q.clap < 0) sfx.clap(); q.clap = c }
+    }
     if (clip !== now.current) { const a = acts[clip], b = now.current ? acts[now.current] : undefined; if (a) { a.reset().fadeIn(0.18).play(); b?.fadeOut(0.18) } now.current = clip }
     mix.update(dt)
     for (const e of keep) { if (e.b.quaternion.equals(e.mq)) e.b.quaternion.copy(e.q); else e.q.copy(e.b.quaternion); if (e.b.position.equals(e.mp)) e.b.position.copy(e.p); else e.p.copy(e.b.position) }
@@ -207,4 +216,4 @@ function Body({ pose, face, h, beads }: { pose: MutableRefObject<KidPose>; face?
   return <primitive object={o} scale={h / TALL} />
 }
 /** pose.current 를 바꾸면 그 움직임을 한다. face 를 주면 그 얼굴을, 없으면 자세에 맞는 얼굴을 짓는다. h 는 키. beads 를 주면 그 구슬 목걸이를 건다 ('' 는 안 건다; 안 주면 저장된 목걸이) */
-export const Kid = ({ pose, face, h = 1.4, beads }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h?: number; beads?: string }) => <Suspense fallback={null}><Body pose={pose} face={face} h={h} beads={beads} /></Suspense>
+export const Kid = ({ pose, face, h = 1.4, beads, mute }: { pose: MutableRefObject<KidPose>; face?: MutableRefObject<KidFace>; h?: number; beads?: string; /** 몸짓 소리를 내지 않는다 */ mute?: boolean }) => <Suspense fallback={null}><Body pose={pose} face={face} h={h} beads={beads} mute={mute} /></Suspense>

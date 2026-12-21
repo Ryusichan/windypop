@@ -35,7 +35,7 @@ const Shape1 = ({ k }: { k: string }) => { const u = usePic('gal' + k, [{ k, x: 
 
 /** 3D 아이의 자세표(#gallery-kid)와 얼굴표(#gallery-kidface) */
 const KID_POSES: KidPose[] = ['idle', 'walk', 'run', 'wave', 'jump', 'cheer', 'clap', 'sit', 'bow', 'dance', 'squat', 'spin', 'hug'], KID_FACES: KidFace[] = ['calm', 'smile', 'joy', 'wow']
-const KidOne = ({ p, f, x, z, r = 0.3 }: { p: KidPose; f?: KidFace; x: number; z: number; r?: number }) => { const pose = useRef<KidPose>(p), face = useRef<KidFace>(f ?? 'calm'); pose.current = p; return <group position={[x, f ? -1.12 : 0, z]} rotation-y={r}><Kid pose={pose} face={f ? face : undefined} h={1.5} /></group> }
+const KidOne = ({ p, f, x, z, r = 0.3 }: { p: KidPose; f?: KidFace; x: number; z: number; r?: number }) => { const pose = useRef<KidPose>(p), face = useRef<KidFace>(f ?? 'calm'); pose.current = p; return <group position={[x, f ? -1.12 : 0, z]} rotation-y={r}><Kid pose={pose} face={f ? face : undefined} h={1.5} mute /></group> }
 /** only: 가까이 볼 자세들 (#gallery-kid-clap,sit,hug) */
 const Kids = ({ faces, only = [] }: { faces: boolean; only?: KidPose[] }) => <div style={{ height: '100vh' }}><Stage3D at={faces ? [0, 0.3, 4] : only.length ? [0, 2.6, 6.2] : [0, 3, 8.6]} fov={faces ? 22 : only.length ? 30 : 36}><color attach="background" args={['#ffe9ee']} /><Light size={9} />
   <mesh rotation-x={-Math.PI / 2} position-y={faces ? -1.2 : 0} receiveShadow><planeGeometry args={[40, 40]} /><meshLambertMaterial color="#f7d9b8" /></mesh>

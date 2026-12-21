@@ -2,8 +2,25 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type P
 import { go } from './store'
 import { again } from './voice'
 import { sfx } from './sfx'
+import { lastSound } from './audio'
 
 /** 둥근 그림 버튼. label 은 화면 읽기용이고 화면에는 나오지 않는다 */
+/** 누른 곳이 제 소리를 내지 않았을 때만 기본 소리를 낸다 */
+const quiet = (f: () => void, ms = 60) => { if (performance.now() - lastSound() > ms) f() }
+// 어느 단추든 눌렀는데 소리가 없으면 '톡' (방마다 빠뜨린 곳을 한 번에 메운다). 방의 처리가 끝난 뒤에 듣는다
+if (typeof window !== 'undefined') window.addEventListener('click', (e) => { const b = (e.target as Element | null)?.closest?.('button, [role="button"]'); if (b && !(b as HTMLButtonElement).disabled) quiet(sfx.tap) })
+
+// 무대 위에서 무언가를 끌다가 놓았는데 소리가 없으면 '톡' 내려놓는 소리 (그림 그리는 종이와 3D 화면은 빼고)
+if (typeof window !== 'undefined') {
+  let from: { x: number; y: number; id: number } | null = null
+  window.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY, id: e.pointerId } }, { capture: true, passive: true })
+  window.addEventListener('pointerup', (e) => {
+    const f = from; from = null; if (!f || f.id !== e.pointerId || Math.hypot(e.clientX - f.x, e.clientY - f.y) < 16) return
+    const t = e.target as Element | null; if (!t?.closest?.('.stage') || t.closest('canvas, .easel, .tray, .cards')) return
+    setTimeout(() => quiet(sfx.put, 160), 0)
+  }, { passive: true })
+}
+
 export function Btn({ label, on, onTap, children, className = '', style }: { label: string; on?: boolean; onTap: () => void; children: ReactNode; className?: string; style?: CSSProperties }) {
   return <button type="button" aria-label={label} aria-pressed={on} className={`btn ${on ? 'on' : ''} ${className}`} style={style} onClick={() => { sfx.tap(); onTap() }}>{children}</button>
 }
@@ -82,9 +99,9 @@ export function DragCard({ label, on, art, onTap, onDrop, onMove, className = ''
     const wide = !!box && box.scrollWidth > box.clientWidth + 4, tall = !!box && box.scrollHeight > box.clientHeight + 4
     if (!s.go) {
       const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.hypot(dx, dy) < 12) return
-      s.go = (tall && dy > dx * 1.2) || (wide && dx > dy * 1.2) ? 'pan' : 'drag'; e.currentTarget.setPointerCapture(e.pointerId)
+      s.go = (tall && dy > dx * 1.2) || (wide && dx > dy * 1.2) ? 'pan' : 'drag'; e.currentTarget.setPointerCapture(e.pointerId); if (s.go === 'drag') sfx.pick()
     }
-    if (s.go === 'pan' && out) s.go = 'drag'
+    if (s.go === 'pan' && out) { s.go = 'drag'; sfx.pick() }
     if (s.go === 'pan') { const d = tall ? s.py - e.clientY : s.px - e.clientX; if (tall) box!.scrollTop += d; else box!.scrollLeft += d; s.v = s.v * 0.5 + d * 0.5 }
     else if (onMove) { onMove(out ? { clientX: e.clientX, clientY: e.clientY - 24 } : null); setFly(out ? null : { x: e.clientX, y: e.clientY }) } else setFly({ x: e.clientX, y: e.clientY })
     s.px = e.clientX; s.py = e.clientY
@@ -99,17 +116,17 @@ export function DragCard({ label, on, art, onTap, onDrop, onMove, className = ''
       // 누른 순간 판의 모양이 바뀌면, 뒤따라오는 click 이 그 자리에 새로 나타난 단추를 눌러 버린다. 그 한 번만 막는다
       const me = e.currentTarget, stop = (c: MouseEvent) => { if (!me.contains(c.target as Node)) { c.stopPropagation(); c.preventDefault() } }
       addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 120)
-      onTap(); return
+      onTap(); quiet(sfx.tap); return
     }
     if (was.go === 'pan') {
       const box = e.currentTarget.closest('.cards') as HTMLElement, tall = box.scrollHeight > box.clientHeight + 4; let v = was.v
       const f = () => { v *= 0.93; if (Math.abs(v) < 0.4) return; if (tall) box.scrollTop += v; else box.scrollLeft += v; requestAnimationFrame(f) }; f(); return
     }
     const t = e.currentTarget.closest('.tray')?.getBoundingClientRect()
-    if (ok && t && (e.clientX < t.left || e.clientY < t.top)) onDrop({ clientX: e.clientX, clientY: e.clientY - 24 })
+    if (ok && t && (e.clientX < t.left || e.clientY < t.top)) { onDrop({ clientX: e.clientX, clientY: e.clientY - 24 }); quiet(sfx.put) }
   }
   return <><button type="button" className={`card grab ${on ? 'on' : ''} ${className}`} aria-label={label}
-    onPointerDown={start} onPointerMove={move} onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onClick={() => { if (!skip.current) onTap() }}>{art}</button>
+    onPointerDown={start} onPointerMove={move} onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onClick={() => { if (!skip.current) { onTap(); quiet(sfx.tap) } }}>{art}</button>
     {fly && <div className="fly" style={{ left: fly.x, top: fly.y }}>{art}</div>}</>
 }
 export const TurnIcon = () => <svg viewBox="0 0 64 64"><path d="M50 32a18 18 0 1 1-6-13.400" fill="none" stroke="#c9a2f0" strokeWidth="8" strokeLinecap="round" /><path d="M51 8v15H36z" fill="#c9a2f0" stroke="#c9a2f0" strokeWidth="5" strokeLinejoin="round" /></svg>
