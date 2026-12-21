@@ -59,7 +59,7 @@
   </div>
 </div>
 <script type="module">
-import { FITS as FIT, HAIR_FIX, ARM, armTurn, armZones, bodyOf, boxOf, fixId } from '/src/salon/place.ts'
+import { FITS as FIT, HAIR_FIX, ARM, SLEEVE, armTurn, armZones, bodyOf, boxOf, fixId, hands } from '/src/salon/place.ts'
 const SRC = '/salon/'
 let WF = await (await fetch('/__wearfix')).json()
 const $ = (id) => document.getElementById(id)
@@ -92,6 +92,7 @@ function draw(svg, g, opts = {}) {
   const put = (k, extra) => svg.append(img(k, boxOf(k, l, WF), extra))
   const t = l.d && !LONG.includes(l.d) ? armTurn(l, WF) : null
   if (t) turned(svg, l, n, t)
+  else if (l.d && SLEEVE[l.d]) longSleeve(svg, l, n)
   else if (l.d) { put('s' + n); put('p' + n) } else put('t' + n)
   const mine = (k) => opts.ghost && S.ghost && parts(item).includes(k) ? { opacity: 0.5 } : {}
   if (S.kind === 'f') parts(item).forEach((k) => put(k, mine(k)))
@@ -102,7 +103,7 @@ function draw(svg, g, opts = {}) {
   if (S.kind === 'c') put(item, mine(item))
 }
 /** 긴소매 드레스(놀이에서 손만 소매 끝으로 옮기는 것)는 팔을 돌리지 않는다 */
-const LONG = ['d05', 'd18', 'd22', 'd24']
+const LONG = Object.keys(SLEEVE)
 let uid = 0
 const el = (tag, attrs = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v); e.append(...kids); return e }
 const FULL = { maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1000, height: 1300 }
@@ -126,6 +127,17 @@ function turned(svg, l, n, t) {
   t.forEach(([cx, cy, deg], i) => {
     const arm = img(bk, boxOf(bk, l, WF)); arm.setAttribute('mask', `url(#${id}w)`)
     g.append(el('g', { transform: `rotate(${deg} ${cx} ${cy})` }, [el('clipPath', { id: id + i }, [el('rect', { x: i * 500, y: 0, width: 500, height: 1300 })]), el('g', { 'clip-path': `url(#${id + i})` }, [arm])]))
+  })
+}
+/** 긴소매: 놀이와 같게 몸의 팔을 지우고 손만 소매 끝으로 옮겨 그린다 */
+function longSleeve(svg, l, n) {
+  const id = 'm' + uid++, bk = 's' + n, wb = FIT['w' + bk]
+  svg.append(el('mask', { id, ...FULL }, [white(), img('w' + bk, wb), img('v' + bk, wb)]))
+  const body = img(bk, boxOf(bk, l, WF)); body.setAttribute('mask', `url(#${id})`)
+  svg.append(body, img('p' + n, boxOf('p' + n, l, WF)))
+  hands(l, WF).forEach(([cx, cy, cw, ch, dx, dy], i) => {
+    const hand = img(bk, boxOf(bk, l, WF)); hand.setAttribute('clip-path', `url(#${id + 'h' + i})`)
+    svg.append(el('g', { transform: `translate(${dx} ${dy})` }, [el('clipPath', { id: id + 'h' + i }, [el('rect', { x: cx, y: cy, width: cw, height: ch })]), hand]))
   })
 }
 /** 고른 것 둘레로 확대 */

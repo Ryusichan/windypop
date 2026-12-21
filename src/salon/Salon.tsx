@@ -7,7 +7,7 @@ import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, Hand, NextIcon, RoomBar } from '../core/ui'
 import { svgImage } from '../doll/paper'
-import { FITS, HAIR_FIX as FIXES, armTurn, armZones, bodyOf, boxOf } from './place'
+import { FITS, HAIR_FIX as FIXES, SLEEVE, armTurn, armZones, bodyOf, boxOf, hands } from './place'
 import { SCENE_BOX, Scene, type SceneId } from './scenes'
 import './sparkle.css'
 import { EraserThumb, MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat, onEye, onFace, paintZone, PEN, toRef, type MkCat } from './makeup'
@@ -44,14 +44,6 @@ const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 
 
 const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
 /** 차림을 그리는 차례: 뒷머리 → 몸(덮개) → 화장(MK) → 신발 → 신발 속 발(FT) → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
-/** 긴소매 드레스: 소매 끝(손목이 올 곳) [왼 x, y, 오른 x, y] — 드레스 그림 안에서의 비율(0~1). 드레스 자리를 손봐도 따라간다.
- * 이 드레스를 입으면 몸의 팔을 지우고(팔 가리개 ws…, tools/salon-arms.py) 손만 소매 끝에 그린다. 그래야 소매 옆으로 팔 살이 보이지 않는다 */
-const SLEEVE: Record<string, number[]> = { d05: [0.3, 0.346, 0.699, 0.346], d18: [0.08, 0.602, 0.929, 0.602], d22: [0.194, 0.39, 0.816, 0.39], d24: [0.196, 0.381, 0.814, 0.381] }
-/** 손 조각: [몸 그림에서 오릴 네모 x, y, 폭, 높이, 옮길 dx, dy] 둘 (왼손, 오른손) */
-function hands(l: Look) {
-  const [, , , , lx, ly, rx, ry] = FITS['w' + bodyKey(l)], c = SLEEVE[l.d!], [x, y, w, h] = boxOf(l.d!, l)
-  return [[lx, ly, c[0], c[1]], [rx, ry, c[2], c[3]]].map(([wx, wy, fx, fy]) => [wx - 50, wy - 8, 95, 123, x + w * fx - wx, y + h * fy - wy])
-}
 /** 짧은 소매 드레스: 팔을 몸에서 떼어 소매 방향으로 돌려 그린다 (긴소매는 손만 옮기므로 빼고) */
 const turning = (l: Look) => !!l.d && !SLEEVE[l.d] && !!armTurn(l)
 function layers(l: Look) {

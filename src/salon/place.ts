@@ -64,6 +64,14 @@ export function boxOf(k: string, l?: Who, wf: Fixes = WEAR_FIX, hf: Fixes = HAIR
   return k[0] === 'c' || k[0] === 'e' ? toGuest(b, l) : k[0] === 'd' || k[0] === 'n' || k[0] === 'f' ? toBody(k, b, l) : b
 }
 
+/** 긴소매 드레스: 소매 끝(손목이 올 곳) [왼 x, y, 오른 x, y] — 드레스 그림 안에서의 비율(0~1). 드레스 자리를 손봐도 따라간다.
+ * 이 드레스를 입으면 몸의 팔을 지우고(팔 가리개 ws…, tools/salon-arms.py) 손만 소매 끝에 그린다. 그래야 소매 옆으로 팔 살이 보이지 않는다 */
+export const SLEEVE: Record<string, number[]> = { d05: [0.3, 0.346, 0.699, 0.346], d18: [0.08, 0.602, 0.929, 0.602], d22: [0.194, 0.39, 0.816, 0.39], d24: [0.196, 0.381, 0.814, 0.381] }
+/** 손 조각: [몸 그림에서 오릴 네모 x, y, 폭, 높이, 옮길 dx, dy] 둘 (왼손, 오른손) */
+export function hands(l: Who, wf: Fixes = WEAR_FIX) {
+  const [, , , , lx, ly, rx, ry] = FITS['w' + bodyOf(l)], c = SLEEVE[l.d!], [x, y, w, h] = boxOf(l.d!, l, wf)
+  return [[lx, ly, c[0], c[1]], [rx, ry, c[2], c[3]]].map(([wx, wy, fx, fy]) => [wx - 50, wy - 8, 95, 123, x + w * fx - wx, y + h * fy - wy])
+}
 /** 짧은 소매 드레스: 팔을 벌릴 각도(도, 곧은 아래에서 바깥으로). 드레스 그림의 소매가 향한 쪽으로 팔을 돌려야 소매에서 팔이 바로 나온다.
  * 맞추기 화면(tools/wear.html)에서 손본 값(wearfix 의 a)이 있으면 그것을 쓴다. 1 보다 작으면 돌리지 않는다 */
 export const ARM: Record<string, number> = { d03: 20, d04: 18, d06: 22, d08: 20, d10: 18, d11: 20, d14: 20, d15: 20, d17: 20, d20: 22, d27: 18, d28: 20, d29: 20 }
