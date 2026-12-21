@@ -256,7 +256,9 @@ for k, it in items.items():
     else:
         im = Image.open(os.path.join(src, k + '.png')).convert('RGBA')
     w, h = round(im.width * it['s']), round(im.height * it['s'])
-    im = im.resize((w, h), Image.LANCZOS)
+    # 작은 장신구는 틀 크기보다 크게 담는다 (귀걸이 3배, 왕관·목걸이·신발 2배): 틀 크기 그대로면 화면에서 늘어나 흐리다. 놓는 자리·크기(fit)는 그대로
+    HI = {'ear': 3, 'crown': 2, 'neck': 2, 'shoe': 2}.get(it['kind'], 1)
+    im = im.resize((w * HI, h * HI), Image.LANCZOS)
     if it['kind'] == 'hair':
         X, Y = round(it['x']), round(it['y']); ha = np.array(im)
         # 왕관 자리: 머리 가운데 띠에서 머리카락이 시작하는 높이 (몸 꼭대기에서 얼마나 아래·위인지)
