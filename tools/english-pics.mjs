@@ -10,7 +10,7 @@ const MAP = {
   book: '1f4d6', cup: '2615', bag: '1f392', hat: '1f452', shoe: '1f45f', dress: '1f457', hello: '1f44b',
 }
 // 장면 놀이(Mission.tsx)의 배경에 놓는 그림. 낱말 그림과 섞이지 않게 scene/ 에 따로 둔다
-const SCENE = { catbody: '1f408', tree: '1f333', basket: '1f9fa', tulip: '1f337', blossom: '1f33c' }
+const SCENE = { catbody: '1f408', tree: '1f333', basket: '1f9fa', tulip: '1f337', blossom: '1f33c', dogbody: '1f415', rabbitbody: '1f407', house: '1f3e0', gift: '1f381', bell: '1f514' }
 let made = 0
 for (const [w, code, out] of [...Object.entries(MAP).map((x) => [...x, 'src/english/emoji']), ...Object.entries(SCENE).map((x) => [...x, 'src/english/scene'])]) {
   mkdirSync(out, { recursive: true })
