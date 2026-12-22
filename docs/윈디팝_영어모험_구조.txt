@@ -1,0 +1,205 @@
+윈디팝(WINDYPOP) 영어 모험 — 지금 들어 있는 교육 콘텐츠의 전체 구조
+작성: 2026-12-22 · 기준: 지금 코드 (1단계 14일이 놀 수 있는 상태)
+
+================================================================
+1. 한눈에
+================================================================
+- 이름: 영어 모험 (English Adventure). 윈디팝 안의 새 방 하나.
+- 대상: 영어를 처음 만나는 6살 안팎 아이. 글을 몰라도 그림과 소리로 한다.
+- 전체 계획: 10단계 × 14일 = 140일, 낱말 300개, 대표 문장 100개.
+- 지금 놀 수 있는 것: 1단계 14일 (낱말 30개, 문장 10개).
+- 2~10단계: 낱말·날·문장 데이터는 들어 있고, 낱말 그림이 다 모이면 열린다.
+- 하루 분량: 7칸 안팎 (새 낱말 3개). 시간 제한 없음.
+
+================================================================
+2. 지키는 원칙 (윈디팝 규칙)
+================================================================
+- 틀림이 없다. 다른 그림을 고르면 그림이 살짝 갸웃하고 제자리로 돌아가며 낱말을 다시 들려준다. 두 번 그러면 맞는 그림이 반짝여 함께 끝낸다. 붉은 X·꾸중하는 말과 소리 없음.
+- 점수·정답률·시간 제한·순위가 아이 화면에 없다.
+- 잠긴 날이 없다. 어느 날이든 눌러서 한다. 출석을 세지 않고, 쉬어도 그대로 이어진다.
+- 하다가 나가도 그 칸이 저장되어 다시 들어가면 이어서 한다.
+- 고르는 것은 모두 그림이다. 카드에 영어 글자가 함께 보이지만 읽지 못해도 된다.
+- 말하기·녹음·마이크를 쓰지 않는다. 기기 밖으로 나가는 것이 없다.
+- 보상은 지도의 칸이 채워지는 것과, 처음 한 날 받는 정해진 스티커 하나뿐이다. 뽑기 없음.
+
+================================================================
+3. 화면 구조
+================================================================
+집 화면 (위쪽의 책·풍선 단추)
+  └ 영어 모험 지도 (14개의 동그라미 길)
+       ├ 내 낱말 카드 (만난 낱말만 모아 보기, 누르면 들려줌)
+       └ 하루 놀이 (날을 누르면 시작)
+            └ 마무리 → 지도로 / 그 낱말과 어울리는 방으로 놀러 가기
+
+[지도]
+- 배우는 날: 그날 첫 낱말의 그림. 다시 만나는 날(4·8·11): 바구니. 14일째: 별 책.
+- 해 본 날은 초록으로 채워지고 체크가 붙는다. 다음에 하면 좋은 날이 노랗게 반짝인다.
+- 하다 만 날이 있으면 그날이 반짝인다.
+
+[하루 놀이 — 배우는 날]
+  1) 다시 만나기 (0~2칸): 전에 만난 낱말 가운데 도움 없이 고른 적이 적은 것부터 듣고 누르기. 첫날에는 없다.
+  2) 새 낱말 만나기: 구름에 가려진 카드 3장을 눌러 하나씩 연다. 열면 낱말을 들려준다. 연 카드는 눌러서 또 듣는다.
+  3) 듣고 누르기 ×3: 낱말을 듣고 그림 3장 중에서 누른다.
+  4) 바구니 ×3: 들은 낱말의 그림을 바구니에 끌어다 넣는다 (눌러도 들어간다).
+  5) 문장 빈자리: "It's a [ ]" 처럼 문장의 빈자리에 그림을 끌어다 넣으면 문장 전체를 들려준다.
+  6) 마무리: 오늘의 카드와 문장을 다시 눌러 듣는다. 지도로 돌아가거나, 어울리는 방으로 놀러 간다 (가지 않아도 된다).
+
+[하루 놀이 — 다시 만나는 날 (4·8·11일)]
+  새 낱말 없이, 그 구간의 낱말로 듣고 누르기 6번 + 바구니 4개 + 마무리.
+
+[하루 놀이 — 14일째 그림책]
+  그림 30개 가운데 좋아하는 것을 네 장까지 골라 책에 넣는다 (무엇을 골라도 좋다).
+  책 읽기를 누르면 한 장씩 넘기며 짧은 문장을 들려준다 (It's a cat. / It's pink. / Jump!).
+
+[공통 단추]
+- 왼쪽 위: 뒤로(지도) / 집으로. 오른쪽 위 구름: 방금 한 말 다시 듣기. 분홍 스피커: 지금 문제의 낱말 다시 듣기.
+- 위쪽 작은 점들: 오늘 몇 번째 칸인지 (점수가 아니다).
+
+================================================================
+4. 1단계 14일 — 첫 영어 친구 (First Words)
+================================================================
+날 | 종류 | 낱말 | 문장 | 놀러 갈 방
+ 1 | 배우기 | apple, ball, cat | It's a cat. | 동물 친구 방
+ 2 | 배우기 | dog, rabbit, bird | I see a dog. | 정원
+ 3 | 배우기 | red, blue, yellow | It's red. | 그림방
+ 4 | 다시 만나기 | 지난 낱말 9개 | - | -
+ 5 | 배우기 | green, pink, white | It's pink. | 드레스 살롱
+ 6 | 배우기 | one, two, three | Three apples. | 요리
+ 7 | 배우기 | four, five, six | Four balls. | 블록 왕국
+ 8 | 다시 만나기 | 지난 낱말 9개 | - | -
+ 9 | 배우기 | book, cup, bag | I see a book. | 집
+10 | 배우기 | hat, shoe, dress | It's a dress. | 드레스 살롱
+11 | 다시 만나기 | 지난 낱말 6개 | - | -
+12 | 배우기 | sit, stand, jump | Jump! | 동물 친구 방
+13 | 배우기 | hello, bye, thank you | Hello! | 우리 마을
+14 | 그림책 | 지난 낱말 30개 | - | -
+
+낱말 30개와 뜻:
+  apple(사과), ball(공), cat(고양이)
+  dog(강아지), rabbit(토끼), bird(새)
+  red(빨강), blue(파랑), yellow(노랑)
+  green(초록), pink(분홍), white(하양)
+  one(하나), two(둘), three(셋)
+  four(넷), five(다섯), six(여섯)
+  book(책), cup(컵), bag(가방)
+  hat(모자), shoe(신발 한 짝), dress(드레스)
+  sit(앉다), stand(서다), jump(뛰다)
+  hello(안녕), bye(안녕히 가), thank you(고마워)
+
+================================================================
+5. 전체 10단계 계획 (2~10단계는 아직 열리지 않음)
+================================================================
+1단계 첫 영어 친구 (First Words) — 놀 수 있음
+   문장 틀: It's a/an ... / I see ... / Hello!
+   낱말: apple, ball, cat, dog, rabbit, bird, red, blue, yellow, green, pink, white, one, two, three, four, five, six, book, cup, bag, hat, shoe, dress, sit, stand, jump, hello, bye, thank you
+2단계 우리 집과 일상 (My Home) — 데이터만 있음 (그림 필요)
+   문장 틀: This is ... / Where is ...? / In, on, under
+   낱말: seven, eight, nine, ten, big, small, door, window, bed, table, chair, lamp, pencil, crayon, paper, open, close, look, in, on, under, up, down, here, family, friend, teacher, happy, sad, sleepy
+3단계 꼬마 요리사 (Little Chef) — 데이터만 있음 (그림 필요)
+   문장 틀: I want ... / I like ... / Put ... in ...
+   낱말: banana, orange, strawberry, carrot, tomato, corn, milk, water, juice, bread, egg, cheese, cake, cookie, ice cream, rice, soup, sandwich, bowl, plate, spoon, fork, pan, oven, mix, pour, stir, eat, drink, want
+4단계 나의 동물 친구 (Pet Friends) — 데이터만 있음 (그림 필요)
+   문장 틀: It is ... / It has ... / It can ... / I can ...
+   낱말: puppy, kitten, unicorn, fox, horse, duck, fish, turtle, butterfly, tail, paw, wing, ear, nose, mouth, head, eye, hand, feed, wash, brush, run, walk, hop, sleep, play, dance, hungry, thirsty, clean
+5단계 패션과 색칠 (Colors & Style) — 데이터만 있음 (그림 필요)
+   문장 틀: I have ... / I want a ... / My ... is ...
+   낱말: shirt, skirt, pants, socks, boots, coat, crown, necklace, earrings, lipstick, comb, ribbon, purple, black, brown, gray, gold, silver, circle, square, triangle, star, heart, flower, paint, draw, color, long, short, soft
+6단계 내가 만드는 마을 (Build My Village) — 데이터만 있음 (그림 필요)
+   문장 틀: There is ... / Where is ...? / It is beside ...
+   낱말: house, castle, tower, wall, roof, gate, block, bridge, stairs, playground, slide, swing, park, garden, path, tree, grass, leaf, left, right, straight, beside, behind, between, near, far, over, tall, wide, narrow
+7단계 정원과 하루 (Garden & Days) — 데이터만 있음 (그림 필요)
+   문장 틀: It is ... today. / I ... in the morning.
+   낱말: sun, moon, cloud, rain, snow, wind, sunny, rainy, cloudy, hot, cold, warm, seed, root, stem, plant, grow, pick, morning, afternoon, night, wake up, get dressed, go to bed, breakfast, lunch, dinner, today, tomorrow, yesterday
+8단계 친구와 행복한 잔치 (Friends & Party) — 데이터만 있음 (그림 필요)
+   문장 틀: Do you like ...? / Yes, I do. / Let's ... / Can I ...?
+   낱말: aunt, uncle, cousin, birthday, party, gift, candle, balloon, invitation, music, song, drum, sing, clap, laugh, love, like, need, tired, excited, surprised, help, share, wait, sorry, excuse me, you're welcome, good morning, good afternoon, good night
+9단계 영어로 떠나는 모험 (Story Adventures) — 데이터만 있음 (그림 필요)
+   문장 틀: First ... Then ... / Where ...? / Let's go ...
+   낱말: forest, river, mountain, beach, sea, island, boat, train, bus, map, road, town, find, follow, stop, go, come, bring, first, next, last, lost, safe, ready, before, after, then, read, write, tell
+10단계 내 영어 세상 프로젝트 (My English World) — 데이터만 있음 (그림 필요)
+   문장 틀: What do you want? / I want ... / Let's ... / because(선택)
+   낱말: shop, market, bakery, farmer, chef, artist, doctor, firefighter, driver, lemon, grape, peach, picnic, basket, blanket, choose, make, give, carry, pack, visit, fast, slow, quiet, loud, gentle, careful, favorite, different, same
+
+각 단계의 14일 짜임은 같다: 1~3일 배우기, 4일 다시 만나기, 5~7일 배우기, 8일 다시 만나기,
+9~10일 배우기, 11일 다시 만나기, 12~13일 배우기, 14일 종합 놀이.
+
+================================================================
+6. 소리
+================================================================
+- 배울 영어(낱말·문장)는 안내 말 설정이 한국어여도 항상 영어로 들려준다.
+- 안내하는 말("잘 듣고 그림을 눌러 봐!")은 보호자 방의 설정(영어 / 섞어서 / 한국어)을 따른다.
+- 녹음이 있으면 녹음, 없으면 기기 목소리. 지금은 대부분 기기 목소리다.
+- 녹음이 필요한 말 49개: docs/영어모험_녹음할말.txt
+- 말할 때 화면 위 가운데에 자막이 뜬다 (글꼴 Lexend).
+
+================================================================
+7. 그림과 글꼴
+================================================================
+- 낱말 그림 30개: 공개 그림 묶음(Twemoji, CC-BY 4.0)에서 받은 것 13개 + 직접 그린 것 17개.
+    받은 것: apple, bag, ball, bird, book, cat, cup, dog, dress, hat, hello, rabbit, shoe
+    직접 그린 것: 색 6개, 수 6개, sit·stand·jump, bye, thank you
+- 그림 정하는 차례: 공개 묶음에 있으면 받아 쓰고(tools/english-pics.mjs), 없으면 직접 그린다.
+- 카드 글꼴: Baloo 2 (가장 굵게). 자막 글꼴: Lexend. 둘 다 무료 공개 라이선스(OFL).
+- 2~10단계에 필요한 그림 270개 목록: docs/영어모험_필요한그림.md
+
+================================================================
+8. 저장되는 것 (기기 안에만)
+================================================================
+- 해 본 날: 날 이름 → 마지막으로 한 때
+- 하다 만 곳: 어느 날의 몇 번째 칸
+- 낱말마다: 들은 횟수, 도움 없이 고른 횟수, 도움 받아 고른 횟수, 마지막 때
+- 내 그림책에 고른 낱말 (네 장까지)
+- 저장 판 12. 예전 저장은 빈 기록으로 채워서 연다 (만든 것은 그대로).
+- 보호자 방에서 내보내는 파일에 함께 담긴다.
+
+================================================================
+9. 보호자 방의 기록
+================================================================
+- 해 본 날 수, 들어 본 낱말 수(전체 계획 300개 중), 도움 없이 고른 적이 있는 낱말 수
+- 다시 만나면 좋은 낱말 (혼자 고른 적이 없거나, 도움 받은 때가 더 많은 낱말)
+- 해 본 것의 기록일 뿐, 다 익혔다는 뜻은 아니다. 아이 화면에는 보이지 않는다.
+
+================================================================
+10. 코드와 문서의 자리
+================================================================
+- src/english/curriculum.json: 10단계·140일·낱말 300개 데이터 (보호자가 준 초안)
+- src/english/data.ts: 낱말·날 읽기, 하루의 놀이 차례, 다음에 할 날, 짧은 문장, 놀러 갈 방
+- src/english/pics.tsx: 직접 그린 낱말 그림과 단추 그림, 받아 온 그림 읽기
+- src/english/emoji/: 받아 온 낱말 그림
+- src/english/English.tsx: 지도·낱말 카드·하루 놀이 화면
+- src/english/english.css: 모양, 카드 글꼴
+- src/core/voice.ts (sayEn): 배울 영어를 항상 영어로 들려주기
+- src/core/types.ts · store.ts: 저장 꼴(english)과 판 12
+- src/album/Parent.tsx: 보호자 방의 영어 모험 기록
+- src/home/Home.tsx: 집 화면의 들어가는 단추
+- tools/test-english.mjs: 진짜 터치 시험 (20가지)
+- tools/english-pics.mjs: 낱말 그림 받아 오기
+- docs/영어모험.md: 설계 설명
+- docs/윈디팝_영어교육_통합개발기획서_v1.0.txt: 원래 기획서
+
+================================================================
+11. 확인한 것과 못 한 것
+================================================================
+[확인한 것]
+- 진짜 터치 시험 20가지 통과 (아이패드 가로 1180×820, 휴대폰 가로 844×390):
+  집에서 들어가기, 첫날 전체, 두 번 다르게 고르면 반짝임, 도움 기록, 바구니에 다른 그림을 넣으면 돌아옴,
+  문장 빈자리, 저장·스티커, 지도 갱신, 하다 나갔다 이어 하기, 그림책 네 장과 읽기, 낱말 카드.
+- 예전 저장이 새 판으로 열리고 옛 작품이 남는 것, 인터넷 없이 열리는 것 (그림을 받아 오기 전의 빌드로).
+[못 한 것]
+- 소리를 귀로 듣지 못했다. 2~13일은 하루씩 끝까지 놀아 보지 않았다 (1일, 2일 첫 칸, 14일만).
+- 세로 아이패드 화면, 보호자 방의 기록 글, 받아 온 그림을 넣은 뒤의 빌드와 휴대폰 화면.
+- 영어 문장 검수(영어에 능숙한 사람), 아이가 직접 해 보기.
+
+================================================================
+12. 아직 없는 것 (기획서에는 있음)
+================================================================
+- 2~10단계 (낱말 그림 270개와 문장 검수가 필요)
+- 방 안에서 하는 영어 미션 — 지금은 마무리에서 그 방으로 가는 문만 있고, 방은 영어 모험에서 왔다는 것을 모른다
+- 며칠 뒤 다시 만나기 (1·3·7·14·30일 간격) — 지금은 혼자 고른 적이 적은 낱말부터만 다시 낸다
+- 알파벳·파닉스, 글자 조립, 빠진 글자 넣기
+- 문장 카드 순서 맞추기, 캐릭터와 대화, 이야기 순서 맞추기
+- 색·모양 분류, 수만큼 넣기, 영어로 행동시키기
+- 낱말·문장 녹음 (지금은 기기 목소리)
+- 집의 3D 안에 입구 두기 (지금은 위쪽 단추)
+
+미니게임 16종 가운데 지금 있는 것: 듣고 누르기, 바구니(낱말 넣기), 문장 빈자리 채우기, 그림책 읽기·만들기. 나머지 12종은 아직 없다.
