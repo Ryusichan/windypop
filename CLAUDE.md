@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 화면 버튼은 **진짜 터치 입력**(CDP `Input.dispatchTouchEvent`)으로 확인한다. `element.click()`은 가려진 버튼도 눌러 버려 확인이 되지 않는다.
 - 저장 형식(`core/store.ts`의 `Save`)을 바꾸면 `VERSION`을 올리고 `migrate`에 옮기는 코드를 넣는다. 아이가 만든 것을 잃으면 안 된다.
 - 새 소리·모델·그림은 `docs/소스와라이선스.md`에 출처와 라이선스를 먼저 적는다.
-- 원격 저장소 만들기·푸시·배포는 사용자가 말할 때만 한다.
+- 원격 저장소 만들기·푸시·배포는 사용자가 말할 때만 한다. `main`에 푸시하면 `.github/workflows/pages.yml`이 빌드해서 바로 GitHub Pages(아이가 노는 주소)로 내보내니, 푸시가 곧 배포다.
 - 코드 주석과 시험 메시지는 쉬운 한국어로 쓴다 (지금 코드가 그렇다).
 
 ## 명령
@@ -32,26 +32,31 @@ npm run preview   # 5191
 화면 시험은 dev 서버를 켠 채 하나씩 돌린다. 창 없는 Edge(`EDGE` 환경 변수로 경로 바꿈)를 띄워 진짜 터치로 놀고 ✓/✗를 찍는다.
 ```bash
 node tools/test-salon.mjs <사진 폴더> [폭 높이]   # 예: 1180 820
-node tools/test-english.mjs <사진 폴더> [폭 높이]  # 영어 모험 첫날·그림책
-node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지
+node tools/test-english.mjs <사진 폴더> [폭 높이]  # 영어 모험 지도·이어 하기·그림책·낱말 카드
+node tools/test-english-scene.mjs <사진 폴더> [폭 높이]  # 영어 모험 장면 놀이 (1·3·12일)
+node tools/test-english-days.mjs <사진 폴더> [폭 높이] [날: 2,6,13]  # 영어 모험 나머지 날의 장면 놀이
+node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
+node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
+node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
 node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #gallery 화면 사진
 ```
-새 시험은 `tools/cdp.mjs`의 `open()`을 쓴다: `p.tap(선택자|[x,y])`는 그 자리 맨 위 요소가 맞는지 보고 터치한다. `p.js()`, `p.until()`, `p.shot()`. 개발 모드에서는 `window.game`(zustand 상태)으로 방을 옮기고 저장을 읽는다 (`game.getState().go('fashion')`, `game.getState().s`).
-화면 크기는 아이패드를 먼저 본다 (1180×820, 820×1180, 1024×768, 1366×1024). 휴대폰은 가로로만 논다(844×390). 세로(412×860)로 열면 `core/Turn.tsx`의 '돌려 줘' 그림이 화면을 덮으니 시험은 가로 크기로 돌린다.
+방마다 `tools/test-<방>.mjs`가 있다 (art·blocks·follow·cook·fashion·makeup·garden·home·kid·pets·tricks·deco·name·rest·dash). 쓰는 법은 모두 `<사진 폴더> [폭 높이]`이고 파일 첫 줄에 적혀 있다. 폭·높이를 안 주면 파일마다 844×390이거나 1180×820이다. `test-pets`·`test-tricks`는 `PET` 환경 변수로 동물을 고른다. 사진 폴더는 저장소 밖(임시 폴더)으로 준다. `.`을 주면 사진이 저장소 맨 위에 쌓인다.
+새 시험은 `tools/cdp.mjs`의 `open()`을 쓴다: `p.tap(선택자|[x,y])`는 그 자리 맨 위 요소가 맞는지 보고 터치한다. `p.drag()`, `p.where(x,y,z)`(3D 자리 → 화면 자리), `p.js()`, `p.until()`, `p.shot()`. 개발 모드에서는 `window.game`(zustand 상태)으로 방을 옮기고 저장을 읽는다 (`game.getState().go('fashion')`, `game.getState().s`, `game.getState().edit(s=>{…})`). 3D 방은 시험이 기다릴 수 있게 `window.brain`(동물)·`window.kid`(마을 아이) 같은 값을 dev에서만 내놓는다.
+**가로로만 논다** (보호자 결정, 2026-12-22): 아이패드 가로(1180×820, 1024×768, 1366×1024)를 먼저 보고, 휴대폰도 가로(844×390)다. 세로 화면(태블릿 820×1180, 휴대폰)은 맞추지 않는다. 새 화면을 세로에 맞추느라 시간을 쓰지 않는다. 세로(412×860)로 열면 `core/Turn.tsx`의 '돌려 줘' 그림이 화면을 덮으니 시험은 가로 크기로 돌린다.
 
 ## 구조
 - Vite 5 · React 18 · TS(strict, 안 쓰는 변수 금지) · Zustand · R3F 8/drei 9. 인형·요리·살롱은 SVG, 집·블록·동물은 Three.js.
-- `src/App.tsx`: 라우터가 없다. 상태의 `room` 값으로 방 컴포넌트를 `lazy`로 연다. 새 방은 `ROOMS`와 `Save`/`room` 타입에 넣는다. 방이 터지면 `Net`이 집으로 돌려보낸다.
+- `src/App.tsx`: 라우터가 없다. 상태의 `room` 값으로 방 컴포넌트를 `lazy`로 연다. 새 방은 `ROOMS`와 `Save`/`room` 타입에 넣는다. 방이 터지면 `Net`이 집으로 돌려보낸다. 집에서 꾸미기방을 누르면 `fashion`이 아니라 `salon`이 열린다.
 - `src/core/`: 공용. `store.ts`(하나뿐인 zustand 상태, `s`가 `Save`; 바뀌면 0.6초 뒤 IndexedDB `lwh`에 저장, 하루 하나씩 지난 판 7개, 지운 것은 `trash`에 30일), `db.ts`(IndexedDB; 사진·그림 겹·목소리 WAV는 따로 둔다), `types.ts`(`Save` 꼴), `voice.ts`(`say(ko, en?)` 안내 음성), `sfx.ts`/`audio.ts`(WebAudio), `ui.tsx`(`Btn`, 길게 누르는 `HoldBtn`, `RoomBar`, `DragCard`, 아이콘), `kit.tsx`/`still.tsx`(3D 부품; 안 움직이는 살림은 `still`이 한 덩어리로 합쳐 그린다), `stickers.tsx`(정해진 일에 주는 스티커, 무작위 없음).
 - `src/doll/`의 인형은 SVG로 그린 뒤 그림으로 구워 3D 방 안에 종이 인형으로 세운다 (`paper.ts`). 아이가 칠한 것이 어느 방에서든 그대로 나온다.
 - 동물: `pets/PetModel.tsx`의 `PetModel`이 모든 방의 입구다. `KINDS`에 `glb`가 있는 친구(쿠키·솜이·단풍·모카·밤이·몽이·별이)는 `GlbPet.tsx`의 `MODELS`가 받아 온 모델(`public/pets/*.glb`, `tools/pets-glb.mjs`로 줄여 만든다; 모델에 없는 자세는 뼈를 굽혀 만든다)로, 나머지는 둥근 조각으로 그린다. 둘 다 같은 `Act`(자세·쓰다듬기·고개·꼬리·폴짝·구르기)를 따르고, 마음은 `pets/brain.ts`. 받아 온 모델의 표정은 코드가 정하며 죽은 눈·슬픈 입은 쓰지 않는다.
-- 영어 모험(`src/english/`): 하루에 낱말 셋을 그림과 소리로 만나는 방. `curriculum.json`(10단계 초안) 가운데 `pics.tsx`에 그림이 다 있는 단계만 열린다(지금 1단계). 배울 영어는 `voice.ts`의 `sayEn`으로 들려준다. 틀림·잠긴 날·출석이 없다. 설명은 `docs/영어모험.md`.
+- 영어 모험(`src/english/`): 하루에 낱말 셋을 그림과 소리로 만나는 방. `curriculum.json`(10단계 초안) 가운데 `pics.tsx`에 그림이 다 있는 단계만 열린다(지금 1단계). 배울 영어는 `voice.ts`의 `sayEn`으로 들려준다. 틀림·잠긴 날·출석이 없다. `Mission.tsx`의 `SCENES`에 있는 날(1·3·12일)은 낱말 카드 대신 장면 놀이(`kit.tsx`의 `Thing`, 12일은 `Show.tsx`의 3D 동물)로 논다. 설명은 `docs/영어모험.md`. 영어 녹음은 `node tools/voice-pack.mjs <만든 폴더>`가 `public/voice/en`에 담고, 직접 그리기 어려운 낱말 그림은 `node tools/english-pics.mjs`가 Twemoji에서 `src/english/emoji/`로 받는다.
 - 빌드 때 `vite.config.ts`의 `offline` 플러그인이 `tools/sw.js`로 `dist/sw.js`(오프라인 일꾼)를 만든다. `public/salon/`의 그림도 모두 담긴다.
 
 ## 드레스 살롱 그림 흐름 (`src/salon/`)
 - 원본 그림판 `assets-src/salon*` → `python tools/salon-cut.py` → `python tools/salon-fit.py`(1000×1300 틀) → `public/salon/*.webp` + `src/salon/fit.json`. 순서는 `salon-fit.py` 맨 위 주석에.
 - `python tools/salon-face.py`: 손님마다 머리 자리(`fit.json`의 `gt01`·`gs01`…), 턱선 덮개 `mt/ms NN.webp`, 귀 `qt/qs NN.webp`을 다시 만든다. 머리마다 손본 `xNN.png`(더 지움)/`kNN.png`(되살림)는 없을 때만 빈 것으로 만든다.
-- `tools/hair.html`(dev 서버에서 열기): 보호자가 머리를 끌고 키우고 붓으로 고친다. dev 전용 `/__hairfix`·`/__haircut`(vite.config.ts)이 `src/salon/hairfix.json`과 `public/salon/xNN·kNN.png`를 바로 고쳐 쓴다.
+- `tools/hair.html`(dev 서버에서 열기): 보호자가 머리를 끌고 키우고 붓으로 고친다. dev 전용 `/__hairfix`·`/__haircut`(vite.config.ts)이 `src/salon/hairfix.json`과 `public/salon/xNN·kNN.png`를 바로 고쳐 쓴다. 옷·장신구는 `tools/wear.html` + `/__wearfix`(`src/salon/wearfix.json`), 신발 구멍 가리개는 `/__shoecut`(python PIL 필요).
 
 ## 문서
 `docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것).
