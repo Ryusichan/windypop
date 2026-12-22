@@ -140,3 +140,6 @@ The room is messy! Tap each thing on the floor.
 Let's tidy up! Listen, and put it back.
 A guest is at the apple shop! Put that many on the plate, then ring the bell.
 Ball park! Put in that many balls and ring the bell. Then the balls will play.
+Here are your books! Tap one to read, or make a new one.
+Pick a colour for the cover!
+My book!

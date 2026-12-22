@@ -35,6 +35,7 @@ node tools/test-salon.mjs <사진 폴더> [폭 높이]   # 예: 1180 820
 node tools/test-english.mjs <사진 폴더> [폭 높이]  # 영어 모험 지도·이어 하기·그림책·낱말 카드
 node tools/test-english-scene.mjs <사진 폴더> [폭 높이]  # 영어 모험 장면 놀이 (1·3·12일)
 node tools/test-english-days.mjs <사진 폴더> [폭 높이] [날: 2,6,13]  # 영어 모험 나머지 날의 장면 놀이
+node tools/test-english-help.mjs <사진 폴더> [폭 높이]  # 영어 모험: 가만히 있을 때의 도움을 기다려 본다 (1분쯤)
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
