@@ -55,7 +55,7 @@ const C = (w) => `.schips [data-w="${w}"]`, doing = () => p.js('show.current.a')
 for (const w of ['sit', 'stand', 'jump']) { await p.tap(C(w)); await p.sleep(900); if (w === 'sit') { ok('그림을 누르면 친구들이 앉는다', await doing() === 'sit'); await p.shot(`sc${W}_show_sit`) } }
 await phase(1); await p.sleep(1500); await p.tap(C('sit')); await p.sleep(600); ok('"Jump!" 에 다른 그림을 누르면 친구들은 그대로 (꾸중 없음)', await doing() === 'jump' && !(await has('.schips .no.red')))
 await p.tap(C('jump')); await p.sleep(350); await p.shot(`sc${W}_show_jump`); await phase(2); await p.sleep(1300); await p.tap(C('sit')); await phase(3); await p.sleep(1300); await p.tap(C('stand')); await phase(4); await p.sleep(900)
-e = await E(); ok('혼자 고른 것과 함께 고른 것이 따로 적힌다', e.words.jump.help === 1 && e.words.sit.solo === 1 && e.words.stand.solo === 1)
+e = await E(); ok('한 번 다르게 골랐어도 반짝임 없이 찾았으면 혼자 찾은 것으로 적힌다', e.words.jump.solo === 1 && !e.words.jump.help && e.words.sit.solo === 1 && e.words.stand.solo === 1)
 await p.tap(C('jump')); await p.sleep(900); await p.tap(C('sit')); await p.sleep(900); await p.tap(C('jump')); await p.sleep(900); await p.shot(`sc${W}_show4`)
 e = await E(); ok('내 공연 차례가 저장된다 ' + JSON.stringify(e.made?.L01D12), e.made.L01D12.join() === 'jump,sit,jump')
 await p.tap('[aria-label="공연 시작"]'); ok('공연이 차례대로 나온다 (둘째: 앉기)', await p.until("show.current.a==='sit'", 6000)); ok('공연이 끝나면 친구들이 기뻐한다', await p.until("show.current.a==='happy'", 9000)); await p.sleep(600); await p.shot(`sc${W}_show5`)

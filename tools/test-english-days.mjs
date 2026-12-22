@@ -22,10 +22,12 @@ if (go(2)) { // 숲속 동물 찾기
   await p.tap(T('dog')); await p.sleep(600); ok('2일째: "I see a dog." 빈자리가 찬다', await has('.sslot.has')); await p.shot(`d${W}_2_sent`); await phase(5); await end(2, id)
 }
 if (go(4)) { // 복습: 소풍 준비
-  const id = await day(4, 'picnic'); await p.sleep(600); e = await E(); const asks = e.made?.[id] ?? []
-  ok('4일째: 물어볼 낱말 다섯을 정해 적어 둔다 ' + asks.join(), asks.length === 5)
-  for (let k = 0; k < 5; k++) { await phase(k); await p.sleep(k ? 1300 : 1800); await p.tap(T(asks[k])); await p.sleep(300) }
-  await phase(5); e = await E(); ok('4일째: 다섯 낱말을 모두 혼자 찾았다', asks.every((w) => e.words[w].use >= 1)); await end(4, id)
+  const e0 = await E(), id = await day(4, 'picnic'); await p.sleep(600); e = await E(); const made = e.made?.[id] ?? [], asks = made.map((w) => w.replace('*', ''))
+  ok('4일째: 물어볼 낱말 다섯을 정해 적어 둔다 ' + made.join(), asks.length === 5)
+  ok('4일째: 만난 적 있는 낱말을 먼저 묻고, 안 만난 낱말(*)은 시범으로 돌린다', made.every((w) => w.endsWith('*') === !(e0.words[w.replace('*', '')]?.n > 0)))
+  ok('4일째: 묻는 다섯 가지만 장면에 나와 있다', await p.js("document.querySelectorAll('.sthing').length===5"))
+  for (let k = 0; k < 5; k++) { await phase(k); await p.sleep(k ? 1300 : 1800); if (made[k].endsWith('*')) ok(`4일째: 안 만난 낱말 ${asks[k]} 은 처음부터 반짝인다`, await has(T(asks[k]) + '.want')); await p.tap(T(asks[k])); await p.sleep(300) }
+  await phase(5, 9000); e = await E(); ok('4일째: 만난 낱말은 혼자 찾은 것으로, 시범은 들은 것으로만 적힌다', made.every((w) => (w.endsWith('*') ? e.words[w.replace('*', '')].n >= 1 && !e.words[w.replace('*', '')].use : e.words[w].use >= 1))); await end(4, id)
 }
 if (go(5)) { // 파티 옷 칠하기
   const id = await day(5, 'dye'), col = (x) => p.js(`document.querySelector('${T(x)} svg').dataset.c`)
@@ -47,7 +49,7 @@ const count = async (n, cls, chips, orders, sentence) => {
       await p.tap(T('i1')); await p.sleep(450); await p.tap(T('bell')); await p.sleep(400); continue
     }
     for (const i of orders[k]) { await p.tap(T('i' + i)); await p.sleep(450) }
-    if (k === 0) { ok(`${n}일째: 누른 것이 접시에 올라간다`, await p.js(`document.querySelectorAll('.sthing.on').length===${orders[k].length}`)); await p.shot(`d${W}_${n}_plate`) }
+    if (k === 0) { ok(`${n}일째: 누른 것이 접시에 올라간다`, await p.js(`document.querySelectorAll('.sthing.on').length===${orders[k].length}`)); ok(`${n}일째: 딱 맞게 담으면 종이 반짝인다`, await has(T('bell') + '.call')); if (n === 6) ok('6일째: 손님이 와 있다', await has(T('guest'))); await p.shot(`d${W}_${n}_plate`) }
     await p.tap(T('bell')); await p.sleep(400)
   }
   if (sentence) { await phase(m + orders.length); await p.sleep(1800); await p.tap(C(sentence)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리에 수가 들어간다`, await has('.sslot.has')); await p.shot(`d${W}_${n}_sent`) }
@@ -55,7 +57,9 @@ const count = async (n, cls, chips, orders, sentence) => {
 }
 if (go(6)) { const id = await count(6, 'count', ['one', 'two', 'three'], [[0, 1], [0], [0, 1, 2]], 'three'); e = await E(); ok('6일째: 혼자 센 수와 함께 센 수가 따로 적힌다', e.words.two.use === 1 && e.words.one.help === 1 && e.words.three.solo >= 1); await end(6, id) }
 if (go(7)) { const id = await count(7, 'count', ['four', 'five', 'six'], [[0, 1, 2, 3, 4], [0, 1, 2, 3], [0, 1, 2, 3, 4, 5]], 'four'); e = await E(); ok('7일째: 넷·다섯·여섯을 혼자 세었다', e.words.five.use === 1 && e.words.four.use >= 1 && e.words.six.use === 1); await end(7, id) }
-if (go(8)) { const id = await count(8, 'count', null, [[0, 1], [4, 5, 6, 7], [8, 9, 10]], null); e = await E(); ok('8일째: 색과 수가 함께 적힌다', e.words.green.use >= 1 && e.words.pink.use >= 1 && e.words.white.use >= 1); await end(8, id) }
+if (go(8)) { const e0 = await E(), knew = ['green', 'pink', 'white', 'two', 'three', 'four'].every((w) => e0.words[w]?.n > 0), id = await count(8, 'count', null, [[0, 1], [4, 5, 6, 7], [8, 9, 10]], null); e = await E()
+  ok(knew ? '8일째: 색과 수가 함께 적힌다 (혼자)' : '8일째: 안 만난 색·수는 시범이라 들은 것으로만 적힌다', ['green', 'pink', 'white'].every((w) => (knew ? e.words[w].use >= 1 : e.words[w].n >= 1 && !e.words[w].use)))
+  ok('8일째: 다 만든 장식 아홉 개가 걸려 있다', await p.js("document.querySelectorAll('.sthing.hung').length===9")); await end(8, id) }
 const find3 = async (n, cls, things, asks, sent) => {
   const id = await day(n, cls)
   for (const t of things) { await p.tap(T(t)); await p.sleep(600) }
@@ -65,17 +69,18 @@ const find3 = async (n, cls, things, asks, sent) => {
 if (go(9)) { const id = await find3(9, 'room', ['book', 'cup', 'bag'], ['book', 'cup', 'bag'], 'book'); e = await E(); ok('9일째: 책·컵·가방을 혼자 찾았다', e.words.book.use >= 1 && e.words.cup.use === 1 && e.words.bag.use === 1); await end(9, id) }
 if (go(10)) { const id = await find3(10, 'room', ['hat', 'dress', 'shoe'], ['dress', 'hat', 'shoe'], 'dress'); e = await E(); ok('10일째: 모자·신발·드레스를 혼자 찾았다', e.words.hat.use === 1 && e.words.shoe.use === 1 && e.words.dress.use >= 1); await end(10, id) }
 if (go(11)) {
-  const id = await day(11, 'room'); await p.sleep(600); e = await E(); const asks = e.made?.[id] ?? []
+  const id = await day(11, 'room'); await p.sleep(600); e = await E(); const asks = (e.made?.[id] ?? []).map((w) => w.replace('*', ''))
   for (let k = 0; k < 5; k++) { await phase(k); await p.sleep(k ? 1400 : 1900); await p.tap(T(asks[k])); await p.sleep(300) }
-  await phase(5); ok('11일째: 다섯 낱말 복습 ' + asks.join(), asks.length === 5); await end(11, id)
+  await phase(5, 9000); ok('11일째: 다섯 낱말 복습 ' + asks.join(), asks.length === 5); await end(11, id)
 }
 if (go(13)) {
   const id = await day(13, 'gate')
   for (const w of ['hello', 'thank_you', 'bye']) { await p.tap(C(w)); await p.sleep(600) }
   await phase(1); await p.sleep(2200); await p.tap(C('bye')); await p.sleep(700); ok('13일째: "Hello!" 에 다른 말을 눌러도 그대로 (꾸중 없음)', await p.js("document.querySelector('.sbox').dataset.phase==='1'"))
   await p.tap(C('hello')); await phase(2); await p.sleep(1900); await p.shot(`d${W}_13_gift`); ok('13일째: 친구가 선물을 들고 있다', await has(T('gift')))
-  await p.tap(C('thank_you')); await phase(3); await p.sleep(1900); await p.tap(C('bye')); await phase(4)
-  e = await E(); ok('13일째: 인사 셋이 적힌다', e.words.hello.help === 1 && e.words.thank_you.use === 1 && e.words.bye.use === 1); await end(13, id)
+  await p.tap(T('friend')); await p.sleep(900); ok('13일째: 친구를 누르면 선물을 받아 의자에 놓는다', await p.js(`!document.querySelector('${T('gift')}').classList.contains('hid')`)); await p.shot(`d${W}_13_given`)
+  await p.tap(C('thank_you')); await phase(3, 9000); await p.sleep(1900); await p.tap(C('bye')); await phase(4)
+  e = await E(); ok('13일째: 인사 셋이 적힌다 (한 번 다르게 골라도 반짝임 없이 찾았으면 혼자)', e.words.hello.use === 1 && e.words.thank_you.use === 1 && e.words.bye.use === 1); await end(13, id)
 }
 if (!only.length) ok('열네 날 가운데 열 날이 채워졌다', await p.js("document.querySelectorAll('.enode.done').length===10"))
 console.log(JSON.stringify(p.errors ?? [])); await p.close(); process.exit(0)
