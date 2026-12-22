@@ -39,7 +39,8 @@ if (go(5)) { // 파티 옷 칠하기
   await phase(1); await p.sleep(1500); await p.tap(T('pink')); await p.sleep(400); await rub('dress'); await p.sleep(400); ok('5일째: 분홍 물감으로 문질러 드레스를 칠한다', await col('dress') === 'pink')
   await phase(2); await p.sleep(1300); await p.tap(T('white')); await p.sleep(400); await rub('bow'); await phase(3); await p.sleep(1300); await p.tap(T('green')); await p.sleep(400); await rub('flower'); await p.sleep(400)
   ok('5일째: 리본은 하양, 꽃은 초록', await col('bow') === 'white' && await col('flower') === 'green'); await p.shot(`d${W}_5_paint`)
-  await phase(4); await p.sleep(1600); await p.tap(T('dress')); await p.sleep(600); ok('5일째: "It\'s pink." 분홍 드레스를 누르면 빈자리가 찬다', await has('.sslot.has')); await phase(5); await end(5, id)
+  await phase(4); await p.sleep(1600); await p.tap(T('dress')); await p.sleep(600); ok('5일째: "It\'s pink." 분홍 드레스를 누르면 빈자리가 찬다', await has('.sslot.has')); await phase(5); await p.sleep(3200)
+  ok('5일째: 친구가 내가 칠한 분홍 드레스를 입고 나온다', await has('.sdoll[data-c="pink"] .swear')); await p.tap(T('green')); await p.sleep(400); await rub('dress'); await p.sleep(700); ok('5일째: 드레스를 초록으로 다시 칠하면 친구 옷도 초록이 된다', await has('.sdoll[data-c="green"] .swear')); await p.shot(`d${W}_5_doll`); await end(5, id)
 }
 const count = async (n, cls, chips, orders, sentence) => {
   const id = await day(n, cls)
