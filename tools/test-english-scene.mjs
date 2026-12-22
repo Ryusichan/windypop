@@ -58,5 +58,8 @@ await p.tap(C('jump')); await p.sleep(350); await p.shot(`sc${W}_show_jump`); aw
 e = await E(); ok('혼자 고른 것과 함께 고른 것이 따로 적힌다', e.words.jump.help === 1 && e.words.sit.solo === 1 && e.words.stand.solo === 1)
 await p.tap(C('jump')); await p.sleep(900); await p.tap(C('sit')); await p.sleep(900); await p.tap(C('jump')); await p.sleep(900); await p.shot(`sc${W}_show4`)
 e = await E(); ok('내 공연 차례가 저장된다 ' + JSON.stringify(e.made?.L01D12), e.made.L01D12.join() === 'jump,sit,jump')
-await p.tap('[aria-label="공연 시작"]'); await p.sleep(2200); ok('공연이 차례대로 나온다 (둘째: 앉기)', await doing() === 'sit'); await p.sleep(3600); ok('공연이 끝나면 친구들이 기뻐한다', await doing() === 'happy'); await p.shot(`sc${W}_show5`)
+await p.tap('[aria-label="공연 시작"]'); ok('공연이 차례대로 나온다 (둘째: 앉기)', await p.until("show.current.a==='sit'", 6000)); ok('공연이 끝나면 친구들이 기뻐한다', await p.until("show.current.a==='happy'", 9000)); await p.sleep(600); await p.shot(`sc${W}_show5`)
+// 기념사진: 묻지 않고 사진첩에 남는다
+const ph0 = await p.js('game.getState().s.photos.length'); await p.tap('[aria-label="사진 찍기"]'); ok('사진을 찍으면 찍은 사진을 보여 준다', await p.until("!!document.querySelector('.shot img')", 6000)); await p.sleep(700); await p.shot(`sc${W}_show_photo`)
+ok('사진첩에 동물 사진으로 한 장 남는다', await p.js(`game.getState().s.photos.length===${ph0}+1 && game.getState().s.photos[0].kind==='pet'`)); await p.tap('[aria-label="좋아요"]'); await p.sleep(500); ok('사진을 닫으면 공연으로 돌아온다', await p.js("!document.querySelector('.shot') && !!document.querySelector('.sstrip')"))
 console.log(JSON.stringify(p.errors ?? [])); await p.close(); process.exit(0)

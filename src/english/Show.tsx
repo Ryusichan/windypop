@@ -2,10 +2,12 @@
 // 0 그림 셋을 눌러 보기 → 1~3 들리는 움직임을 고르기 → 4 내 공연 만들기 (어떤 차례든 좋다)
 // 말소리를 알아듣는 기능은 없다. 따라 말하는 것은 아이 마음이다.
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Light, Stage3D } from '../core/three'
 import { PetModel, newAct, petVoice, type Pose } from '../pets/PetModel'
-import { sayEn } from '../core/voice'
+import { award, keepPhoto } from '../core/store'
+import { Btn, CameraIcon, CheckIcon } from '../core/ui'
+import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { WORDS, shout } from './data'
 import { PICS } from './pics'
@@ -30,9 +32,23 @@ function Troupe({ cmd }: { cmd: MutableRefObject<Cmd> }) {
   return <>{PETS.map(([k, x], n) => <group key={k} position={[x, 0, 0]} rotation-y={-x * 0.12} onPointerDown={(e) => { e.stopPropagation(); petVoice(k) }}><PetModel kind={k} act={acts[n]} /></group>)}</>
 }
 
+type Snap = () => Promise<Blob | null>
+/** 캔버스 안에서 사진 찍는 손을 내어 준다. 무대 캔버스는 뒤가 비치니 사진에는 커튼 색과 바닥을 밑에 깐다 */
+function Lens({ to }: { to: MutableRefObject<Snap | null> }) {
+  const { gl, scene, camera } = useThree()
+  to.current = () => new Promise((ok) => {
+    gl.render(scene, camera)
+    const s = gl.domElement, c = document.createElement('canvas'), g = c.getContext('2d')!
+    c.width = 900; c.height = Math.round((s.height * 900) / s.width)
+    g.fillStyle = '#f9b4c8'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#f3dcc8'; g.fillRect(0, c.height * 0.74, c.width, c.height)
+    g.drawImage(s, 0, 0, c.width, c.height); c.toBlob(ok, 'image/jpeg', 0.86)
+  })
+  return null
+}
+
 export default function Show({ i, next, made, keep }: SceneProps) {
   const later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), cmd = useRef<Cmd>({ a: 'lie', t: 0 })
-  const [seen, setSeen] = useState<string[]>(i > 0 ? ACTS : []), [now, setNow] = useState(''), [playing, setPlaying] = useState(-1)
+  const [seen, setSeen] = useState<string[]>(i > 0 ? ACTS : []), [now, setNow] = useState(''), [playing, setPlaying] = useState(-1), lens = useRef<Snap | null>(null), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
   const want = i >= 1 && i <= 3 ? ORDER[i - 1] : '', ask = useAsk(want && !busy ? want : null, () => sayEn(shout(want))), free = i === 4
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { show: unknown }).show = cmd }, [])
   useEffect(() => {
@@ -55,13 +71,18 @@ export default function Show({ i, next, made, keep }: SceneProps) {
     made.forEach((w, k) => later(() => { setPlaying(k); act(w) }, k * 1700))
     later(() => { setPlaying(-1); cmd.current = { a: 'happy', t: performance.now() }; sfx.yay() }, made.length * 1700)
   }
+  /** 공연 기념사진: 사진첩(동물 사진)에 남는다. 묻지 않고 바로 넣는다 */
+  const snap = async () => { const b = await lens.current?.(); if (!b) return; sfx.snap(); setFlash((n) => n + 1); await keepPhoto('pet', b); setShot(URL.createObjectURL(b)); say('찰칵! 사진첩에 넣어 둘게.', 'Say cheese!'); award('photo') }
   return <>
     {SHOW.bg}
-    <div className="sstage"><Stage3D at={SHOW.camera.at} fov={SHOW.camera.fov}><Light size={8} /><group position={[0, SHOW.floor.y, 0]}>
+    <div className="sstage"><Stage3D at={SHOW.camera.at} fov={SHOW.camera.fov}><Lens to={lens} /><Light size={8} /><group position={[0, SHOW.floor.y, 0]}>
       <mesh position={[0, -0.12, 0]} receiveShadow><cylinderGeometry args={[SHOW.floor.r, SHOW.floor.r + 0.1, 0.24, 48]} /><meshLambertMaterial color={SHOW.floor.c} /></mesh>
       <Troupe cmd={cmd} /></group></Stage3D></div>
     {free && <div className="sstrip">{[0, 1, 2].map((k) => <button key={k} type="button" className={`sq ${made[k] ? 'has' : ''} ${playing === k ? 'on' : ''}`} aria-label={made[k] ? `${WORDS[made[k]].text} 빼기` : '빈 차례'} onClick={() => { if (made[k] && playing < 0) { sfx.tap(); keep(made.filter((_, n) => n !== k)) } }}>{made[k] && PICS[made[k]]}</button>)}
-      {made.length > 0 && <button type="button" className={`btn snap splaybtn ${playing < 0 ? 'call' : ''}`} aria-label="공연 시작" onClick={play}><svg viewBox="0 0 64 64"><path d="M22 14v36c0 3 3 5 6 3l26-18c2-1 2-5 0-6L28 11c-3-2-6 0-6 3z" fill="#fff" /></svg></button>}</div>}
+      {made.length > 0 && <button type="button" className={`btn snap splaybtn ${playing < 0 ? 'call' : ''}`} aria-label="공연 시작" onClick={play}><svg viewBox="0 0 64 64"><path d="M22 14v36c0 3 3 5 6 3l26-18c2-1 2-5 0-6L28 11c-3-2-6 0-6 3z" fill="#fff" /></svg></button>}
+      <Btn label="사진 찍기" className="snap splaybtn" onTap={() => { if (playing < 0) snap() }}><CameraIcon /></Btn></div>}
+    {flash > 0 && <div key={flash} className="flash" />}
+    {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
     <div className="schips">{ACTS.map((w) => <button key={w} type="button" className={`card eword ${ask.no === w ? 'no' : ''} ${ask.hint === w ? 'want' : ''} ${now === w ? 'open' : ''} ${i === 0 && !seen.includes(w) ? 'hid2' : ''}`} aria-label={WORDS[w].text} data-w={w} onClick={() => chip(w)}>{PICS[w]}<b>{WORDS[w].text}</b></button>)}</div>
   </>
 }
