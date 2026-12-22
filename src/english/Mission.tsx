@@ -1,6 +1,6 @@
 // 영어 모험의 장면 놀이: 낱말을 카드로 고르는 대신, 장면 속 물건을 찾고 옮기고 칠하면서 영어를 듣는다.
 // 차례는 어느 날이든 같다: 찾아내기 → 영어를 듣고 해 보기 → 문장 → 마음대로 놀기. 틀림·점수·시간 제한이 없다.
-// 장면이 있는 날(SCENES)만 이렇게 놀고, 나머지 날은 예전 낱말 놀이(English.tsx 의 Lesson)로 논다. 1·3·12일은 이 파일에, 나머지 날은 Days.tsx 에 있다.
+// 장면이 있는 날(SCENES)만 이렇게 놀고, 나머지 날은 예전 낱말 놀이(English.tsx 의 Lesson)로 논다. 1·3·12일은 이 파일에, 나머지 날은 Days.tsx 에 있다. 1·3·12일은 이 파일에, 나머지 날은 Days.tsx 에 있다.
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { award, edit, useGame } from '../core/store'
 import { Btn, CheckIcon, Confetti, RoomBar, UndoIcon } from '../core/ui'
@@ -11,6 +11,7 @@ import { PICS } from './pics'
 import { note } from './note'
 import { PAINT, PICNIC } from './look'
 import { Slot, Thing, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
+import { MORE } from './Days'
 import { MORE } from './Days'
 
 const Show = lazy(() => import('./Show'))
