@@ -8,14 +8,10 @@ import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { LEVELS, VISIT, WORDS, nextDay, phrase, shout, stepsOf, type Day } from './data'
 import { Basket, BookIcon, Door, PICS, Sound } from './pics'
+import { hear, note } from './note'
+import { Mission, SCENES } from './Mission'
 import './english.css'
 
-/** 낱말을 들었다·골랐다 적어 둔다 (보호자 방에서 본다. 아이에게는 보여 주지 않는다) */
-const note = (w: string, how: 'hear' | 'solo' | 'help') => edit((g) => {
-  const was = g.english.words[w] ?? { n: 0, solo: 0, help: 0, at: 0 }
-  g.english = { ...g.english, words: { ...g.english.words, [w]: { n: was.n + 1, solo: was.solo + (how === 'solo' ? 1 : 0), help: was.help + (how === 'help' ? 1 : 0), at: Date.now() } } }
-})
-const hear = (w: string) => sayEn(shout(w))
 
 /** 낱말 카드: 그림 + 큰 영어 글자 */
 const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{word && <b>{WORDS[w].text}</b>}</>
@@ -25,6 +21,7 @@ export default function English() {
   const next = nextDay(e), level = LEVELS[0]
   useEffect(() => { if (view === 'map') say(e.at ? '어서 와! 하던 영어 모험을 이어서 해 볼까?' : '영어 모험이야! 반짝이는 꽃을 눌러 봐.', e.at ? "Welcome back! Let's keep going." : "Let's play in English! Tap a flower.") }, [view])
   const open = (d: Day) => { if (e.at && e.at.day !== d.id) edit((g) => { g.english = { ...g.english, at: undefined } }); setDay(d); setView('play') }
+  if (view === 'play' && day && SCENES[day.id]) return <Mission key={day.id} day={day} back={() => setView('map')} end={<End day={day} back={() => setView('map')} />} />
   if (view === 'play' && day) return <Lesson key={day.id} day={day} back={() => setView('map')} />
   if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">{Object.keys(WORDS).filter((w) => e.words[w] && PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); hear(w) }}><Card w={w} /></button>)}</div></div>
   const seen = Object.keys(e.words).length
