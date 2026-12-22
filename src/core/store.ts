@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 13 // 13: 영어 모험 장면 놀이(english.made, at.m). 예전 낱말 놀이를 하다 만 자리는 비운다 (칸 번호가 서로 다르다). 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
+const VERSION = 14 // 14: 영어 모험 그림책을 여러 권 둔다(ebooks). 14일째를 끝낸 저장은 고른 낱말을 첫 책으로 옮긴다. 13: 영어 모험 장면 놀이(english.made, at.m). 예전 낱말 놀이를 하다 만 자리는 비운다 (칸 번호가 서로 다르다). 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -25,7 +25,7 @@ const fresh = (): Save => ({
   ],
   dishes: [], builds: [],
   pets: [pet('choco', '초코'), pet('gureum', '구름'), pet('nabi', '나비'), pet('hodu', '호두'), pet('cookie', '쿠키'), pet('somi', '솜이'), pet('danpung', '단풍'), pet('moka', '모카'), pet('bam', '밤이'), pet('mong', '몽이'), pet('byeol', '별이')],
-  photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [],
+  photos: [], stickers: {}, diary: [[]], trash: [], garden: Array(BEDS).fill(null), basket: {}, beads: [], ebooks: [],
   petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
   salon: { looks: {}, stars: [] },
   doll: 'd1', pet: 'choco', kid: { ...KID },
@@ -41,7 +41,9 @@ function migrate(s: Partial<Save>): Save {
   // 판 7: 보호자가 안내를 영어로 바꾸기로 했다. 지난 판의 '영어 한마디'(꺼져 있던 것)를 '영어로 말하기'로 켠다
   // 목소리 녹음은 새로 시작하는 기기에서는 꺼 둔다 (보호자가 켠다). 이미 쓰던 기기에 녹음 칸이 없으면 예전처럼 켠 채로 둔다
   const set = { ...f.set, ...(s.v && s.set && s.set.mic === undefined ? { mic: true } : {}), ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}) }
-  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, english: { ...f.english, ...s.english, ...((s.v ?? 0) < 13 ? { at: undefined } : {}) }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }
+  // 판 14: 전에 만들어 읽은 그림책(고른 낱말)을 책꽂이의 첫 책으로 둔다
+  const ebooks = s.ebooks ?? ((s.v ?? 0) < 14 && s.english?.done?.L01D14 && s.english.book?.length ? [{ id: uid(), cover: 'pink', pages: s.english.book.slice(0, 4), at: s.english.done.L01D14 }] : [])
+  return { ...f, ...s, ebooks, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, english: { ...f.english, ...s.english, ...((s.v ?? 0) < 13 ? { at: undefined } : {}) }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }
 }
 
 export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon' | 'english'
@@ -83,7 +85,7 @@ export const upsert = <T extends { id: string }>(list: T[], it: T) => (list.some
 
 /** 지운 것은 30일 동안 휴지통에 둔다 (보호자 방에서 되살린다) */
 const KEEP = 30 * 864e5
-const boxOf = { doll: 'dolls', dish: 'dishes', build: 'builds', photo: 'photos', beads: 'beads' } as const
+const boxOf = { doll: 'dolls', dish: 'dishes', build: 'builds', photo: 'photos', beads: 'beads', ebook: 'ebooks' } as const
 /** 방금 치운 것을 알린다: 바로 그 자리에서 되돌릴 수 있게 (core/Undo.tsx) */
 const goneFns = new Set<(t: Trash) => void>()
 export const onGone = (f: (t: Trash) => void) => { goneFns.add(f); return () => { goneFns.delete(f) } }

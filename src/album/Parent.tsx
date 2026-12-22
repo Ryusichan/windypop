@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Kid, type KidPose } from '../core/Kid'
 import { KID, edit, exportFile, importFile, restore, undoImport, useGame } from '../core/store'
-import type { Beads, Build, Dish, Doll, Photo, Trash } from '../core/types'
+import type { Beads, Build, Dish, Doll, EBook, Photo, Trash } from '../core/types'
 import { HoldBtn, RoomBar } from '../core/ui'
 import { hush } from '../core/voice'
 import { LEVELS, TOTAL, WORDS } from '../english/data'
@@ -15,7 +15,7 @@ import { buildKey } from '../blocks/pic'
 /** 안내하는 말: 한국어, 섞어서(한국어 + 짧은 영어 한마디), 영어 */
 const LANG: [string, string, boolean, boolean][] = [['ko', '한국어', false, false], ['mix', '섞어서', false, true], ['en', '영어', true, false]]
 const KID_PARTS: [keyof typeof KID, string][] = [['skin', '살결'], ['hair', '머리'], ['eyes', '눈'], ['blush', '볼'], ['tie', '머리끈'], ['top', '윗옷'], ['trim', '옷 테두리'], ['pants', '치마'], ['legs', '스타킹'], ['shoes', '신발']]
-const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진', beads: '목걸이' }
+const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진', beads: '목걸이', ebook: '영어 그림책' }
 const SET: ['voice' | 'sound' | 'music' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
 
 /** 보호자 방. 여기만 글자로 되어 있다 */
@@ -64,4 +64,4 @@ function Inside() {
     <section><h2>만든 것들</h2><p>영어 모험의 일부 낱말 그림: Twemoji — Twitter, Inc and other contributors, CC BY 4.0. 영어 글꼴: Baloo 2, Lexend — SIL Open Font License 1.1. 동물 친구 쿠키·솜이·단풍 모델: "Smooth Pets FREE - 3 Cute Animated Pets" — Sneznyj (Sketchfab), CC BY 4.0. 놀이에 맞지 않는 움직임을 빼고 표정을 고쳐 썼어요. 토끼 모카·밤이·몽이 모델: "Rabbit - Animated Low Poly", "Rabbit Baby - Animated Low Poly" — WildPoly3D (Sketchfab), CC BY-NC 4.0 (비영리라 집에서만 써요). 유니콘 별이 모델: "Just a Unicorn!" — nottodayrender (Sketchfab), CC BY 4.0. 먹기·앉기·자기 자세는 코드로 더했어요. 세 모델 모두 크기를 줄이고 색을 밝게 고쳤어요. 글꼴: Jua (SIL Open Font License 1.1).</p></section>
   </div>
 }
-const Small = ({ t }: { t: Trash }) => t.kind === 'doll' ? <DollSvg d={t.item as Doll} box={faceBox} /> : t.kind === 'dish' ? <DishSvg d={t.item as Dish} /> : t.kind === 'beads' ? <svg viewBox="140 244 120 90"><Necklace c={(t.item as Beads).list.join()} /></svg> : t.kind === 'build' ? <BuildPic id={buildKey(t.item as Build)} blocks={(t.item as Build).blocks} /> : <span>{new Date((t.item as Photo).at).getMonth() + 1}/{new Date((t.item as Photo).at).getDate()} 사진</span>
+const Small = ({ t }: { t: Trash }) => t.kind === 'doll' ? <DollSvg d={t.item as Doll} box={faceBox} /> : t.kind === 'dish' ? <DishSvg d={t.item as Dish} /> : t.kind === 'beads' ? <svg viewBox="140 244 120 90"><Necklace c={(t.item as Beads).list.join()} /></svg> : t.kind === 'ebook' ? <span>영어 그림책 ({(t.item as EBook).pages.join(', ')})</span> : t.kind === 'build' ? <BuildPic id={buildKey(t.item as Build)} blocks={(t.item as Build).blocks} /> : <span>{new Date((t.item as Photo).at).getMonth() + 1}/{new Date((t.item as Photo).at).getDate()} 사진</span>

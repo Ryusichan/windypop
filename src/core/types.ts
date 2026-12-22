@@ -66,10 +66,13 @@ export interface Beads { id: string; list: string[]; at: number }
 /** at.m: 장면 놀이의 칸 (예전 낱말 놀이의 칸 번호와 섞이지 않게). made: 장면 놀이에서 만든 것 (칠한 색, 공연 차례). words.use: 장면에서 영어를 듣고 혼자 찾아 쓴 횟수 */
 export interface English { done: Record<string, number>; at?: { day: string; step: number; m?: 1 }; book: string[]; words: Record<string, { n: number; solo: number; help: number; at: number; use?: number }>; made?: Record<string, string[]> }
 
+/** 영어 모험에서 만든 그림책 한 권: 표지 색(낱말 이름)과 낱말 네 장까지 */
+export interface EBook { id: string; cover: string; pages: string[]; at: number }
+
 export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party' | 'art' | 'garden' | 'salon'
 export interface Photo { id: string; kind: PhotoKind; at: number; of?: string }
 
-export interface Trash { at: number; kind: 'doll' | 'dish' | 'build' | 'photo' | 'beads'; item: Doll | Dish | Build | Photo | Beads }
+export interface Trash { at: number; kind: 'doll' | 'dish' | 'build' | 'photo' | 'beads' | 'ebook'; item: Doll | Dish | Build | Photo | Beads | EBook }
 
 export interface Save {
   v: number
@@ -86,6 +89,8 @@ export interface Save {
   /** 정원에서 딴 것: 이름(꽃은 "이름:색") → 개수 */
   basket: Record<string, number>
   beads: Beads[]
+  /** 영어 모험에서 만든 그림책들 (새것이 앞) */
+  ebooks: EBook[]
   petHome: PetHome
   salon: Salon
   /** 지금 데리고 노는 인형·동물 */
