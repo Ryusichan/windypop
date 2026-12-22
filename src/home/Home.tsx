@@ -14,6 +14,7 @@ import { sfx } from '../core/sfx'
 import { Blocks } from '../blocks/World'
 import { PLANS } from '../blocks/plans'
 import { places, shapeOf, many } from '../garden/Beds'
+import { AbcIcon } from '../english/pics'
 import { Cell, Float, Friend, Mini, RD, RH, ROOMS, RW, newest } from './rooms'
 
 /** 가로 화면은 3칸 2층, 세로 화면은 2칸 3층 */
@@ -60,7 +61,7 @@ export default function Home() {
       <Still key={String(land)}>{list.map((k, i) => { const [x, y] = at(i); return <group key={k} position={[x, y, 0]}><Cell k={k} p={{ s, doll }} /></group> })}
       <Shell s={s} W={W} H={H} cols={cols} rows={rows} /><Yard s={s} W={W} land={land} /></Still>
     </Stage3D></Touch></div>
-    <div className="bar"><Btn label="보호자 방" className="small gear" onTap={() => go('parent')}><svg viewBox="0 0 64 64"><path d="M32 6l5 8 9-2 2 9 9 5-5 8 2 10-9 2-4 8-9-3-9 3-4-8-9-2 2-10-5-8 9-5 2-9 9 2z" fill="#d8c8be" stroke="#d8c8be" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="32" r="9" fill="#fffdf8" /></svg></Btn><div className="bar-mid" /><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
+    <div className="bar"><Btn label="보호자 방" className="small gear" onTap={() => go('parent')}><svg viewBox="0 0 64 64"><path d="M32 6l5 8 9-2 2 9 9 5-5 8 2 10-9 2-4 8-9-3-9 3-4-8-9-2 2-10-5-8 9-5 2-9 9 2z" fill="#d8c8be" stroke="#d8c8be" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="32" r="9" fill="#fffdf8" /></svg></Btn><div className="bar-mid"><Btn label="영어 모험" className="abc" onTap={() => { say('영어 모험! 영어로 놀러 가자!', "Let's play in English!"); go('english') }}><AbcIcon /></Btn></div><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
     {hint && !into && !Object.keys(s.stickers).length && <svg className="homehand" viewBox="-60 -20 120 130"><Hand x={0} y={0} /></svg>}
     {into && <div className="into" />}
   </div>

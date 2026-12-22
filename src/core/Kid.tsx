@@ -30,7 +30,7 @@ const HUG = [0.85, 0.7, 0.9, -0.065, 0.68, 0.24]
 const LAP = [0, -0.06, 0.3]
 /** 목걸이 길 [옆 너비, 어깨 높이, 늘어지는 깊이, 앞뒤 가운데, 앞으로 나오는 만큼] */
 const NECK = [0.15, 0.6, 0.1, 0.03, 0.135]
-const CHEER = 1.75, CLAP = [0.5, 0.5], SKIRT = { sit: [-0.9, 0.02, 0.06, 0.15, 0.3, 0.3], squat: [-0.7, 0.02, 0.05, 0.15, 0.3, 0.3] }
+const CHEER = 1.4, CLAP = [0.5, 0.5], SKIRT = { sit: [-0.9, 0.02, 0.06, 0.15, 0.3, 0.3], squat: [-0.7, 0.02, 0.05, 0.15, 0.3, 0.3] }
 /** 토끼 인형을 드는 손과 그 위 팔뼈 */
 const DOLL = ['hand.L', 'lowerArm.L']
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }
@@ -185,13 +185,14 @@ function Body({ pose, face, h, beads, mute }: { pose: MutableRefObject<KidPose>;
     o.rotation.y = 0
     // 치마: 앉거나 쪼그리면 허벅지를 덮도록 앞으로 눕히고 넓힌다
     if (B.skirt) { const u = w && (k === 'sit' || k === 'squat') ? w : 0, q = k === 'sit' ? SKIRT.sit : SKIRT.squat; B.skirt.rotation.x = q[0] * u; B.skirt.position.set(0, B.skirt.userData.y + q[1] * u, q[2] * u); B.skirt.scale.set(1 + q[3] * u, 1 + q[4] * u, 1 + q[5] * u) }
+    // 머리가 커서 팔을 높이 들면 손이 머리를 뚫는다. 팔은 어깨보다 조금 위까지만, 살짝 앞으로 든다
     if (w && hip) {
       const s = Math.sin, bounce = (f: number, a: number) => { hip.position.y += Math.abs(s(t * f)) * a * w }
-      if (k === 'cheer') { turn(B.aL, 'z', (CHEER + s(t * 9) * 0.12) * w); turn(B.aR, 'z', -(CHEER + s(t * 9) * 0.12) * w); bounce(7, 0.05) }
+      if (k === 'cheer') { turn(B.aL, 'z', (CHEER + s(t * 9) * 0.1) * w); turn(B.aR, 'z', -(CHEER + s(t * 9) * 0.1) * w); turn(B.aL, 'x', -0.4 * w); turn(B.aR, 'x', -0.4 * w); bounce(7, 0.05) }
       else if (k === 'clap') { const c = Math.abs(s(t * 9)) * 0.3; turn(B.aL, 'x', -1.15 * w); turn(B.aR, 'x', -1.15 * w); turn(B.aL, 'y', -(CLAP[0] + c) * w); turn(B.aR, 'y', (CLAP[0] + c) * w); turn(B.fL, 'y', -CLAP[1] * w); turn(B.fR, 'y', CLAP[1] * w); bounce(4.5, 0.02) }
       else if (k === 'sit') { turn(B.lL, 'x', -1.5 * w); turn(B.lR, 'x', -1.5 * w); turn(B.lL, 'y', 0.18 * w); turn(B.lR, 'y', -0.18 * w); hip.position.y -= (HIP + LIFT - 0.1) * w; turn(B.aL, 'z', -0.25 * w); turn(B.aR, 'z', 0.25 * w) }
       else if (k === 'bow') { turn(B.spine, 'x', 0.5 * w); turn(B.head, 'x', 0.25 * w); turn(B.aL, 'x', -0.35 * w); turn(B.aR, 'x', -0.35 * w) }
-      else if (k === 'dance') { const a = s(t * 5.5); turn(hip, 'z', a * 0.1 * w); turn(B.aL, 'z', (1.2 + a * 0.9) * w); turn(B.aR, 'z', -(1.2 - a * 0.9) * w); turn(B.head, 'z', -a * 0.12 * w); bounce(5.5, 0.045) }
+      else if (k === 'dance') { const a = s(t * 5.5); turn(hip, 'z', a * 0.1 * w); turn(B.aL, 'z', (0.95 + a * 0.45) * w); turn(B.aR, 'z', -(0.95 - a * 0.45) * w); turn(B.aL, 'x', -0.35 * w); turn(B.aR, 'x', -0.35 * w); turn(B.head, 'z', -a * 0.12 * w); bounce(5.5, 0.045) }
       else if (k === 'squat') { turn(B.lL, 'x', -1.55 * w); turn(B.lR, 'x', -1.55 * w); turn(B.sL, 'x', 1.55 * w); turn(B.sR, 'x', 1.55 * w); hip.position.y -= 0.13 * LEG * 0.62 * w; turn(B.spine, 'x', 0.25 * w); turn(B.aL, 'x', -0.7 * w); turn(B.aR, 'x', -0.7 * w) }
       else if (k === 'hug') { turn(B.aL, 'x', -HUG[0] * w); turn(B.aR, 'x', -HUG[0] * w); turn(B.aL, 'y', -HUG[1] * w); turn(B.aR, 'y', HUG[1] * w); turn(B.fL, 'y', -HUG[2] * w); turn(B.fR, 'y', HUG[2] * w); turn(B.spine, 'z', s(t * 2.2) * 0.05 * w); turn(B.head, 'z', (0.1 + s(t * 2.2) * 0.04) * w) }
       else if (k === 'spin') { o.rotation.y = t * 5 * w; turn(B.aL, 'z', 0.9 * w); turn(B.aR, 'z', -0.9 * w); bounce(5, 0.03) }

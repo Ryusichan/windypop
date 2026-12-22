@@ -144,7 +144,7 @@ export const recorded = () => !!recNow
 /** 말한다. 앞말은 끊는다. 영어가 켜져 있으면 영어로만, 섞어 말하기면 한국어 뒤에 짧은 영어를 덧붙인다 (en 은 사전에 없을 때 쓸 영어). done 은 말이 끝났을 때 (말이 안 나오는 기기에서는 바로) */
 export function say(ko: string, en?: string, done?: () => void) {
   const same = last[0] === ko
-  last = [ko, en]; turn++
+  last = [ko, en]; lastEn = null; turn++
   const set = save().set, lang = set.english ? 'en' : 'ko'
   const line = lang === 'en' ? toEnglish(ko, en) : ko
   // 같은 말을 또 할 때는 영어를 다시 붙이지 않는다 (말이 길어지지 않게)
@@ -166,7 +166,19 @@ export function say(ko: string, en?: string, done?: () => void) {
   if (lang === 'en' && recPlay(line, done, speak)) return
   speak()
 }
-export const again = () => say(...last)
+let lastEn: string | null = null
+/** 영어 낱말·문장을 언제나 영어로 들려준다 (영어 모험). 안내하는 말이 한국어여도 이것은 영어로 말하고 자막도 영어 그대로 띄운다 */
+export function sayEn(line: string, done?: () => void) {
+  lastEn = line; turn++
+  caption(line); recStop()
+  const tts = 'speechSynthesis' in window
+  if (tts) speechSynthesis.cancel()
+  if (!save().set.voice) return done?.()
+  const speak = () => { if (!tts) return done?.(); const u = utter(line, 'en'); if (!u) return done?.(); if (done) u.onend = done; speechSynthesis.speak(u) }
+  if (recPlay(line, done, speak)) return
+  speak()
+}
+export const again = () => (lastEn ? sayEn(lastEn) : say(...last))
 export const lastLine = () => last[0]
 export const hush = () => { recStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); caption('') }
 

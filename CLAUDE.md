@@ -32,6 +32,7 @@ npm run preview   # 5191
 화면 시험은 dev 서버를 켠 채 하나씩 돌린다. 창 없는 Edge(`EDGE` 환경 변수로 경로 바꿈)를 띄워 진짜 터치로 놀고 ✓/✗를 찍는다.
 ```bash
 node tools/test-salon.mjs <사진 폴더> [폭 높이]   # 예: 1180 820
+node tools/test-english.mjs <사진 폴더> [폭 높이]  # 영어 모험 첫날·그림책
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지
 node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #gallery 화면 사진
 ```
@@ -44,6 +45,7 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 - `src/core/`: 공용. `store.ts`(하나뿐인 zustand 상태, `s`가 `Save`; 바뀌면 0.6초 뒤 IndexedDB `lwh`에 저장, 하루 하나씩 지난 판 7개, 지운 것은 `trash`에 30일), `db.ts`(IndexedDB; 사진·그림 겹·목소리 WAV는 따로 둔다), `types.ts`(`Save` 꼴), `voice.ts`(`say(ko, en?)` 안내 음성), `sfx.ts`/`audio.ts`(WebAudio), `ui.tsx`(`Btn`, 길게 누르는 `HoldBtn`, `RoomBar`, `DragCard`, 아이콘), `kit.tsx`/`still.tsx`(3D 부품; 안 움직이는 살림은 `still`이 한 덩어리로 합쳐 그린다), `stickers.tsx`(정해진 일에 주는 스티커, 무작위 없음).
 - `src/doll/`의 인형은 SVG로 그린 뒤 그림으로 구워 3D 방 안에 종이 인형으로 세운다 (`paper.ts`). 아이가 칠한 것이 어느 방에서든 그대로 나온다.
 - 동물: `pets/PetModel.tsx`의 `PetModel`이 모든 방의 입구다. `KINDS`에 `glb`가 있는 친구(쿠키·솜이·단풍·모카·밤이·몽이·별이)는 `GlbPet.tsx`의 `MODELS`가 받아 온 모델(`public/pets/*.glb`, `tools/pets-glb.mjs`로 줄여 만든다; 모델에 없는 자세는 뼈를 굽혀 만든다)로, 나머지는 둥근 조각으로 그린다. 둘 다 같은 `Act`(자세·쓰다듬기·고개·꼬리·폴짝·구르기)를 따르고, 마음은 `pets/brain.ts`. 받아 온 모델의 표정은 코드가 정하며 죽은 눈·슬픈 입은 쓰지 않는다.
+- 영어 모험(`src/english/`): 하루에 낱말 셋을 그림과 소리로 만나는 방. `curriculum.json`(10단계 초안) 가운데 `pics.tsx`에 그림이 다 있는 단계만 열린다(지금 1단계). 배울 영어는 `voice.ts`의 `sayEn`으로 들려준다. 틀림·잠긴 날·출석이 없다. 설명은 `docs/영어모험.md`.
 - 빌드 때 `vite.config.ts`의 `offline` 플러그인이 `tools/sw.js`로 `dist/sw.js`(오프라인 일꾼)를 만든다. `public/salon/`의 그림도 모두 담긴다.
 
 ## 드레스 살롱 그림 흐름 (`src/salon/`)

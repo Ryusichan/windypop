@@ -61,6 +61,10 @@ export interface Salon { looks: Record<string, Look>; stars: string[] }
 /** 실에 꿴 구슬. list 는 "모양:색" */
 export interface Beads { id: string; list: string[]; at: number }
 
+/** 영어 모험. done: 해 본 날(이름 → 마지막으로 한 때), at: 하다 만 곳, book: 내가 고른 그림책 낱말,
+ * words: 낱말마다 n 들은 횟수 · solo 도움 없이 고른 횟수 · help 도움 받아 고른 횟수 · at 마지막 때. 점수가 아니라 보호자가 보는 기록이다 */
+export interface English { done: Record<string, number>; at?: { day: string; step: number }; book: string[]; words: Record<string, { n: number; solo: number; help: number; at: number }> }
+
 export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party' | 'art' | 'garden' | 'salon'
 export interface Photo { id: string; kind: PhotoKind; at: number; of?: string }
 
@@ -86,6 +90,7 @@ export interface Save {
   /** 지금 데리고 노는 인형·동물 */
   doll: string
   pet: string
+  english: English
   /** 3D 아이의 색 (부위 → 색). 보호자 방에서 고친다 */
   kid: Record<string, string>
   set: { voice: boolean; sound: boolean; music: boolean; english: boolean; /** 한국어로 말하고 영어 낱말을 한마디 덧붙인다 (english 가 꺼져 있을 때) */ mix: boolean; /** 목소리 이름표 녹음 */ mic: boolean }

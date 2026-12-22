@@ -103,7 +103,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   const swap = (a: Block, b: Block) => { pop.current = { b, t: 0 }; change(list.map((x) => (x === a ? b : x))); setSel(b) }
 
   // 놓인 블록은 바로 끌어서 옮긴다. 끄는 동안 아래에 통이 나오고, 거기에 놓으면 블록이 빠진다 (되돌리기로 다시 온다)
-  const held = useRef<Block | null>(null), bin = useRef<HTMLDivElement>(null), told = useRef(false), [drag, setDrag] = useState(false), [over, setOver] = useState(false)
+  const held = useRef<Block | null>(null), bin = useRef<HTMLDivElement>(null), told = useRef(false), fresh = useRef(false), [drag, setDrag] = useState(false), [over, setOver] = useState(false)
   const inBin = (e: { clientX: number; clientY: number }) => { const r = bin.current?.getBoundingClientRect(); return !!r && e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 14 && e.clientY < r.bottom + 14 }
   const touch = mode !== 'build' ? { onTap: (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e); if (r) guide.current?.tap(r) } } : {
     onTap: (e: { clientX: number; clientY: number }) => {
@@ -111,14 +111,22 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
       const b = pickAt(e); if (!b && !list.length) say('아래에서 블록을 골라 끌어다 놓아 봐!', 'Drag a block!'); choose(b === sel ? null : b)
     },
     onHold: (e: { clientX: number; clientY: number }) => { const b = pickAt(e); if (b) { choose(b); setHand(true) } },
-    onGrab: (e: { clientX: number; clientY: number }) => !!(held.current = pickAt(e)),
+    // 블록을 고른 채 땅을 누르면 놓일 자리가 바로 보이고, 누른 채 움직이면 따라온다. 손을 떼면 놓인다 (땅 밖 하늘을 끌면 돌려 본다)
+    onGrab: (e: { clientX: number; clientY: number }) => {
+      if ((held.current = pickAt(e))) return true
+      const at = brush && !hand ? aim(brush, turn.current, e) : null
+      if (at) { fresh.current = true; setGhost(at) }
+      return !!at
+    },
     onDrag: (e: { clientX: number; clientY: number }) => {
+      if (fresh.current) { const at = brush && aim(brush, turn.current, e); if (at) setGhost(at); return }
       const b = held.current; if (!b) return
       if (!drag) { setDrag(true); if (sel !== b) setSel(b); sfx.pop(); if (!told.current) { told.current = true; say('옮길 곳에 놓아 봐. 아래 통에 넣으면 쏙 빠져!', 'Move it, or put it in the bin!') } }
       const o = inBin(e), at = o ? null : aim(b.k, b.r, { clientX: e.clientX, clientY: e.clientY - 20 }, list.filter((x) => x !== b)); setOver(o); setGhost((was) => (o ? null : at ? { ...at, c: b.c } : was ?? b))
     },
     onLet: (e: { clientX: number; clientY: number } | null) => {
       const b = held.current; held.current = null
+      if (fresh.current) { fresh.current = false; if (e) add(ghost); setGhost(null); return }
       if (e && b) { if (inBin(e)) { change(list.filter((x) => x !== b)); setSel(null); sfx.pop(); say('쏙 뺐어!', 'Out it goes!') } else if (ghost) { swap(b, { ...ghost, c: b.c }); sfx.put() } }
       setGhost(null); setDrag(false); setOver(false)
     },
@@ -156,7 +164,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     <div className="stage">
       <Touch view={view} eye={eye} {...touch}>
         <Stage3D fov={32} at={[12, 18, 20]}><Rig view={view} eye={eye} speed={mode === 'build' ? 7 : 4.5} /><Light size={mode === 'build' ? 15 : 15} warm={t.light} /><Land theme={first.theme} grid={mode === 'build'} />
-          {mode === 'build' ? <><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} />{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{sel && !ghost && <Pick b={sel} />}</>
+          {mode === 'build' ? <><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} />{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{(ghost ?? sel) && <Pick b={(ghost ?? sel)!} />}</>
             : <Explore build={born.current} doll={doll} pet={pet} home={home} gift={mode === 'gift'} view={view} guide={guide} />}
         </Stage3D>
       </Touch>

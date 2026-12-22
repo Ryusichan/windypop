@@ -1,0 +1,154 @@
+// 영어 모험: 하루에 낱말 셋을 그림과 소리로 만난다. 틀림·점수·시간 제한·출석이 없다.
+// 다른 그림을 고르면 제자리로 돌아가고 다시 들려준다. 두 번 그러면 맞는 그림이 반짝여 함께 끝낸다.
+// 어느 날이든 눌러서 할 수 있고(잠긴 날이 없다), 하다 나가도 그 자리부터 이어진다.
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPE, type RefObject } from 'react'
+import { award, edit, go, useGame } from '../core/store'
+import { Btn, CheckIcon, Confetti, NextIcon, RoomBar } from '../core/ui'
+import { say, sayEn } from '../core/voice'
+import { sfx } from '../core/sfx'
+import { LEVELS, VISIT, WORDS, nextDay, phrase, shout, stepsOf, type Day } from './data'
+import { Basket, BookIcon, Door, PICS, Sound } from './pics'
+import './english.css'
+
+/** 낱말을 들었다·골랐다 적어 둔다 (보호자 방에서 본다. 아이에게는 보여 주지 않는다) */
+const note = (w: string, how: 'hear' | 'solo' | 'help') => edit((g) => {
+  const was = g.english.words[w] ?? { n: 0, solo: 0, help: 0, at: 0 }
+  g.english = { ...g.english, words: { ...g.english.words, [w]: { n: was.n + 1, solo: was.solo + (how === 'solo' ? 1 : 0), help: was.help + (how === 'help' ? 1 : 0), at: Date.now() } } }
+})
+const hear = (w: string) => sayEn(shout(w))
+
+/** 낱말 카드: 그림 + 큰 영어 글자 */
+const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{word && <b>{WORDS[w].text}</b>}</>
+
+export default function English() {
+  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play'>('map'), [day, setDay] = useState<Day | null>(null)
+  const next = nextDay(e), level = LEVELS[0]
+  useEffect(() => { if (view === 'map') say(e.at ? '어서 와! 하던 영어 모험을 이어서 해 볼까?' : '영어 모험이야! 반짝이는 꽃을 눌러 봐.', e.at ? "Welcome back! Let's keep going." : "Let's play in English! Tap a flower.") }, [view])
+  const open = (d: Day) => { if (e.at && e.at.day !== d.id) edit((g) => { g.english = { ...g.english, at: undefined } }); setDay(d); setView('play') }
+  if (view === 'play' && day) return <Lesson key={day.id} day={day} back={() => setView('map')} />
+  if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">{Object.keys(WORDS).filter((w) => e.words[w] && PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); hear(w) }}><Card w={w} /></button>)}</div></div>
+  const seen = Object.keys(e.words).length
+  return <div className="room full english"><RoomBar>
+      {seen > 0 && <Btn label="내 낱말 카드" onTap={() => { setView('dex'); say('내가 만난 낱말들이야. 눌러서 들어 봐!', 'Here are your words. Tap to listen!') }}><BookIcon /></Btn>}
+    </RoomBar>
+    <div className="emap">{level.days.map((d) => {
+      const done = !!e.done[d.id], now = (e.at ? e.at.day : next?.id) === d.id, pic = d.kind === 'learn' ? PICS[d.wordIds[0]] : d.kind === 'review' ? <Basket /> : <BookIcon star />
+      return <button key={d.id} className={`enode ${d.kind} ${done ? 'done' : ''} ${now ? 'now' : ''}`} aria-label={`${d.day}일째 ${d.topicKo}`} data-day={d.id} onClick={() => { sfx.pop(); open(d) }}>{pic}<i>{d.day}</i>{done && <span className="eflower"><CheckIcon /></span>}</button>
+    })}</div>
+  </div>
+}
+
+function Lesson({ day, back }: { day: Day; back: () => void }) {
+  const e = useGame((g) => g.s.english)
+  const steps = useMemo(() => stepsOf(day, e), [day.id]), [i, setI] = useState(() => (e.at?.day === day.id ? Math.min(e.at.step, steps.length - 1) : 0)), [yay, setYay] = useState(0)
+  const step = steps[i]
+  // 어디까지 했는지 적어 둔다 (나갔다 와도 이어서). 마지막 칸에 닿으면 그날을 해 본 것으로 적는다
+  useEffect(() => {
+    if (step.k === 'end') { edit((g) => { g.english = { ...g.english, at: undefined, done: { ...g.english.done, [day.id]: Date.now() } } }); setYay((n) => n + 1); sfx.yay(); award('english') }
+    else edit((g) => { g.english = { ...g.english, at: { day: day.id, step: i } } })
+  }, [i])
+  const go1 = () => setI((n) => Math.min(n + 1, steps.length - 1))
+  return <div className="room full english"><RoomBar back={back}><div className="edots">{steps.map((_, k) => <i key={k} className={k < i ? 'was' : k === i ? 'on' : ''} />)}</div></RoomBar>
+    <div className="eplay" key={i}>
+      {step.k === 'meet' && <Meet w={step.w} done={go1} />}
+      {step.k === 'tap' && <Choose key={i} words={[step.w]} opts={step.opts} done={go1} first={steps.findIndex((s) => s.k === 'tap') === i} />}
+      {step.k === 'basket' && <Choose key={i} words={step.w} opts={step.w.length > 3 ? step.w : (day.wordIds.length ? day.wordIds : step.w)} zone="basket" done={go1} />}
+      {step.k === 'phrase' && <Choose key={i} words={[step.w]} opts={step.opts} zone="slot" sentence={step.s} done={go1} />}
+      {step.k === 'book' && <Book pool={day.reviewWordIds ?? []} done={go1} />}
+      {step.k === 'end' && <End day={day} back={back} />}
+    </div>
+    <Confetti k={yay} />
+  </div>
+}
+
+/** 새 낱말 만나기: 구름에 가려진 카드를 눌러 하나씩 연다. 연 카드는 눌러서 또 듣는다 */
+function Meet({ w, done }: { w: string[]; done: () => void }) {
+  const [open, setOpen] = useState<string[]>([])
+  useEffect(() => { say('새 친구가 숨어 있어! 구름을 눌러 봐.', 'New words! Tap a cloud.') }, [])
+  const tap = (x: string) => { if (!open.includes(x)) { setOpen([...open, x]); sfx.twinkle(); note(x, 'hear') } else sfx.tap(); hear(x) }
+  return <><div className="erow">{w.map((x) => <button key={x} className={`card eword big ${open.includes(x) ? 'open' : 'hid'}`} aria-label={open.includes(x) ? WORDS[x].text : '숨은 낱말'} data-w={x} onClick={() => tap(x)}>{open.includes(x) ? <Card w={x} /> : <Puff />}</button>)}</div>
+    <div className="efoot">{open.length === w.length && <Btn label="다음" className="go big call" onTap={done}><NextIcon /></Btn>}</div></>
+}
+const Puff = () => <svg viewBox="0 0 100 100"><path d="M28 74c-12 0-20-8-20-18 0-9 6-16 16-18 3-13 14-21 26-21 13 0 24 9 26 22 9 2 14 9 14 17 0 10-8 18-19 18z" fill="#dff1fc" /><path d="M44 42c0-9 14-9 14 0 0 7-7 6-7 13M51 63v1" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" /></svg>
+
+/**
+ * 듣고 고르기. 세 가지 놀이가 이것 하나다:
+ *  - 구역 없음: 들은 그림을 누른다
+ *  - basket: 들은 그림을 바구니에 끌어다 넣는다 (눌러도 들어간다). 낱말 여러 개를 차례로
+ *  - slot: 문장의 빈자리에 그림을 끌어다 넣는다
+ * 다른 그림을 고르면 제자리로 돌아가고 다시 들려준다. 두 번째부터는 맞는 그림이 반짝인다.
+ */
+function Choose({ words, opts, zone, sentence, done, first }: { words: string[]; opts: string[]; zone?: 'basket' | 'slot'; sentence?: string; done: () => void; first?: boolean }) {
+  const [n, setN] = useState(0), [miss, setMiss] = useState(0), [gone, setGone] = useState<string[]>([]), [shake, setShake] = useState(''), [full, setFull] = useState(false)
+  const target = words[Math.min(n, words.length - 1)], box = useRef<HTMLDivElement>(null), timers = useRef<number[]>([])
+  const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const ask = () => (sentence ? sayEn(sentence) : hear(target))
+  useEffect(() => {
+    if (n === 0 && zone === 'basket') say('들리는 것을 바구니에 쏙 넣어 줘!', 'Put it in the basket!', () => later(ask, 250))
+    else if (n === 0 && zone === 'slot') say('빈자리에 맞는 그림을 넣어 줘!', 'Make a sentence!', () => later(ask, 250))
+    else if (n === 0 && first) say('잘 듣고 그림을 눌러 봐!', 'Listen and tap!', () => later(ask, 250))
+    else later(ask, 350)
+    // 안내가 끝났다는 신호가 안 오는 기기에서도 낱말은 꼭 들려준다
+    if (n === 0 && (zone || first)) later(() => { if (!heard.current) ask() }, 4200)
+    if (n < words.length) note(target, 'hear')
+  }, [n])
+  const heard = useRef(false)
+  useEffect(() => { heard.current = false; const t = setTimeout(() => { heard.current = true }, 4000); return () => clearTimeout(t) }, [n])
+  const choose = (w: string) => {
+    if (full || gone.includes(w)) return
+    if (w !== target) { sfx.pop(); setShake(w); setMiss(miss + 1); later(() => setShake(''), 500); heard.current = true; ask(); return }
+    heard.current = true; note(w, miss ? 'help' : 'solo'); sfx.twinkle(); setMiss(0)
+    if (zone === 'slot') { setFull(true); sayEn(sentence!); later(done, 2600); return }
+    sayEn(shout(w)); setGone([...gone, w])
+    if (n + 1 < words.length) later(() => setN(n + 1), 1300); else later(done, 1300)
+  }
+  const [a, b] = sentence ? sentence.split(new RegExp(`\\b${WORDS[words[0]].text}\\b`, 'i')) : ['', '']
+  return <>
+    <div className="etop">
+      <Btn label="다시 듣기" className="snap big" onTap={ask}><Sound /></Btn>
+      {zone === 'basket' && <div className={`ezone ebasket ${gone.length ? 'has' : ''}`} ref={box}><Basket />{gone.length > 0 && <span className="ein" key={gone.length}>{PICS[gone[gone.length - 1]]}</span>}</div>}
+      {zone === 'slot' && <div className="esent">{a.trim() && <b>{a.trim()}</b>}<div className={`ezone eslot ${full ? 'has' : ''}`} ref={box}>{full && <Card w={words[0]} word={false} />}</div>{b.replace(/^[.!?]$/, '').trim() && <b>{b.trim()}</b>}</div>}
+    </div>
+    <div className="erow">{opts.map((w) => <Pick key={w} w={w} zone={zone ? box : undefined} hide={gone.includes(w) || (full && w === target)} glow={miss >= 2 && w === target} shake={shake === w} onPick={() => choose(w)} />)}</div>
+  </>
+}
+/** 고르는 그림 한 장. 누르거나, 구역이 있으면 끌어다 놓는다 (구역 밖에 놓으면 제자리로) */
+function Pick({ w, zone, hide, glow, shake, onPick }: { w: string; zone?: RefObject<HTMLDivElement>; hide: boolean; glow: boolean; shake: boolean; onPick: () => void }) {
+  const [d, setD] = useState<[number, number] | null>(null), from = useRef<[number, number]>([0, 0]), moved = useRef(false)
+  const down = (e: RPE<HTMLButtonElement>) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = [e.clientX, e.clientY]; moved.current = false; setD([0, 0]) }
+  const move = (e: RPE) => { if (!d) return; const x = e.clientX - from.current[0], y = e.clientY - from.current[1]; if (Math.hypot(x, y) > 12) moved.current = true; if (zone && moved.current) setD([x, y]) }
+  const up = (e: RPE, ok: boolean) => {
+    if (!d) return; setD(null); if (!ok) return
+    if (!moved.current) return onPick()
+    const r = zone?.current?.getBoundingClientRect()
+    if (r && e.clientX > r.left - 30 && e.clientX < r.right + 30 && e.clientY > r.top - 30 && e.clientY < r.bottom + 30) onPick(); else sfx.pop()
+  }
+  const on = !!d && moved.current && !!zone
+  return <button className={`card eword pick ${hide ? 'gone' : ''} ${glow ? 'want' : ''} ${shake ? 'no' : ''} ${on ? 'held' : ''}`} aria-label={WORDS[w].text} data-w={w} style={on ? ({ transform: `translate(${d![0]}px, ${d![1]}px) scale(1.06)`, transition: 'none' } as CSSProperties) : undefined}
+    onPointerDown={down} onPointerMove={move} onPointerUp={(e) => up(e, true)} onPointerCancel={(e) => up(e, false)}><Card w={w} word={false} /></button>
+}
+
+/** 내 첫 영어 그림책: 좋아하는 그림을 네 장까지 골라 책에 넣고, 한 장씩 넘기며 듣는다. 무엇을 골라도 좋다 */
+function Book({ pool, done }: { pool: string[]; done: () => void }) {
+  const saved = useGame((g) => g.s.english.book), [pages, setPages] = useState<string[]>(saved.filter((w) => PICS[w]).slice(0, 4)), [read, setRead] = useState(-1)
+  useEffect(() => { say('내 영어 그림책을 만들자! 좋아하는 그림을 네 개 골라 봐.', "Let's make a book! Pick four pictures.") }, [])
+  const keep = (p: string[]) => { setPages(p); edit((g) => { g.english = { ...g.english, book: p } }) }
+  const put = (w: string) => { if (pages.includes(w)) keep(pages.filter((x) => x !== w)); else if (pages.length < 4) { keep([...pages, w]); note(w, 'hear') } else return say('책이 꽉 찼어! 책 속 그림을 누르면 빼낼 수 있어.', 'The book is full!'); hear(w) }
+  useEffect(() => { if (read >= 0) sayEn(phrase(pages[read])) }, [read])
+  if (read >= 0) return <><div className="epage" key={read}><button className="card eword huge" aria-label={WORDS[pages[read]].text} onClick={() => sayEn(phrase(pages[read]))}>{PICS[pages[read]]}<b>{phrase(pages[read])}</b></button></div>
+    <div className="efoot"><Btn label={read + 1 < pages.length ? '다음 장' : '다 읽었어요'} className="go big call" onTap={() => (read + 1 < pages.length ? setRead(read + 1) : done())}>{read + 1 < pages.length ? <NextIcon /> : <CheckIcon />}</Btn></div></>
+  return <><div className="etop ebook">{[0, 1, 2, 3].map((k) => <button key={k} className={`card eword page ${pages[k] ? '' : 'empty'}`} aria-label={pages[k] ? `${WORDS[pages[k]].text} 빼기` : '빈 장'} onClick={() => pages[k] && put(pages[k])}>{pages[k] && <Card w={pages[k]} word={false} />}</button>)}
+      {pages.length > 0 && <Btn label="책 읽기" className="go big call" onTap={() => setRead(0)}><BookIcon star /></Btn>}</div>
+    <div className="eshelf">{pool.map((w) => <button key={w} className={`card eword ${pages.includes(w) ? 'on' : ''}`} aria-label={WORDS[w].text} data-w={w} onClick={() => { sfx.tap(); put(w) }}><Card w={w} word={false} /></button>)}</div></>
+}
+
+/** 마무리: 오늘 만난 카드를 다시 눌러 듣는다. 지도로 돌아가거나, 낱말을 만날 수 있는 방으로 놀러 간다 */
+function End({ day, back }: { day: Day; back: () => void }) {
+  const e = useGame((g) => g.s.english), words = day.kind === 'project' ? e.book : day.kind === 'review' ? (day.reviewWordIds ?? []).slice(0, 6) : day.wordIds, room = VISIT[day.id]
+  const said = useRef(false)
+  useEffect(() => { if (!said.current) { said.current = true; say('다 했어! 오늘 만난 영어 카드야. 눌러서 들어 봐!', 'All done! Tap a card to listen.') } }, [])
+  return <><div className="erow end">{words.filter((w) => PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); sayEn(day.kind === 'project' ? phrase(w) : shout(w)) }}><Card w={w} /></button>)}</div>
+    {day.modelSentence && <button className="esay" aria-label="오늘의 문장 듣기" onClick={() => { sfx.tap(); sayEn(day.modelSentence!) }}><span className="espeak"><Sound /></span><b>{day.modelSentence}</b></button>}
+    <div className="efoot">{room && <Btn label="놀러 가기" className="big" onTap={() => go(room)}><Door /></Btn>}<Btn label="다 했어요" className="go big call" onTap={back}><CheckIcon /></Btn></div></>
+}

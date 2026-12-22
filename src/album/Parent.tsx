@@ -5,6 +5,7 @@ import { KID, edit, exportFile, importFile, restore, undoImport, useGame } from 
 import type { Beads, Build, Dish, Doll, Photo, Trash } from '../core/types'
 import { HoldBtn, RoomBar } from '../core/ui'
 import { hush } from '../core/voice'
+import { LEVELS, TOTAL, WORDS } from '../english/data'
 import { DollSvg, faceBox } from '../doll/Doll'
 import { Necklace } from '../doll/beads'
 import { DishSvg } from '../cook/food'
@@ -44,6 +45,10 @@ function Inside() {
   return <div className="parentbox"><h1>보호자 방</h1>
     <section><h2>설정</h2>{SET.map(([k, n, d]) => <label key={k} className="line"><span><b>{n}</b><small>{d}</small></span><input type="checkbox" checked={s.set[k]} onChange={(e) => { const v = e.target.checked; edit((g) => { g.set = { ...g.set, [k]: v } }); if (k === 'voice' && !v) hush() }} /></label>)}
       <div className="line"><span><b>안내하는 말</b><small>섞어서: 한국어로 말하고 짧은 영어 한마디를 덧붙입니다 ("딸기! Strawberry!"). 영어: 모두 영어로 말하고 영어 자막이 나옵니다.</small></span><span className="langs">{LANG.map(([k, n, en, mix]) => <button key={k} data-lang={k} className={`pill ${s.set.english === en && (en || !!s.set.mix === mix) ? '' : 'light'}`} onClick={() => { hush(); edit((g) => { g.set = { ...g.set, english: en, mix } }) }}>{n}</button>)}</span></div></section>
+    <section><h2>영어 모험</h2>{(() => { const e = s.english, ws = Object.keys(e.words), solo = ws.filter((w) => e.words[w].solo > 0), more = ws.filter((w) => e.words[w].solo === 0 || e.words[w].help > e.words[w].solo).map((w) => WORDS[w]?.text).filter(Boolean)
+      return <><p>집 화면 위쪽의 책·풍선 단추로 들어갑니다. 하루에 낱말 셋을 그림과 소리로 만나요. 점수·시험·출석이 없고, 쉬어도 그대로 이어집니다.</p>
+        <p>해 본 날 {Object.keys(e.done).length}일 (지금 열린 것 {LEVELS.reduce((n, l) => n + l.days.length, 0)}일) · 들어 본 낱말 {ws.length}개 (전체 계획 {TOTAL}개) · 도움 없이 고른 적이 있는 낱말 {solo.length}개</p>
+        {more.length > 0 && <p>다시 만나면 좋은 낱말: {more.join(', ')}</p>}<p><small>해 본 것의 기록일 뿐, 다 익혔다는 뜻은 아니에요. 아이 화면에는 보이지 않습니다.</small></p></> })()}</section>
     <section><h2>마을의 3D 아이</h2><p>마을을 걸어 다니는 아이의 색을 고칩니다. 색을 누르면 바로 바뀝니다.</p>
       <div className="kidbox"><div className="kidview"><Canvas camera={{ fov: 30, position: [0, 0.95, 3.6] }} dpr={[1, 1.6]} onCreated={({ camera }) => camera.lookAt(0, 0.72, 0)}><hemisphereLight args={['#ffffff', '#ffd9c9', 2.2]} /><directionalLight position={[2, 4, 5]} intensity={1.6} /><group rotation-y={0.35}><Kid pose={kidPose} h={1.45} /></group></Canvas></div>
         <div className="kidparts">{KID_PARTS.map(([k, n]) => <label key={k}><input type="color" aria-label={n} value={s.kid[k] ?? KID[k]} onChange={(e) => { const v = e.target.value; edit((g) => { g.kid = { ...g.kid, [k]: v } }) }} /><span>{n}</span></label>)}</div></div>

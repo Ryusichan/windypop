@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 11 // 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
+const VERSION = 12 // 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -29,6 +29,7 @@ const fresh = (): Save => ({
   petHome: { wall: { id: 'stripe', c: 'peach' }, floor: { id: 'wood', c: 'peach' }, rug: { id: 'round', c: 'pink' }, bed: { id: 'round', c: 'lavender' }, items: [{ id: 'basket', c: 'peach' }, null, null, null, { id: 'tree', c: 'lavender' }, null] },
   salon: { looks: {}, stars: [] },
   doll: 'd1', pet: 'choco', kid: { ...KID },
+  english: { done: {}, book: [], words: {} },
   set: { voice: true, sound: true, music: true, english: true, mix: false, mic: false },
 })
 
@@ -40,10 +41,10 @@ function migrate(s: Partial<Save>): Save {
   // 판 7: 보호자가 안내를 영어로 바꾸기로 했다. 지난 판의 '영어 한마디'(꺼져 있던 것)를 '영어로 말하기'로 켠다
   // 목소리 녹음은 새로 시작하는 기기에서는 꺼 둔다 (보호자가 켠다). 이미 쓰던 기기에 녹음 칸이 없으면 예전처럼 켠 채로 둔다
   const set = { ...f.set, ...(s.v && s.set && s.set.mic === undefined ? { mic: true } : {}), ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}) }
-  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }
+  return { ...f, ...s, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, english: { ...f.english, ...s.english }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }
 }
 
-export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon'
+export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon' | 'english'
 
 interface Game {
   s: Save

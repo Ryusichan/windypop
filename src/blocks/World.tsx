@@ -73,11 +73,11 @@ export function Ghost({ b, c, strong, beat, solid }: { b: Block; c?: string; str
   useFrame(({ clock }) => { if (beat && r.current) { const k = 1 + Math.sin(clock.elapsedTime * 4) * 0.035; r.current.scale.set(k, k, k); m.opacity = 0.62 + Math.sin(clock.elapsedTime * 4) * 0.22 } })
   return <group ref={r} position={centre(b)} rotation-y={(b.r * Math.PI) / 2}>{[g.tint, g.fixed].map((x, i) => x && <mesh key={i} geometry={x} material={m} dispose={null} renderOrder={3} />)}{SHAPES[b.k].move && <group position={SHAPES[b.k].move!.at}>{[g.moveTint, g.moveFixed].map((x, i) => x && <mesh key={i} geometry={x} material={m} dispose={null} renderOrder={3} />)}</group>}</group>
 }
-/** 고른 블록을 감싸는 분홍 빛 */
+/** 고른 블록·놓일 자리를 감싸는 초록 빛 (붉은빛은 '안 돼'처럼 보여서 쓰지 않는다) */
 export function Pick({ b }: { b: Block }) {
   const r = useRef<THREE.Mesh>(null), [w, d] = foot(b.k, b.r), h = SHAPES[b.k].h, [x, y, z] = centre(b)
   useFrame(({ clock }) => { if (r.current) (r.current.material as THREE.MeshBasicMaterial).opacity = 0.26 + Math.sin(clock.elapsedTime * 5) * 0.1 })
-  return <mesh ref={r} position={[x, y + h / 2, z]} renderOrder={4}><boxGeometry args={[w + 0.1, h + 0.1, d + 0.1]} /><meshBasicMaterial color="#ff5f8f" transparent depthWrite={false} /></mesh>
+  return <mesh ref={r} position={[x, y + h / 2, z]} renderOrder={4}><boxGeometry args={[w + 0.1, h + 0.1, d + 0.1]} /><meshBasicMaterial color="#4fd58a" transparent depthWrite={false} /></mesh>
 }
 
 /** 땅과 하늘 */

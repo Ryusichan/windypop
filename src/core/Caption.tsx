@@ -1,28 +1,28 @@
-// 자막: 안내 음성이 하는 말을 화면 아래 가운데에 잠깐 띄운다 (영어를 켜면 영어로)
+// 자막: 안내 음성이 하는 말을 화면 위 가운데에 잠깐 띄운다 (아래·가운데는 놀이가 벌어지는 자리라 가리지 않는다) (영어를 켜면 영어로)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { onCaption } from './voice'
 import './caption.css'
 
-/** 자막이 누르는 곳을 가리면 아이가 단추를 못 본다. 가리지 않는 자리를 아래에서부터 찾아 올린다.
+/** 자막이 누르는 곳을 가리면 아이가 단추를 못 본다. 가리지 않는 자리를 위에서부터 찾아 내린다.
  *  화면은 폭마다 한 번만 재고(가운데·옆), 나머지는 셈으로 한다 (말이 나올 때마다 불리므로 가벼워야 한다) */
 function place(el: HTMLElement) {
   const H = innerHeight, W = innerWidth
   const spots = [...document.querySelectorAll<HTMLElement>('button, [role=button]')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H)
   const hits = (l: number, t: number, w: number, h: number) => spots.reduce((n, r) => n + Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top)), 0)
-  let best: { x: number; b: number; w: string; n: number } | null = null
-  // 가운데 → 왼쪽 → 오른쪽 (옆에 놓을 때는 폭을 줄인다), 아래에서 위로
+  let best: { x: number; t: number; w: string; n: number } | null = null
+  // 가운데 → 왼쪽 → 오른쪽 (옆에 놓을 때는 폭을 줄인다), 위에서 아래로
   for (const [x, w] of [[50, ''], [32, '56vw'], [68, '56vw']] as const) {
     el.style.maxWidth = w
     const cw = el.offsetWidth, ch = el.offsetHeight, l = (W * x) / 100 - cw / 2
     if (l < 4 || l + cw > W - 4) continue
-    for (let b = 18; b < H * 0.82 && H - b - ch > 4; b += 28) {
-      const n = hits(l, H - b - ch, cw, ch)
-      if (!best || n < best.n) best = { x, b, w, n }
+    for (let t = 12; t < H * 0.6 && t + ch < H - 4; t += 28) {
+      const n = hits(l, t, cw, ch)
+      if (!best || n < best.n) best = { x, t, w, n }
       if (n === 0) break
     }
     if (best?.n === 0) break
   }
-  if (best) { el.style.left = best.x + '%'; el.style.maxWidth = best.w; el.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${best.b}px)` } else el.style.maxWidth = ''
+  if (best) { el.style.left = best.x + '%'; el.style.maxWidth = best.w; el.style.top = `calc(env(safe-area-inset-top, 0px) + ${best.t}px)` } else el.style.maxWidth = ''
 }
 
 export function Caption() {

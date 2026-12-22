@@ -1,0 +1,1195 @@
+﻿WINDYPOP — 영어 모험 마을 (English Adventure)
+영어교육 통합 콘텐츠 기획 및 개발 명세 v1.0
+작성: 2026-12-22 (한국 시간)
+대상: 4~8세 확장 가능, 핵심 대상은 영어를 처음 또는 조금 배우는 한국어권 6세 전후 아이
+플랫폼: WINDYPOP 기존 아이패드 중심 웹/PWA, 가로·세로, 기존 놀이방과 공통 저장 시스템
+범위: 제안된 영문 콘텐츠, 10레벨×14학습일, 300개 목표 어휘, 100개 신규 모델 문장, 40개 복습/프로젝트 학습일
+주의: 모든 수량·시간·레벨은 윈디팝의 신규 권장안이며 실제 구현/효과 검증 결과가 아니다.
+이 과정은 Cambridge Pre-A1의 일상 소통 기능을 참고하지만 공인 커리큘럼·시험 합격·CEFR 인증을 보장하지 않는다.
+
+========================================================================
+01. 벤치마킹: 어린이 영어교육 대표 서비스 10종
+========================================================================
+조사 기준 및 한계
+- 2026-12-22 공개 공식 사이트·도움말·앱 등록 정보를 확인한 후 작성한 윈디팝 적용 우선순위.
+- 전세계 매출·다운로드·한국 앱스토어 순위가 동일 지표로 비교되는 1~10위가 아니다.
+- 영어 입문 적합성 35%, 단계별 커리큘럼/복습 25%, 터치 놀이·기존 콘텐츠 활용 25%, 독립 사용/아동 친화성 15%를 판단 기준으로 삼은 정성적 순위이다. 실사용 시험/회원 전용 전 과정 검증은 수행하지 않았다.
+- 학습 원칙과 상호작용 유형을 참고하고, 타 서비스 UI·캐릭터·음원·레슨 문구·전체 배열은 복제하지 않는다.
+
+1위 Lingokids — 2~8세 종합 놀이형
+  구조: 읽기·파닉스·듣기·말하기를 포함해 그림, 음악, 이야기, 다양한 주제의 놀이를 결합.
+  강점: 영어가 중심 놀이의 일부로 반복되므로 윈디팝 세계와 궁합이 좋음. 조작 친화적.
+  주의: 자유 선택형 활동만 있으면 학습 순서가 흐려짐. 단어 도감만 확장하지 말 것.
+  적용: 요리에 단어, 드레스 색 묘사, 동물 행동, 블록 공간 표현을 연결. 하루 학습 경로와 자유 놀이를 분리.
+  공식: https://lingokids.com/playlearning-curriculum
+        https://help.lingokids.com/hc/en-us/articles/205124321-What-is-Lingokids
+
+2위 Studycat English — 어린이 외국어 입문
+  구조: 게임·노래·이야기로 어휘의 의미와 짧은 문장에 접근하고 음성 상호작용도 제공.
+  강점: 같은 표현을 다양한 놀이 방식으로 제시. 그림과 영어 소리를 연결하는 데 적합.
+  주의: 음성 인식 오류/환경 잡음을 학습 실패로 처리하지 않는다. 권한 없이 마이크를 열지 않는다.
+  적용: Listen & Tap, 그림 매칭, 영어 대사 따라 말하기, 가상 손님 주문. 음성 평가는 필수하지 않음.
+  공식: https://studycat.com/products/english/
+        https://help.studycat.com/hc/en-us/articles/57218628608537-How-to-learn-with-Studycat
+
+3위 Buddy.ai — 말하기·듣기 특화
+  구조: 캐릭터와 음성 기반 영어 연습, 생활 주제 어휘와 대화. 앱 등록 정보는 발음·듣기·어휘를 강조.
+  강점: 캐릭터가 말을 걸고 아이가 응답하는 방식. 대화의 긍정적 반응이 중요.
+  주의: 서비스의 AI/클라우드 음성 기술을 그대로 도입하지 않는다. 어린이 녹음 전송 금지.
+  적용: 윈디팝 인형·동물의 미리 작성된 분기형 대화(두세 개 그림/문장 응답), 선택형 따라 읽기.
+  공식 등록: https://play.google.com/store/apps/details?id=ai.mybuddy.talkingflashcards_new
+
+4위 Novakid Junior — 짧은 영어 입문 수업
+  구조: 공식 등록 정보에서 약 10분 수업·상호작용 게임·말하기·Pre-A1~A1 목표를 강조.
+  강점: 길지 않은 세션 안에서 학습 목표를 분명하게 제시.
+  주의: 실제 수업/AI 말하기/연령 범위는 제품 버전에 따라 달라질 수 있음. 교사 없는 앱에서 동일한 효과를 전제하지 않음.
+  적용: 하루 한 추천 학습, 7~12분 안에 단어·문장·상황을 경험. 기존 놀이방을 영어 활동 장소로 활용.
+  공식 등록: https://play.google.com/store/apps/details?id=com.novakid.mobile
+  공식 교육 소개: https://www.novakidenglish.com/programs/
+
+5위 British Council LearnEnglish Kids — 주제별 영어 활동
+  구조: 5~12세 가정·어휘·문법·노래·이야기·읽기/쓰기·말하기 자료.
+  강점: 그림-단어 연결, 생활 주제, 이야기를 보기 전 어휘 준비와 후속 활동.
+  주의: 6세 초보자용으로 텍스트와 복잡한 문법 설명을 줄여야 함.
+  적용: 매일 새 어휘 그림 -> 상황에서 사용 -> 짧은 이야기. 단어 도감, 보호자 활동 추천.
+  공식: https://learnenglishkids.britishcouncil.org/getting-started
+        https://learnenglishkids.britishcouncil.org/grammar-vocabulary/word-games
+
+6위 Duolingo ABC — 초기 문해·파닉스
+  구조: 놀이형 파닉스, 읽기 이해와 어휘에 초점을 둔 학습.
+  강점: 글자 소리, 짧은 개별 활동, 읽기 기초.
+  주의: 영어 모국어/읽기 입문 중심을 한국어권 아이의 첫 생활 영어와 혼동하지 않는다.
+  적용: 청각 어휘 경로와 병행하는 선택형 ABC/소리 놀이터. 소리-글자-단어 칩을 점진적으로.
+  공식: https://abc.duolingo.com/
+
+7위 Reading Eggs — 누적 읽기 과정
+  구조: 순차 지도와 레슨으로 소리 인식/파닉스/자주 쓰는 단어/이해 등을 발전.
+  강점: 선행 기초를 쌓은 뒤 새로운 읽기 난이도로 올라가는 구조.
+  주의: 영어권 읽기 수준을 바탕으로 하므로 윈디팝 초기에는 긴 글을 요구하지 않음.
+  적용: 10레벨 학습 지도, 레벨별 작은 복습 프로젝트, 이미 배운 소리로 조립하는 단어, 누적 미니북.
+  공식: https://readingeggs.com/about/lesson-overview/
+        https://support.readingeggs.com/support/solutions/articles/266788-which-program-should-my-child-start-with-
+
+8위 Khan Academy Kids — 개인화·그림책·문장
+  구조: 2~8세 대상, 읽기/문해·글자·철자·문장 조립·이야기 등을 다루고 주제별 난이도 적응.
+  강점: 아이 상태에 따라 보조 활동을 제시하고 읽어주는 이야기에서 단어 강조.
+  주의: 자체적으로 실제 학습 효과를 검증하지 않은 적응 점수를 과장하지 않음.
+  적용: 정답이 안 떠오르면 선택지 감소/그림 힌트/음성으로 난이도 조절, 미니북 읽어주기, 보호자 리포트.
+  공식: https://en.khanacademy.org/kids
+        https://www.khanacademy.org/kids/ela
+        https://khankids.zendesk.com/hc/en-us/articles/360048828572-Learn-more-about-the-Learning-Path
+
+9위 ABCmouse — 단계형 학습 지도
+  구조: Classic은 10개 단계였으며 새 제품은 읽기와 수학의 학습 경로를 별도로 운영. 활동의 난이도가 점차 증가.
+  강점: 보호자가 현재 수준을 조정하고 다음 활동을 쉽게 찾을 수 있는 연속 경로.
+  주의: Classic의 10레벨을 현재 모든 ABCmouse 제품의 구조로 단정하지 않는다. 스티커·보상을 소비형 재화로 발전시키지 않는다.
+  적용: 윈디팝 영어 지도 10레벨, 14개 날짜 노드, 보호자 시작 레벨/읽기 지원 설정.
+  공식: https://support.abcmouse.com/hc/en-us/articles/360047531194-ABCmouse-Classic-Learning-Path-Level-Breakdown
+        https://support.abcmouse.com/hc/en-us/articles/34386878112663-ABCmouse-Classic-to-ABCmouse-Transition-Guide
+
+10위 Teach Your Monster to Read — 게임형 파닉스
+  구조: 글자-소리 연결에서 합성/분절, 단어·문장 읽기까지 3단계.
+  강점: 소리를 합치는 행동을 게임으로 구현하고 연습하는 유형이 명확.
+  주의: 타이머·속도·정확도를 경쟁 요소로 삼지 않음. 교과 내 영국식 소리 규칙을 그대로 전체 적용할 필요 없음.
+  적용: 블록 왕국에서 자소 타일을 이으며 단어 만들기, 정원에서 소리 꽃을 연결. 읽기 기초 경로를 별도로 유지.
+  공식: https://www.teachyourmonster.org/teachers/helpful-articles-for-teachers/what-does-each-game-cover/
+        https://www.teachyourmonster.org/teach-your-monster-to-read/
+
+교육 근거 참고
+- Cambridge Pre A1 Starters: 익숙한 사물·동물·간단한 지시·문답·짧은 이야기·기초 철자 등 생활 소통 기능.
+  https://www.cambridgeenglish.org/exams-and-tests/qualifications/young-learners/paper/starters/
+- IES(미국 교육부 관련 What Works Clearinghouse) 유아 학교 준비 가이드: 음운 인식 및 소리와 글자의 관계.
+  https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/TO4_PRACTICE_GUIDE_Preparing-for-School_07222022_v6.pdf
+- IES 학습 조직 가이드: 간격을 둔 재노출, 회상 연습, 그림과 말의 결합, 이해하기 쉬운 피드백. 일반 연구 근거이며 6세 윈디팝 학습 효과를 직접 검증한 자료는 아님.
+  https://ies.ed.gov/ncee/wwc/PracticeGuide/1
+- 300단어, 140학습일, 7~12분, D+1/3/7/14/30 복습 간격은 제품 제안값이며 실기기와 아이 관찰로 조정한다.
+
+========================================================================
+02. 목표 제품 구조 — WINDYPOP English Adventure
+========================================================================
+기존 인형의 집/마을에 영어 모험 마을(책/알파벳 풍선 아이콘) 진입 추가.
+영어 모험은 별도의 시험 앱이 아니라 기존 방과 연결하는 학습 경로.
+두 가지 사용 방식:
+  A. 오늘의 영어 모험: 미리 설계된 일별 학습(신규/누적 복습/프로젝트).
+  B. 자유 영어 놀이: 배운 단어 도감, 문장 퍼즐, 파닉스, 그림책, 이미 완료한 레슨 재생.
+자유 놀이에서 듣는 영어 안내와 학습 진행도를 구분. 단순히 도구 눌렀다고 학습 숙달 인정하지 않음.
+부모 설정: 기본 안내 한국어/혼합/영어, 학습 레벨, 글자 지원, 음성, 일일 학습 알림(선택).
+학습 핵심 목표:
+  1) 영어를 들으면 의미를 이해한다.
+  2) 그림이나 행동에 맞는 말을 선택한다.
+  3) 소리와 글자를 연결해 기초 단어를 만든다.
+  4) 영어 단어 카드를 배열해 자연스러운 문장을 만든다.
+  5) 실제 윈디팝의 상황에 적용해 짧은 대화를 경험한다.
+영어 초보자는 듣기/그림 선택에서 출발, 읽기와 말하기 점수는 별개로 둔다.
+단계별 본 콘텐츠가 필수 시험·연속 출석·잠긴 놀이방으로 바뀌어서는 안 됨.
+
+========================================================================
+03. 진행 규칙 — 10레벨 × 14학습일 = 140일
+========================================================================
+레벨별 신규 10일 + 복습 3일 + 종합 놀이 1일.
+  Day 1~3 신규, Day 4 복습, Day 5~7 신규, Day 8 복습,
+  Day 9~10 신규, Day 11 복습, Day 12~13 신규, Day 14 종합 놀이.
+학습일 1회당 새 어휘 3개(단어 혹은 생활 표현), 신규 모델 문장 1개.
+  30개×10레벨 = 300개 목표 어휘; 100개 신규일×1문장 = 100개 대표 모델 문장.
+  모델 문장 외 재사용 가능한 문장틀과 예문을 추가하되 숫자를 과장하지 않음.
+복습은 해당 레벨뿐 아니라 과거 레벨의 기억할 표현을 포함.
+매일 추천 1일차; 학습일(dayIndex)과 달력 날짜는 다른 데이터.
+  하루 쉬어도 다음 접속에 그대로 이어짐. 초기화/벌/출석 스탬프 압박 없음.
+  완료하면 다음 날 추천 카드가 나타남. 오늘 이미 완료했다면 자유 복습 또는 원할 때 다음 학습을 미리 할 수 있음.
+  날짜 변경·시간 조작으로 도달한 단어/진행도를 잃지 않음.
+  다른 놀이방 입장을 학습 진도에 따라 잠그지 않음.
+레벨 승급:
+  해당 레벨의 14일 활동을 경험하거나 부모가 시작 수준을 조정하면 다음 경로 추천.
+  시험 합격이나 정확도 80% 같은 강제 기준 없음.
+  어려운 항목은 다음 복습 목록에 남음. 중간 일시정지/건너뛰기, 언제든 다시 학습 가능.
+  아이 화면: 14개의 길/꽃/별 모양 노드, 현재 추천 노드 강조, 방문한 노드 색이 채워짐.
+  보호자 화면: 접촉/독립 인식/복습 필요/말하기 선택 여부 분리. 완주=활동 경험, 숙달 보장 아님.
+
+========================================================================
+04. 하루 7~12분 학습 화면 흐름
+========================================================================
+① 복습 1~2분: 과거 배운 2~4개 어휘·짧은 문장 다시 듣고 그림 선택.
+② 오늘의 단어 1~2분: 3개 단어, 그림·영어 음성·필요 시 한국어 의미. 1개씩 나타남.
+③ 듣기 퀴즈 1~2분: Listen & Tap, 두세 그림 중 선택, 음성 재생 반복 자유.
+④ 단어 넣기 / 글자 조립 1~2분: 레벨/읽기 상태에 맞춰 그림 칩이나 글자 블록.
+⑤ 문장 만들기 1~2분: 그림·음성·단어/문구 슬롯, 알려진 단어를 사용.
+⑥ 실제 놀이 미션 1~2분: 요리 재료 넣기·드레스 입히기·블록 배치·동물에게 명령 등.
+⑦ 마무리: 캐릭터 기쁨, 오늘 배운 3개 카드/문장 재생, 도감 기록. 종료 또는 자유 놀이.
+ 시간은 가이드. 아이가 즉시 중단할 수 있으며 중단 시 단계 보존.
+읽기 미숙하면 ④/⑤의 그림 칩·음성 대체 경로를 이용하고 정답 타일을 미리 배치.
+복습일은 신규 어휘를 강제하지 않고 6~10분, 긴 복습이 필요한 경우 여러 번 분리.
+레벨 1~2는 7~9분 권장, 레벨 3~6 8~10분, 레벨 7~10 10~12분 정도부터 실기기 조정.
+
+========================================================================
+05. 미니게임 총 16종 — 공통 엔진과 단계별 변형
+========================================================================
+01 Listen & Tap | L1+ | 영어 음성을 듣고 그림 탭. 2개 선택부터 시작, 3~4개로.
+02 Picture Match | L1+ | 그림-그림/그림-음성/그림-단어 연결. 읽기 없이 시작.
+03 Find in Room | L1+ | 실제 방에서 들은 영어 물건, 색, 동물을 찾아 탭.
+04 Follow the Action | L1+ | Jump, Open the door 등의 말을 듣고 인형/동물 움직임.
+05 Count & Put | L1+ | 수량을 듣고 그 수만큼 재료나 블록을 넣기. 그림 숫자 도움.
+06 Sort & Match | L1+ | 색, 모양, 동물·음식 등 그림을 바구니에 분류.
+07 Sound Friends | L2+ | 같은 첫소리, 음절, 글자-소리 듣고 고르기. 글자 이름/소리 구분.
+08 Letter Blocks | L3+ (읽기 준비된 아이) | 소리 타일을 끌어 연결해 CVC 단어 조립.
+09 Missing Letter | L3+ | 단어 음성을 듣고 비어 있는 철자 칸을 채우기. 모르는 단어 강제 없음.
+10 Word Basket | L3+ | 단어/그림 카드를 알맞은 그림 장면의 빈자리에 넣기.
+11 Finish the Phrase | L2+ | 고정 문구 + 그림·단어 슬롯. It's [a cat]. I want [milk].
+12 Sentence Builder | L4+ | 단어/품사 덩어리를 큰 카드로 드래그 또는 순서 탭. 레벨별 2~6타일.
+13 Talking Friends | L4+ | 캐릭터/동물이 짧게 묻고 응답을 2~3개 카드에서 선택.
+14 Story Order | L7+ | 관련 장면 그림 2~4장 순서 배치, 문장을 읽어줌.
+15 Read Along | L3~10 단계별 | 단어/문구/미니북의 읽어주기, 현재 단어 강조, 다시 듣기.
+16 My English Creation | L1~10 | 그림·요리·드레스·동물·마을을 만들어 단어/문장으로 소개.
+각 모드는 전체 학습을 막지 않는 선택형 멀티모드. 기존 게임 코드를 최대한 재사용.
+최소 출시 엔진: 01, 02, 03, 07, 10/11, 12, 13, 15. 나머지는 공통 로직 재사용하여 확장.
+첫 출시 L1에서는 문장을 조립하지 못해도 음성+그림 문구로 경험. 철자 타이핑은 기본 요구하지 않음.
+
+========================================================================
+06. 핵심 기능 상세 — 단어 넣기와 문장 만들기
+========================================================================
+A. 단어 넣기(Word Basket / Fill)
+  L1: 캐릭터가 "Cat!" -> 그림 중 cat 그림을 선택하여 빈 그림 칸에 넣음.
+  L2: 음성 "A red ball." -> 색 카드 red와 ball 그림을 연결 -> 전체 문장 재생.
+  L3~4: Word Basket: "I want ___." -> milk/water/juice 등 그림+영어 카드 조합.
+  L5~6: 소리와 단어를 이해한 경우 글자 위주 카드로 변환. I have [a crown]. 
+  L7~10: 문맥/질문에 맞게 단어·문구를 빈칸에 넣기. 자유 모드에서는 복수 정답 허용.
+
+B. 철자 조립(Phonics / Word Builder)과 일반 영어 단어 학습 분리
+  초기: A/a 등 큰 글자와 대표 소리를 음성으로 들음. 글자 이름(A)과 소리(/æ/ 등) 구별.
+  예: cat -> /k/ /æ/ /t/ -> c a t 글자 타일 -> 전체 cat 음성 -> 그림 연결.
+  CVC 예: sat, tap, pin, sit, mat, cat, dog, cup, bag, bed, hat, red.
+  일부 어휘는 다중 문자 소리/불규칙 철자가 있으므로 초기에 무리한 단일 철자-소리 대응 금지.
+  strawberry, unicorn, earrings 등은 초기에는 그림+음성 통째로 기억. 읽기 준비 후만 철자 놀이.
+  글자 소리는 실제 발음을 편집한 오디오 사용 검토. TTS가 문자 이름을 읽는 경우 음소 음원 대용 금지.
+  글자 수 2~3부터 시작, 소리에 익숙해지면 3~5개. 빈칸 힌트 표시; 잘못 탭해도 부드럽게 원복.
+  한 글자에 두 발음이 있을 수 있음을 정확히 설명하되 전 규칙 암기 요구하지 않음.
+  파닉스 개별 진행은 메인 10레벨과 분리. 한글도 읽지 못하는 아이에게 억지 글자 테스트 없음.
+  제안 순서(독립 트랙): 소리 구분/음절 -> s,a,t,p,i,n -> m,d,g,o,c,k,e,u,r,h,b,f,l ->
+                         나머지 기본 자음/모음 -> sh,ch,th,ck,ng -> CVC/기초 digraph 조합.
+  이 순서는 자체 추천이며 기존 파닉스 출판사의 커리큘럼을 복제하지 않고 실제 학습 검증 후 보완.
+
+C. 문장 만들기(Sentence Builder)
+  단계 1: [It's] [a cat.] 같은 큰 문구 2개, 그림과 소리로 맞춤.
+  단계 2: [I] [want] [milk.] 3개. 각 카드 터치 시 원어 음성.
+  단계 3: [I] [have] [a] [pink] [dress.] 5개.
+  단계 4: [The dog] [is] [under] [the table.] 위치 문장.
+  단계 5: [First,] [open] [the door.] → [Then,] [walk] [to the garden.] 두 문장.
+  핵심: 영문 텍스트를 읽지 못해도 그림/음성으로 문장을 만들 수 있음.
+  순서 맞으면 전체 문장 자연스럽게 읽고 기존 방에서 행동 애니메이션.
+  a/an, 단수/복수, 문장 부호, 일치 규칙은 제작 데이터에서 검수. 
+  난이도에 맞춰 [a cat], [the table]처럼 문구 단위 타일 허용.
+  초기에는 정답 슬롯을 시각 표시. 필요 시 올바른 카드가 빛남.
+  틀린 어순은 빨간 X/실패 효과 대신 해당 토큰이 적절한 자리로 돌아가고 모범 문장 다시 재생.
+  자유 문장 모드에서 'I want water.'와 'I want milk.'는 둘 다 유효.
+  사진의 의미가 달라도 둘 다 가능한 문장을 정답에서 제외하지 않음.
+  선택지의 문법적 허용 여부와 과제 목표를 분리: 특정 주문이면 요청된 재료 선택, 자유 주문이면 재료 모두 허용.
+  문장 생성은 초기에 검수된 템플릿+단어 유형+허용 문장 세트. 자유 GPT 생성/외부 호출 필수 아님.
+  축약형, 마침표/대소문자 차이는 아이가 텍스트 입력하는 선택형 고급 모드에서 관대하게 정규화.
+
+D. 말하기/회화
+  L1~2: 캐릭터 인사, 단어 따라 말해 보기; 마이크 없이 듣고 말함.
+  L3~5: "What do you want?" -> "I want milk." 등의 카드 선택/자율 따라 읽기.
+  L6~8: "Where is the dog?" -> "It is under the table." / "Do you like cake?"
+  L9~10: 2~4턴 짧은 대화와 역할놀이, 창작물 소개.
+  말하기 자체는 선택. 아이가 발화하지 않아도 모든 학습 완료 가능.
+  음성 녹음은 기본 OFF, 보호자 설정에서만 활성화. 음성 캡처를 요구하지 않는 모범 음성 반복.
+  클라우드 음성 인식/외부 API 전송은 기존 로컬 개인정보 정책 범위 밖이므로 기본 구현하지 않음.
+  추후 로컬 음성 기술을 검증한 경우에도 억양·발음 점수, 경쟁, 불이익 없음.
+  화면에는 억양을 지적하는 평가보다는 "다시 들어 볼까?"와 모범 음성.
+
+========================================================================
+07. 복습·진행 데이터 정책
+========================================================================
+단어별 상태(보호자/내부): unseen, seen, recognized, reviewRecommended.
+듣고 의미 선택 / 문자 인식 / 문장 적용을 별개 skill별 기록. 최초 노출을 숙달과 동일시하지 않음.
+힌트를 주고 정답을 보여준 시도는 assisted, 도움 없이 선택한 시도는 independent.
+복습 추천 조건 예: 배운 후 1, 3, 7, 14, 30일 경과(실제 날짜 기준 후보); 접속하지 않은 기간은 벌 없음.
+처음 접속한 날 due 어휘 중 최대 2~4개. 아직 기억하기 어려운 것 우선 + 오래된 항목 1개.
+  다중 연체 항목을 한꺼번에 풀게 하지 않음. 어려운 표현은 힌트 제공 후 다음 날 적은 수로 추천.
+  독립 인식이 반복되고 며칠 이후에도 맞추면 높은 친숙도로 표시. 숙달 보장은 아님.
+  마지막 도움 수준, 횟수, 날짜, 활동 유형만 기록. 원음/녹음 수집 불필요.
+  레벨 복습일 D4, D8, D11에는 해당 구간의 9·9·6개와 과거 1~2개를 분산.
+  D14는 전체 30개 중 6~10개 대표를 새 장면에서 사용, 나머지는 이후 spaced review로 자연스럽게.
+완료 보상은 내 영어 그림책/단어 도감의 채워진 그림과 마을 책장에 책 1권; 점수·리더보드·돈·뽑기 없음.
+정답/오답 자체는 학습 엔진 내부에서 구분하되 아이에게 반응 실패로 해석하지 않음.
+
+========================================================================
+08. 전체 레벨 및 140일 커리큘럼 (다음 장)
+========================================================================
+한 행의 어휘는 신규 목표 어휘 3개 / 오늘의 대표 영문 문장 / 연계 놀이.
+문장의 기능어·어미·일부 배경 단어는 음성·그림·고정 문구로 선행 제공할 수 있다.
+300 목표 목록에 포함되지 않은 문장틀/기능어는 별도 보조 표현이며 목표 수량에는 포함하지 않는다.
+초기엔 주어·관사·be동사 등 문법 용어를 설명하기보다 완성된 의미 덩어리를 들려준다.
+각 복습일은 바로 앞 구간의 단어를 재사용하고, 종합일은 레벨 테마 프로젝트와 누적 복습.
+
+------------------------------------------------------------------------
+LEVEL 01 — 첫 영어 친구 (First Words) / 전체 1~14일차
+목표: 그림·소리·행동으로 익히기 (문자 필수 아님)
+문장틀: It's a/an ... / I see ... / Hello!
+선택형 파닉스·읽기: 소리 놀이: 박수로 음절, 같은 소리 찾기; 글자는 선택적으로 노출
+
+Day 01 (전체 001일차, L01D01) — 사물과 동물
+  신규: apple(사과) / ball(공) / cat(고양이)
+  대표 문장: It's a cat.
+  놀이: 동물 친구 방에서 cat 찾기, ball 굴리기, 사과 카드 짝 맞추기
+
+Day 02 (전체 002일차, L01D02) — 동물 친구
+  신규: dog(강아지) / rabbit(토끼) / bird(새)
+  대표 문장: I see a dog.
+  놀이: 정원에서 세 동물의 소리·그림을 찾아 탭
+
+Day 03 (전체 003일차, L01D03) — 색깔 1
+  신규: red(빨강) / blue(파랑) / yellow(노랑)
+  대표 문장: It's red.
+  놀이: 그림방의 같은 색 풍선·크레용 찾기
+
+Day 04 (전체 004일차, L01D04) — 복습 놀이 1
+  복습 대상: apple, ball, cat, dog, rabbit, bird, red, blue, yellow
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 005일차, L01D05) — 색깔 2
+  신규: green(초록) / pink(분홍) / white(하양)
+  대표 문장: It's pink.
+  놀이: 드레스 살롱에서 분홍색 옷 카드 선택
+
+Day 06 (전체 006일차, L01D06) — 숫자 1
+  신규: one(하나) / two(둘) / three(셋)
+  대표 문장: Three apples.
+  놀이: 요리방에서 말한 수만큼 사과를 그릇에 넣기
+
+Day 07 (전체 007일차, L01D07) — 숫자 2
+  신규: four(넷) / five(다섯) / six(여섯)
+  대표 문장: Four balls.
+  놀이: 블록 왕국에서 공 모양 소품을 함께 세기
+
+Day 08 (전체 008일차, L01D08) — 복습 놀이 2
+  복습 대상: green, pink, white, one, two, three, four, five, six
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 009일차, L01D09) — 내 물건
+  신규: book(책) / cup(컵) / bag(가방)
+  대표 문장: I see a book.
+  놀이: 집에서 음성에 맞춰 물건을 찾고 가방에 넣기
+
+Day 10 (전체 010일차, L01D10) — 옷
+  신규: hat(모자) / shoe(신발 한 짝) / dress(드레스)
+  대표 문장: It's a dress.
+  놀이: 인형에 모자·신발·드레스를 선택해 입히기
+
+Day 11 (전체 011일차, L01D11) — 복습 놀이 3
+  복습 대상: book, cup, bag, hat, shoe, dress
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 012일차, L01D12) — 몸 움직이기
+  신규: sit(앉다) / stand(서다) / jump(뛰다)
+  대표 문장: Jump!
+  놀이: 인형/동물이 선택한 행동을 하게 하기
+
+Day 13 (전체 013일차, L01D13) — 인사
+  신규: hello(안녕) / bye(안녕히 가) / thank you(고마워)
+  대표 문장: Hello!
+  놀이: 캐릭터를 만나 인사하고 선물 후 감사하기
+
+Day 14 (전체 014일차, L01D14) — 내 첫 영어 그림책
+  복습 대상: apple, ball, cat, dog, rabbit, bird, red, blue, yellow, green, pink, white, one, two, three, four, five, six, book, cup, bag, hat, shoe, dress, sit, stand, jump, hello, bye, thank you
+  프로젝트 모범 표현(예): Hello! I see a cat.
+  놀이: 그림 4장과 음성 단어 카드로 첫 영어 책을 만들고 인형에게 보여주기
+
+------------------------------------------------------------------------
+LEVEL 02 — 우리 집과 일상 (My Home) / 전체 15~28일차
+목표: 수·크기·위치·일상 동작을 이해하기
+문장틀: This is ... / Where is ...? / In, on, under
+선택형 파닉스·읽기: s,a,t,p,i,n의 이름과 대표 소리를 단계적으로; 듣기와 짝 맞추기
+
+Day 01 (전체 015일차, L02D01) — 숫자 3
+  신규: seven(일곱) / eight(여덟) / nine(아홉)
+  대표 문장: Seven balls.
+  놀이: 블록 또는 공을 세며 음성 숫자 맞추기
+
+Day 02 (전체 016일차, L02D02) — 크기와 열
+  신규: ten(열) / big(큰) / small(작은)
+  대표 문장: A big ball.
+  놀이: 큰 공과 작은 공 고르기, 10까지 세기
+
+Day 03 (전체 017일차, L02D03) — 방의 구조
+  신규: door(문) / window(창문) / bed(침대)
+  대표 문장: This is a door.
+  놀이: 인형의 집에서 문을 열고 창문 찾기
+
+Day 04 (전체 018일차, L02D04) — 복습 놀이 1
+  복습 대상: seven, eight, nine, ten, big, small, door, window, bed
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 019일차, L02D05) — 가구
+  신규: table(탁자) / chair(의자) / lamp(램프)
+  대표 문장: I see a chair.
+  놀이: 방의 같은 가구를 탭하고 배치
+
+Day 06 (전체 020일차, L02D06) — 그림 도구
+  신규: pencil(연필) / crayon(크레용) / paper(종이)
+  대표 문장: A pink crayon.
+  놀이: 그림방에서 도구 선택 후 색칠
+
+Day 07 (전체 021일차, L02D07) — 조작 동사
+  신규: open(열다) / close(닫다) / look(보다)
+  대표 문장: Open the door.
+  놀이: 미니 인형의 집에서 문 열고 닫기
+
+Day 08 (전체 022일차, L02D08) — 복습 놀이 2
+  복습 대상: table, chair, lamp, pencil, crayon, paper, open, close, look
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 023일차, L02D09) — 위치 1
+  신규: in(안에) / on(위에) / under(아래에)
+  대표 문장: The ball is under the table.
+  놀이: 공을 말한 위치로 옮기기
+
+Day 10 (전체 024일차, L02D10) — 방향
+  신규: up(위로) / down(아래로) / here(여기)
+  대표 문장: Look here.
+  놀이: 인형이 손을 흔들면 지정 방향으로 이동
+
+Day 11 (전체 025일차, L02D11) — 복습 놀이 3
+  복습 대상: in, on, under, up, down, here
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 026일차, L02D12) — 사람
+  신규: family(가족) / friend(친구) / teacher(선생님)
+  대표 문장: This is my friend.
+  놀이: 가상 인형 친구에게 인사
+
+Day 13 (전체 027일차, L02D13) — 기분
+  신규: happy(기쁜) / sad(슬픈) / sleepy(졸린)
+  대표 문장: I am happy.
+  놀이: 표정 카드·동물의 상황을 연결하고 감정 선택
+
+Day 14 (전체 028일차, L02D14) — 내 인형의 집
+  복습 대상: seven, eight, nine, ten, big, small, door, window, bed, table, chair, lamp, pencil, crayon, paper, open, close, look, in, on, under, up, down, here, family, friend, teacher, happy, sad, sleepy
+  프로젝트 모범 표현(예): The ball is on the table.
+  놀이: 집에서 물건 찾기, 공의 위치를 옮겨 음성으로 소개
+
+------------------------------------------------------------------------
+LEVEL 03 — 꼬마 요리사 (Little Chef) / 전체 29~42일차
+목표: 음식·수량·요청 표현, 단어와 소리 연결
+문장틀: I want ... / I like ... / Put ... in ...
+선택형 파닉스·읽기: m,d,g,o,c,k,e,u,r,h,b,f,l 순차 도입; 준비된 아이는 CVC cat, mat, cup, bed 등
+
+Day 01 (전체 029일차, L03D01) — 과일
+  신규: banana(바나나) / orange(오렌지(과일)) / strawberry(딸기)
+  대표 문장: I want a banana.
+  놀이: 가상 바구니에서 과일 고르기
+
+Day 02 (전체 030일차, L03D02) — 채소
+  신규: carrot(당근) / tomato(토마토) / corn(옥수수)
+  대표 문장: I see a carrot.
+  놀이: 정원에서 채소 수확해 요리방 전달
+
+Day 03 (전체 031일차, L03D03) — 음료
+  신규: milk(우유) / water(물) / juice(주스)
+  대표 문장: I want some milk.
+  놀이: 그림 주문에 맞게 컵 선택
+
+Day 04 (전체 032일차, L03D04) — 복습 놀이 1
+  복습 대상: banana, orange, strawberry, carrot, tomato, corn, milk, water, juice
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 033일차, L03D05) — 기본 음식
+  신규: bread(빵) / egg(달걀) / cheese(치즈)
+  대표 문장: I like cheese.
+  놀이: 재료 고르고 가상 샌드위치 만들기
+
+Day 06 (전체 034일차, L03D06) — 디저트
+  신규: cake(케이크) / cookie(쿠키) / ice cream(아이스크림)
+  대표 문장: I want a cake.
+  놀이: 케이크·쿠키·아이스크림 주문 그림 연결
+
+Day 07 (전체 035일차, L03D07) — 식사
+  신규: rice(밥) / soup(수프) / sandwich(샌드위치)
+  대표 문장: I like soup.
+  놀이: 가상 식탁에 주문한 음식 올리기
+
+Day 08 (전체 036일차, L03D08) — 복습 놀이 2
+  복습 대상: bread, egg, cheese, cake, cookie, ice cream, rice, soup, sandwich
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 037일차, L03D09) — 식기
+  신규: bowl(그릇) / plate(접시) / spoon(숟가락)
+  대표 문장: Put the egg in the bowl.
+  놀이: 그릇·접시에 재료 배치
+
+Day 10 (전체 038일차, L03D10) — 가상 조리 도구
+  신규: fork(포크) / pan(팬) / oven(오븐)
+  대표 문장: This is a pan.
+  놀이: 장난감 주방에서 안전한 도구 찾기
+
+Day 11 (전체 039일차, L03D11) — 복습 놀이 3
+  복습 대상: bowl, plate, spoon, fork, pan, oven
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 040일차, L03D12) — 조리 동작
+  신규: mix(섞다) / pour(붓다) / stir(젓다)
+  대표 문장: Mix the eggs.
+  놀이: 터치로 가상 반죽 섞기
+
+Day 13 (전체 041일차, L03D13) — 먹고 마시기
+  신규: eat(먹다) / drink(마시다) / want(원하다)
+  대표 문장: I want to drink water.
+  놀이: 인형의 간식 선택, 먹고 마시는 역할놀이
+
+Day 14 (전체 042일차, L03D14) — 영어로 주문하는 간식 가게
+  복습 대상: banana, orange, strawberry, carrot, tomato, corn, milk, water, juice, bread, egg, cheese, cake, cookie, ice cream, rice, soup, sandwich, bowl, plate, spoon, fork, pan, oven, mix, pour, stir, eat, drink, want
+  프로젝트 모범 표현(예): I want a cake.
+  놀이: 가상 손님에게 그림 주문을 받고 3개 재료를 넣어 음식 완성
+
+------------------------------------------------------------------------
+LEVEL 04 — 나의 동물 친구 (Pet Friends) / 전체 43~56일차
+목표: 동물 이름·몸·능력·돌보기
+문장틀: It is ... / It has ... / It can ... / I can ...
+선택형 파닉스·읽기: j,v,w,x,y,z,qu 및 기본 소리 복습; 선택형 CVC 블렌딩
+
+Day 01 (전체 043일차, L04D01) — 어린 동물
+  신규: puppy(강아지 새끼) / kitten(아기 고양이) / unicorn(유니콘)
+  대표 문장: It is a kitten.
+  놀이: 강아지·아기 고양이·유니콘을 불러 보기
+
+Day 02 (전체 044일차, L04D02) — 다른 동물
+  신규: fox(여우) / horse(말) / duck(오리)
+  대표 문장: I see a fox.
+  놀이: 정원 동물 카드 찾기
+
+Day 03 (전체 045일차, L04D03) — 작은 동물
+  신규: fish(물고기) / turtle(거북이) / butterfly(나비)
+  대표 문장: A blue butterfly.
+  놀이: 물가·꽃밭에서 동물 찾기
+
+Day 04 (전체 046일차, L04D04) — 복습 놀이 1
+  복습 대상: puppy, kitten, unicorn, fox, horse, duck, fish, turtle, butterfly
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 047일차, L04D05) — 동물 몸
+  신규: tail(꼬리) / paw(발) / wing(날개)
+  대표 문장: It has a tail.
+  놀이: 동물의 해당 부위를 부드럽게 탭
+
+Day 06 (전체 048일차, L04D06) — 얼굴 부위
+  신규: ear(귀) / nose(코) / mouth(입)
+  대표 문장: Touch the ear.
+  놀이: 큰 그림에서 신체 부위 찾기
+
+Day 07 (전체 049일차, L04D07) — 몸 부위
+  신규: head(머리) / eye(눈) / hand(손)
+  대표 문장: Touch the head.
+  놀이: 인형과 몸 부위 찾기, 앞 단어 복습
+
+Day 08 (전체 050일차, L04D08) — 복습 놀이 2
+  복습 대상: tail, paw, wing, ear, nose, mouth, head, eye, hand
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 051일차, L04D09) — 돌보기
+  신규: feed(먹이를 주다) / wash(씻다) / brush(빗질하다)
+  대표 문장: Brush the puppy.
+  놀이: 동물 쓰다듬기 및 목욕·빗질
+
+Day 10 (전체 052일차, L04D10) — 이동
+  신규: run(달리다) / walk(걷다) / hop(깡충 뛰다)
+  대표 문장: The rabbit can hop.
+  놀이: 동물이 말한 재주를 하는 그림 선택
+
+Day 11 (전체 053일차, L04D11) — 복습 놀이 3
+  복습 대상: feed, wash, brush, run, walk, hop
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 054일차, L04D12) — 쉬고 놀기
+  신규: sleep(자다) / play(놀다) / dance(춤추다)
+  대표 문장: I can dance.
+  놀이: 인형과 동물이 행동 선택
+
+Day 13 (전체 055일차, L04D13) — 상태
+  신규: hungry(배고픈) / thirsty(목마른) / clean(깨끗한)
+  대표 문장: The puppy is hungry.
+  놀이: 가상 장면에서 먹이·물·목욕 이야기; 실제 펫 수치와 무관
+
+Day 14 (전체 056일차, L04D14) — 동물 친구의 재주 쇼
+  복습 대상: puppy, kitten, unicorn, fox, horse, duck, fish, turtle, butterfly, tail, paw, wing, ear, nose, mouth, head, eye, hand, feed, wash, brush, run, walk, hop, sleep, play, dance, hungry, thirsty, clean
+  프로젝트 모범 표현(예): The rabbit can hop.
+  놀이: 동물 이름·신체·동작 그림을 선택하고 가상 재주 보여주기
+
+------------------------------------------------------------------------
+LEVEL 05 — 패션과 색칠 (Colors & Style) / 전체 57~70일차
+목표: 색·크기·옷을 선택하고 묘사하기
+문장틀: I have ... / I want a ... / My ... is ...
+선택형 파닉스·읽기: CVC 혼합 복습: cat, dog, red, hat, bag; 시각 단어 I, a, the
+
+Day 01 (전체 057일차, L05D01) — 상의와 하의
+  신규: shirt(셔츠) / skirt(치마) / pants(바지)
+  대표 문장: I want a skirt.
+  놀이: 드레스 살롱에서 옷 카드 선택
+
+Day 02 (전체 058일차, L05D02) — 옷과 신발
+  신규: socks(양말) / boots(부츠) / coat(코트)
+  대표 문장: I have boots.
+  놀이: 인형에게 옷과 신발 입히기
+
+Day 03 (전체 059일차, L05D03) — 장신구
+  신규: crown(왕관) / necklace(목걸이) / earrings(귀걸이)
+  대표 문장: I want a crown.
+  놀이: 장신구 선택
+
+Day 04 (전체 060일차, L05D04) — 복습 놀이 1
+  복습 대상: shirt, skirt, pants, socks, boots, coat, crown, necklace, earrings
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 061일차, L05D05) — 꾸미기
+  신규: lipstick(립스틱) / comb(빗) / ribbon(리본)
+  대표 문장: A pink ribbon.
+  놀이: 인형에게 리본 등의 장식 적용
+
+Day 06 (전체 062일차, L05D06) — 색깔 3
+  신규: purple(보라) / black(검정) / brown(갈색)
+  대표 문장: My dress is purple.
+  놀이: 색상 팔레트에서 보라색 선택
+
+Day 07 (전체 063일차, L05D07) — 색깔 4
+  신규: gray(회색) / gold(금색) / silver(은색)
+  대표 문장: A gold crown.
+  놀이: 왕관·장신구 색 바꾸기
+
+Day 08 (전체 064일차, L05D08) — 복습 놀이 2
+  복습 대상: lipstick, comb, ribbon, purple, black, brown, gray, gold, silver
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 065일차, L05D09) — 모양
+  신규: circle(원) / square(정사각형) / triangle(삼각형)
+  대표 문장: It's a circle.
+  놀이: 그림방 또는 블록 왕국의 모양 찾기
+
+Day 10 (전체 066일차, L05D10) — 장식
+  신규: star(별) / heart(하트) / flower(꽃)
+  대표 문장: A pink heart.
+  놀이: 페이스아트 스티커나 그림에 원하는 모양 붙이기
+
+Day 11 (전체 067일차, L05D11) — 복습 놀이 3
+  복습 대상: circle, square, triangle, star, heart, flower
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 068일차, L05D12) — 그림 동작
+  신규: paint(물감으로 칠하다) / draw(그리다) / color(색칠하다)
+  대표 문장: Draw a star.
+  놀이: 다락 그림방에서 별 그리기
+
+Day 13 (전체 069일차, L05D13) — 느낌과 길이
+  신규: long(긴) / short(짧은) / soft(부드러운)
+  대표 문장: A long ribbon.
+  놀이: 리본 길이·옷감 표현 카드 비교; 외모 평가 없음
+
+Day 14 (전체 070일차, L05D14) — 내 패션·그림 작품
+  복습 대상: shirt, skirt, pants, socks, boots, coat, crown, necklace, earrings, lipstick, comb, ribbon, purple, black, brown, gray, gold, silver, circle, square, triangle, star, heart, flower, paint, draw, color, long, short, soft
+  프로젝트 모범 표현(예): I have a pink dress.
+  놀이: 인형 룩과 모양 색깔을 자유롭게 꾸며 사진/문구 저장
+
+------------------------------------------------------------------------
+LEVEL 06 — 내가 만드는 마을 (Build My Village) / 전체 71~84일차
+목표: 공간·건물·방향을 말하며 위치 찾기
+문장틀: There is ... / Where is ...? / It is beside ...
+선택형 파닉스·읽기: 자음 digraph sh,ch,th,ck,ng를 준비된 아이만 단계 도입
+
+Day 01 (전체 071일차, L06D01) — 건물
+  신규: house(집) / castle(성) / tower(탑)
+  대표 문장: There is a castle.
+  놀이: 블록으로 성·탑을 쌓고 마을에 전시
+
+Day 02 (전체 072일차, L06D02) — 건물 구성
+  신규: wall(벽) / roof(지붕) / gate(성문)
+  대표 문장: Open the gate.
+  놀이: 블록 성에 문과 지붕 배치
+
+Day 03 (전체 073일차, L06D03) — 건축 연결
+  신규: block(블록) / bridge(다리) / stairs(계단)
+  대표 문장: I see a bridge.
+  놀이: 다리·계단 만들어 캐릭터 옮기기
+
+Day 04 (전체 074일차, L06D04) — 복습 놀이 1
+  복습 대상: house, castle, tower, wall, roof, gate, block, bridge, stairs
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 075일차, L06D05) — 놀이터
+  신규: playground(놀이터) / slide(미끄럼틀) / swing(그네)
+  대표 문장: There is a swing.
+  놀이: 동물 놀이터에서 놀이기구 선택
+
+Day 06 (전체 076일차, L06D06) — 마을 공간
+  신규: park(공원) / garden(정원) / path(길)
+  대표 문장: Walk in the park.
+  놀이: 마을에서 캐릭터가 공원을 산책
+
+Day 07 (전체 077일차, L06D07) — 자연
+  신규: tree(나무) / grass(풀) / leaf(잎)
+  대표 문장: There is a tree.
+  놀이: 마을/정원에 나무와 풀 배치
+
+Day 08 (전체 078일차, L06D08) — 복습 놀이 2
+  복습 대상: playground, slide, swing, park, garden, path, tree, grass, leaf
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 079일차, L06D09) — 길 안내
+  신규: left(왼쪽) / right(오른쪽) / straight(곧장)
+  대표 문장: Turn left.
+  놀이: 안전한 마을 길을 그림 화살표와 함께 따라가기
+
+Day 10 (전체 080일차, L06D10) — 위치 2
+  신규: beside(옆에) / behind(뒤에) / between(사이에)
+  대표 문장: The dog is beside the tree.
+  놀이: 동물 위치에 맞게 나무/블록 옮기기
+
+Day 11 (전체 081일차, L06D11) — 복습 놀이 3
+  복습 대상: left, right, straight, beside, behind, between
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 082일차, L06D12) — 위치 3
+  신규: near(가까이) / far(멀리) / over(위로)
+  대표 문장: The house is near the tree.
+  놀이: 서로 다른 위치 배치
+
+Day 13 (전체 083일차, L06D13) — 높이와 폭
+  신규: tall(높은) / wide(넓은) / narrow(좁은)
+  대표 문장: A tall tower.
+  놀이: 탑 쌓고 폭이 다른 길 비교
+
+Day 14 (전체 084일차, L06D14) — 내 블록 마을 지도
+  복습 대상: house, castle, tower, wall, roof, gate, block, bridge, stairs, playground, slide, swing, park, garden, path, tree, grass, leaf, left, right, straight, beside, behind, between, near, far, over, tall, wide, narrow
+  프로젝트 모범 표현(예): There is a castle.
+  놀이: 성·다리·놀이터를 놓고 위치 문장 음성으로 소개
+
+------------------------------------------------------------------------
+LEVEL 07 — 정원과 하루 (Garden & Days) / 전체 85~98일차
+목표: 날씨·시간·하루 활동 이해 및 표현
+문장틀: It is ... today. / I ... in the morning.
+선택형 파닉스·읽기: CVC 및 digraph 읽기와 단어 조립 복습, 짧은 문구
+
+Day 01 (전체 085일차, L07D01) — 하늘
+  신규: sun(해) / moon(달) / cloud(구름)
+  대표 문장: I see the sun.
+  놀이: 낮과 밤 장면에서 해·달·구름 찾기
+
+Day 02 (전체 086일차, L07D02) — 날씨
+  신규: rain(비) / snow(눈) / wind(바람)
+  대표 문장: I see snow.
+  놀이: 마을 날씨 그림 선택
+
+Day 03 (전체 087일차, L07D03) — 날씨 묘사
+  신규: sunny(맑은) / rainy(비 오는) / cloudy(흐린)
+  대표 문장: It is sunny.
+  놀이: 날씨 그림과 영어 문장 연결
+
+Day 04 (전체 088일차, L07D04) — 복습 놀이 1
+  복습 대상: sun, moon, cloud, rain, snow, wind, sunny, rainy, cloudy
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 089일차, L07D05) — 온도
+  신규: hot(더운) / cold(추운) / warm(따뜻한)
+  대표 문장: It is cold.
+  놀이: 상황에 맞는 옷·장면 선택
+
+Day 06 (전체 090일차, L07D06) — 식물
+  신규: seed(씨앗) / root(뿌리) / stem(줄기)
+  대표 문장: I see a seed.
+  놀이: 정원 식물의 부분을 관찰
+
+Day 07 (전체 091일차, L07D07) — 정원 동사
+  신규: plant(심다) / grow(자라다) / pick(따다)
+  대표 문장: Plant a seed.
+  놀이: 씨앗 심고 물 주며 성장 관찰
+
+Day 08 (전체 092일차, L07D08) — 복습 놀이 2
+  복습 대상: hot, cold, warm, seed, root, stem, plant, grow, pick
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 093일차, L07D09) — 하루 시간
+  신규: morning(아침) / afternoon(오후) / night(밤)
+  대표 문장: It is night.
+  놀이: 낮과 밤, 시간 그림 배열
+
+Day 10 (전체 094일차, L07D10) — 생활 행동
+  신규: wake up(일어나다) / get dressed(옷을 입다) / go to bed(잠자리에 들다)
+  대표 문장: I wake up in the morning.
+  놀이: 인형 일과 그림 순서 맞추기
+
+Day 11 (전체 095일차, L07D11) — 복습 놀이 3
+  복습 대상: morning, afternoon, night, wake up, get dressed, go to bed
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 096일차, L07D12) — 식사 시간
+  신규: breakfast(아침 식사) / lunch(점심 식사) / dinner(저녁 식사)
+  대표 문장: I eat breakfast.
+  놀이: 시간별 가상 식탁 차리기
+
+Day 13 (전체 097일차, L07D13) — 날짜 표현
+  신규: today(오늘) / tomorrow(내일) / yesterday(어제)
+  대표 문장: See you tomorrow.
+  놀이: 달력 대신 어제·오늘·내일 그림 카드; 출석 강요 없음
+
+Day 14 (전체 098일차, L07D14) — 내 하루 미니북
+  복습 대상: sun, moon, cloud, rain, snow, wind, sunny, rainy, cloudy, hot, cold, warm, seed, root, stem, plant, grow, pick, morning, afternoon, night, wake up, get dressed, go to bed, breakfast, lunch, dinner, today, tomorrow, yesterday
+  프로젝트 모범 표현(예): It is sunny. I plant a seed.
+  놀이: 날씨·정원·일상 장면 3장을 선택하고 순서를 배열
+
+------------------------------------------------------------------------
+LEVEL 08 — 친구와 행복한 잔치 (Friends & Party) / 전체 99~112일차
+목표: 감정·예절·초대·질문·응답
+문장틀: Do you like ...? / Yes, I do. / Let's ... / Can I ...?
+선택형 파닉스·읽기: 읽기: I, you, is, it, my, can, like 등 문장 속 자주 쓰는 단어
+
+Day 01 (전체 099일차, L08D01) — 가족과 친구
+  신규: aunt(이모·고모) / uncle(삼촌) / cousin(사촌)
+  대표 문장: This is my cousin.
+  놀이: 가상 인형 가족/친구 소개; 다양한 가족 선택
+
+Day 02 (전체 100일차, L08D02) — 생일
+  신규: birthday(생일) / party(파티) / gift(선물)
+  대표 문장: It's a birthday party.
+  놀이: 생일 초대장 선택
+
+Day 03 (전체 101일차, L08D03) — 잔치 물건
+  신규: candle(촛불) / balloon(풍선) / invitation(초대장)
+  대표 문장: I see three balloons.
+  놀이: 풍선/초 숫자 맞추기
+
+Day 04 (전체 102일차, L08D04) — 복습 놀이 1
+  복습 대상: aunt, uncle, cousin, birthday, party, gift, candle, balloon, invitation
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 103일차, L08D05) — 음악
+  신규: music(음악) / song(노래) / drum(북)
+  대표 문장: I like music.
+  놀이: 음악회에서 악기 듣고 찾기
+
+Day 06 (전체 104일차, L08D06) — 함께 놀기
+  신규: sing(노래하다) / clap(박수치다) / laugh(웃다)
+  대표 문장: Let's sing.
+  놀이: 잔치에서 노래/박수 모션
+
+Day 07 (전체 105일차, L08D07) — 좋아하고 필요하기
+  신규: love(매우 좋아하다) / like(좋아하다) / need(필요하다)
+  대표 문장: Do you like cake?
+  놀이: 선택형 Yes, I do. / No, I don't. 대화 모두 허용
+
+Day 08 (전체 106일차, L08D08) — 복습 놀이 2
+  복습 대상: music, song, drum, sing, clap, laugh, love, like, need
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 107일차, L08D09) — 기분
+  신규: tired(피곤한) / excited(신나는) / surprised(놀란)
+  대표 문장: I am excited.
+  놀이: 인형 표정 카드와 상황 연결
+
+Day 10 (전체 108일차, L08D10) — 공감
+  신규: help(돕다) / share(나누다) / wait(기다리다)
+  대표 문장: Can I help you?
+  놀이: 친구에게 선물·도움 역할놀이
+
+Day 11 (전체 109일차, L08D11) — 복습 놀이 3
+  복습 대상: tired, excited, surprised, help, share, wait
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 110일차, L08D12) — 예의
+  신규: sorry(미안해) / excuse me(실례합니다) / you're welcome(천만에요)
+  대표 문장: Excuse me.
+  놀이: 짧은 상황별 응답 카드
+
+Day 13 (전체 111일차, L08D13) — 인사 확장
+  신규: good morning(좋은 아침) / good afternoon(안녕하세요(오후)) / good night(잘 자)
+  대표 문장: Good morning!
+  놀이: 인형의 하루 시간별 인사
+
+Day 14 (전체 112일차, L08D14) — 친구의 영어 생일 파티
+  복습 대상: aunt, uncle, cousin, birthday, party, gift, candle, balloon, invitation, music, song, drum, sing, clap, laugh, love, like, need, tired, excited, surprised, help, share, wait, sorry, excuse me, you're welcome, good morning, good afternoon, good night
+  프로젝트 모범 표현(예): Happy birthday! Let’s sing.
+  놀이: 풍선·케이크·친구·인사를 활용한 2턴 역할놀이
+
+------------------------------------------------------------------------
+LEVEL 09 — 영어로 떠나는 모험 (Story Adventures) / 전체 113~126일차
+목표: 짧은 이야기 이해·순서·장소·길 안내
+문장틀: First ... Then ... / Where ...? / Let's go ...
+선택형 파닉스·읽기: 두세 문장 미니북; 그림·소리와 문장 순서, 준비된 아이는 자력 읽기
+
+Day 01 (전체 113일차, L09D01) — 자연 모험
+  신규: forest(숲) / river(강) / mountain(산)
+  대표 문장: Let's go to the forest.
+  놀이: 마을 지도에서 숲 위치 찾기
+
+Day 02 (전체 114일차, L09D02) — 바닷가
+  신규: beach(해변) / sea(바다) / island(섬)
+  대표 문장: I see an island.
+  놀이: 바다 지도에서 섬 찾기
+
+Day 03 (전체 115일차, L09D03) — 탈것
+  신규: boat(배) / train(기차) / bus(버스)
+  대표 문장: Let's take the bus.
+  놀이: 장난감 탈것 선택
+
+Day 04 (전체 116일차, L09D04) — 복습 놀이 1
+  복습 대상: forest, river, mountain, beach, sea, island, boat, train, bus
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 117일차, L09D05) — 길
+  신규: map(지도) / road(도로) / town(마을)
+  대표 문장: I have a map.
+  놀이: 그림 지도에서 목표 장소 선택
+
+Day 06 (전체 118일차, L09D06) — 길 동작
+  신규: find(찾다) / follow(따라가다) / stop(멈추다)
+  대표 문장: Follow the path.
+  놀이: 지도 속 경로를 손가락으로 따라 이동
+
+Day 07 (전체 119일차, L09D07) — 움직임
+  신규: go(가다) / come(오다) / bring(가져오다)
+  대표 문장: Bring the book.
+  놀이: 인형에게 물건 배달
+
+Day 08 (전체 120일차, L09D08) — 복습 놀이 2
+  복습 대상: map, road, town, find, follow, stop, go, come, bring
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 121일차, L09D09) — 순서 1
+  신규: first(먼저) / next(다음) / last(마지막)
+  대표 문장: First, open the door.
+  놀이: 그림 세 장을 이야기 순서로 배열
+
+Day 10 (전체 122일차, L09D10) — 모험 상태
+  신규: lost(길을 잃은) / safe(안전한) / ready(준비된)
+  대표 문장: I'm ready.
+  놀이: 가상 캐릭터가 길을 찾도록 지도 보기; 위험·불안 연출 없음
+
+Day 11 (전체 123일차, L09D11) — 복습 놀이 3
+  복습 대상: first, next, last, lost, safe, ready
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 124일차, L09D12) — 순서 2
+  신규: before(전에) / after(후에) / then(그다음)
+  대표 문장: Wash, then play.
+  놀이: 동물 목욕·놀이 그림 순서
+
+Day 13 (전체 125일차, L09D13) — 이야기 만들기
+  신규: read(읽다) / write(쓰다) / tell(말하다)
+  대표 문장: Let's read a book.
+  놀이: 그림책 고르고 그림을 순서대로 읽어 보기
+
+Day 14 (전체 126일차, L09D14) — 마을 모험 이야기
+  복습 대상: forest, river, mountain, beach, sea, island, boat, train, bus, map, road, town, find, follow, stop, go, come, bring, first, next, last, lost, safe, ready, before, after, then, read, write, tell
+  프로젝트 모범 표현(예): First, open the door. Then, go to the park.
+  놀이: 지도에 장소와 탈것 선택, 3장 이야기 순서 연결
+
+------------------------------------------------------------------------
+LEVEL 10 — 내 영어 세상 프로젝트 (My English World) / 전체 127~140일차
+목표: 짧은 문장·질문 응답·2~4문장 이야기 조합｜Pre-A1 기초 기능 연습
+문장틀: What do you want? / I want ... / Let's ... / because(선택)
+선택형 파닉스·읽기: 누적 소리/단어/문장 복습, 자기 속도 미니북 제작; 공인 인증 아님
+
+Day 01 (전체 127일차, L10D01) — 역할놀이 공간
+  신규: shop(가게) / market(시장) / bakery(빵집)
+  대표 문장: Let's go to the bakery.
+  놀이: 마을 가게 공간·빵 진열 선택
+
+Day 02 (전체 128일차, L10D02) — 직업 1
+  신규: farmer(농부) / chef(요리사) / artist(예술가)
+  대표 문장: I am a chef.
+  놀이: 자유 직업 역할놀이 및 도구 매칭
+
+Day 03 (전체 129일차, L10D03) — 직업 2
+  신규: doctor(의사) / firefighter(소방관) / driver(운전사)
+  대표 문장: This is a driver.
+  놀이: 직업과 도구·탈것 그림 연결
+
+Day 04 (전체 130일차, L10D04) — 복습 놀이 1
+  복습 대상: shop, market, bakery, farmer, chef, artist, doctor, firefighter, driver
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 05 (전체 131일차, L10D05) — 과일 확장
+  신규: lemon(레몬) / grape(포도) / peach(복숭아)
+  대표 문장: I want a peach.
+  놀이: 가상 시장에서 과일 주문
+
+Day 06 (전체 132일차, L10D06) — 소풍
+  신규: picnic(소풍) / basket(바구니) / blanket(담요)
+  대표 문장: Let's have a picnic.
+  놀이: 소풍 바구니·음식·담요 배치
+
+Day 07 (전체 133일차, L10D07) — 행동 선택
+  신규: choose(고르다) / make(만들다) / give(주다)
+  대표 문장: Make a cake.
+  놀이: 새 음식/드레스/집 중 선택
+
+Day 08 (전체 134일차, L10D08) — 복습 놀이 2
+  복습 대상: lemon, grape, peach, picnic, basket, blanket, choose, make, give
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 09 (전체 135일차, L10D09) — 이동과 준비
+  신규: carry(나르다) / pack(챙기다) / visit(방문하다)
+  대표 문장: Pack the basket.
+  놀이: 소풍 준비, 인형과 동물 방문
+
+Day 10 (전체 136일차, L10D10) — 속도와 소리
+  신규: fast(빠른) / slow(느린) / quiet(조용한)
+  대표 문장: The rabbit is fast.
+  놀이: 동물 애니메이션 속도 선택
+
+Day 11 (전체 137일차, L10D11) — 복습 놀이 3
+  복습 대상: carry, pack, visit, fast, slow, quiet
+  놀이: 해당 구간 목표 어휘를 그림·음성·장면 변화로 재사용. 이전 레벨의 복습 예정 항목 1~2개가 있다면 함께 추천.
+
+Day 12 (전체 138일차, L10D12) — 행동 묘사
+  신규: loud(큰 소리의) / gentle(부드러운) / careful(조심스러운)
+  대표 문장: Be gentle with the puppy.
+  놀이: 가상 애완동물과 부드럽게 놀이
+
+Day 13 (전체 139일차, L10D13) — 나의 선택
+  신규: favorite(가장 좋아하는) / different(다른) / same(같은)
+  대표 문장: My favorite color is pink.
+  놀이: 내 창작물 선택하고 2~4문장 소개
+
+Day 14 (전체 140일차, L10D14) — My English World
+  복습 대상: shop, market, bakery, farmer, chef, artist, doctor, firefighter, driver, lemon, grape, peach, picnic, basket, blanket, choose, make, give, carry, pack, visit, fast, slow, quiet, loud, gentle, careful, favorite, different, same
+  프로젝트 모범 표현(예): This is my castle. I have a puppy.
+  놀이: 인형·성·요리·동물 창작물 중 선택, 그림책 3~4장과 영어 문장 만들기
+
+========================================================================
+09. 실제 플레이 예시 및 영어 대사 제작 사양
+========================================================================
+L01 Day01 (apple / ball / cat, 7~9분)
+  Scene 1 환영: "Hello!" / "Let's play!" (짧은 한국어 안내 선택).
+  Scene 2 오늘 단어: apple, ball, cat -> 각 음성 2회까지 자유 재생, 그림이 확대.
+  Scene 3 듣기: "Find the cat." -> cat/ball/apple 3그림. 선택하면 고양이가 미소. 힌트는 그림 확대/다시 듣기.
+  Scene 4 짝 맞추기: 사과 그림+apple 소리, 공 그림+ball 소리, 고양이 그림+cat 소리.
+  Scene 5 문장: "It's a cat." -> [It's] [a cat] 문구 두 칸. 글자를 모르더라도 그림으로 조립.
+  Scene 6 동물 친구 방: "Find the ball." -> 가상 공을 고양이 앞에 놓고 동물이 반응. 사과를 고양이 먹이로 주지 않음.
+  Scene 7 오늘의 영어 카드: apple, ball, cat, It's a cat. 음성 재생/도감에 넣기. 홈 또는 자유 놀이.
+  실패 없음. 선택이 다르면 "Listen again." 또는 목표 그림을 부드럽게 강조. 한 번도 직접 맞추지 않아도 도움을 통해 활동 종료.
+
+L03 요리방 예시 (bowl / plate / spoon)
+  영어 손님: "Put the egg in the bowl." (그릇 그림/음성).
+  아이가 계란 그림을 그릇에 드래그 -> 계란이 담기고 문장 다시 재생.
+  단어 퍼즐: [bowl] / [plate] / [spoon] 중 그림 맞추기.
+  문장 퍼즐: [Put] [the egg] [in] [the bowl].
+  초보자에게 네 토큰 모두 요구하지 않음. 마지막 슬롯만 선택 가능.
+  완료: 실제 기존 요리 작품으로 저장할지 선택. 영어 학습 결과와 요리 원본은 별도 데이터.
+
+L05 드레스 방 예시
+  오늘 표현: I want a [pink] [dress]. / My dress is [purple].
+  색상 카드와 의상 카드를 자유로이 선택할 수 있음. 주문에 특정 색을 제시했다면 그 상황에 한해 목표 색 사용.
+  기존 드레스 살롱의 에셋, 팔레트, 선택된 큰 브러시 UI 그대로 활용. 이미지보다 글자로 화면을 채우지 않음.
+  화장/의상을 외모 평가 수단으로 쓰지 않음. 선택 결과를 그대로 인형이 기뻐하며 보여주기.
+  영어 사진에 모델 문장과 다시 듣기 아이콘을 표시할 수 있음(공유 없음).
+
+L08 대화 예시
+  NPC: "Do you like cake?"
+  아이: "Yes, I do." 또는 "No, I don't." -> 둘 모두 정답(의견 표현), 선택에 따라 짧은 응답.
+  NPC: "What do you want?"
+  아이: "I want juice." -> 음성 응답을 선택, 실제 음료 그림이 나타남.
+  자유롭게 따라 말하기. 말하지 않거나 인식이 없어도 계속 진행.
+
+L10 최종 프로젝트: My English World
+  기존 인형·동물·성·요리·정원 작품 중 2~3개 선택.
+  사진 또는 미니 그림책 장면 3~4개 구성.
+  예문: "This is my castle." / "I have a puppy." / "I want a strawberry cake." / "Let's have a party!"
+  자기 선택에 맞게 허용 문구 자동 조합, 그림+영어 음성. 마지막엔 내 마을 책장에 책으로 저장.
+  보호자에게 '140일 활동 경험', '300개 목표 어휘 노출 중 현재 기록', 읽기/문장/듣기 성장을 각각 제시.
+  실제 mastery/CEFR 결과는 별도 검증 없이는 표시하지 않는다.
+
+========================================================================
+10. UX 화면 설계 — 아이패드 우선
+========================================================================
+10-1. 홈/지도
+  집/마을 화면에 책과 별 모양의 영어 모험 입구. 이미 있는 게임방은 그대로 유지.
+  입구 홈: 큰 '오늘의 모험' 버튼 + 현재 레벨/오늘 그림(예: 1-3 색깔) + 자유 놀이(3~4개 큰 카드).
+  레벨 지도: 10개 테마 장소. 한 화면에 10개 모두 작게 나열하지 않고 현재 레벨 중심 가로 스크롤/페이지.
+  레벨 내부: 14개의 큰 경로 노드. 4/8/11 복습은 책·가방 모양, 14일은 작품 카드.
+  성취 표현: 채워지는 꽃/책/장면. 빨간 실패 아이콘, 연속 출석 불꽃, 순위·경쟁 표시 없음.
+  이전 레벨 재생 및 뒤로/홈 즉시 가능.
+
+10-2. 플레이 화면
+  가로(아이패드): 큰 그림/캐릭터 60~70%; 음성 버튼·카드 트레이 20~30%; 진행 표시 최소.
+  세로: 중앙 큰 그림/상황, 하단 선택 칩(2~4개), 하단 도구 영역.
+  터치 최소 56 CSS px(선택 카드 권장 80~100px 이상), 간격 8~12px, 안전 영역 준수.
+  단어 카드는 그림 + 영어 큰 글자 + 재생 스피커 아이콘; 한국어 의미는 필요한 경우만.
+  문장 슬롯은 최대 2줄. 칩이 너무 길면 문구 덩어리와 오디오로 제공.
+  선택 카드를 꾹 누르거나 끌어넣는 방식 + 단순 탭 대체.
+  손가락에 가려지지 않는 작은 드래그 오프셋. 유효 슬롯/순서 미리보기.
+  오답을 놀이 실패로 처리하지 않고 자연스러운 원복/안내/정답 시범.
+  글자 읽기/색 구분/음성 미지원 상황에서도 그림+모양·문구 시범으로 진행.
+
+10-3. 학습 힌트 단계
+  0: 자체 시도.
+  1: 영어 음성 다시 듣기, 목표 장면 확대.
+  2: 선택지를 줄이고 그림·문구 강조.
+  3: 캐릭터가 한 번 시범을 보이고 아이가 탭해 함께 완료.
+  내부적으로 assisted/independent 기록. 아이 화면에 정답률/튀는 점수 없음.
+  같은 활동이 반복되면 장소·그림·문구·동물을 바꾸되 어휘 목표의 의미는 유지.
+
+10-4. 보호자 보고서
+  일별 활동(완료/중단/다시 보기), 신규 목표 어휘 노출 수, 독립 인식된 어휘, 복습 추천.
+  어휘/듣기/문장/파닉스 각각 분리. 말하기는 선택(따라 말하기 경험 여부, 별도 발음 점수 없음).
+  설명: '300개 중 42개 노출, 28개 독립 인식, 10개 복습 추천' 형태의 예시만.
+  아이의 음성을 수집하거나 발음을 평가하지 않음. 보고서는 로컬 저장/보호자 내보내기.
+  보호자 시작 레벨 조정 및 현재 추천 활동 변경. 앱 종료해도 다음 학습일 보존.
+
+========================================================================
+11. 기존 윈디팝 놀이방 연동
+========================================================================
+드레스 살롱: 옷, 색, 신발, 장신구, 감정, 요청 문장. 현재 인형 ID/룩 유지.
+블록 왕국: 숫자, 형태, 공간 전치사, 건축, 방향. 블록 저장 데이터 보존.
+꼬마 요리사: 음식, 재료, 수량, 도구, 조리 동사, 주문 문장. 현재 요리 창작물 연결.
+동물 친구: 동물, 신체, 행동, 돌봄, 요청. 능력/친밀도/상태 수치와 영어 진도 분리.
+정원: 씨앗, 꽃, 날씨, 자연, 성장, 수확. 기존 대기 없는 놀이와 연계.
+다락 그림방: 색, 모양, 알파벳, 글자 블록, 그림책. 그림 저장 가능.
+우리 마을: 위치, 길 안내, 장소, 역할놀이. 캐릭터와 동물이 영어에 반응.
+생일잔치: 초, 숫자, 인사, 초대, 질문/응답, 짧은 이야기를 연결.
+추억 방: 내 영어책·단어 도감·프로젝트 결과. 실제 사진/음성 녹음 필수 아님.
+원칙: 영어 흐름에서 기존 방 진입 시 learningContext={lessonId, activityId, expectedAction, returnRoute}.
+      사용자가 그냥 놀이하고 싶으면 언제든 자유 놀이로 전환. 영어 상태 보존.
+      기존 창작물을 사용하되 기본 작품 제공. 직접 만들 때 자동 저장 및 참조 ID 연결.
+      단순 방 방문/일반 조작이 모든 단어 숙달 처리되지 않도록 별개 학습 이벤트 사용.
+
+========================================================================
+12. 개발용 데이터 모델·콘텐츠 엔진
+========================================================================
+첨부 JSON은 데이터 초기안으로, 실제 코드와 연결이 필요하다. 각 레슨의 활동 유형과 대표 문장/어휘/놀이를 정의.
+현재 구현의 상태관리/저장/라우팅을 먼저 확인 후 확장. 기존 API·파일명을 확인하지 않고 재작성 금지.
+
+권장 타입(개념)
+  EnglishCurriculum { version, localePolicy, levels[], phonicsPlan[], activityTypes[] }
+  EnglishLevel { id, order, titleKo, titleEn, objective, sentenceFrames, days[] }
+  EnglishDay { id, levelId, ordinal, globalDay, kind: learn|review|project,
+               topicKo, wordIds[], reviewWordIds[], modelSentence?, sceneMissionKo,
+               activities[], phonicsFocus }
+  EnglishWord { id, text, meaningKo, type?, imageAssetId?, audioAssetId, pronunciationHints? }
+  Activity { id, type, promptAudioId, targetWordIds, choices, synonyms?, alternatives?,
+             sentenceChunks?, acceptedTokenSequences?, hint, sceneAction?, skill }
+  EnglishProgress { version, recommendedDayId, lastActiveDate, completedDayIds,
+                    pausedDraft, unlockedModeIds?, wordsById, skillsByItem, projectRefs }
+  WordProgress { exposures, lastSeenAt, independentCount, assistedCount,
+                 lastIndependentAt?, nextReviewAt?, skillFlags }
+  Note: 모든 빈 예시 값은 실제 콘텐츠/에셋 매핑을 통해 확정. 노출용 텍스트를 임의 생성하지 않음.
+
+데이터 검증
+  - 모든 레벨/일/단어/활동 ID 중복 없음, 참조 존재.
+  - 레벨 당 14학습일, 신규 10일*3개, 복습 3일, 프로젝트 1일.
+  - 전체 300개의 서로 다른 어휘·표현 ID, 100개의 대표 문장 슬롯.
+  - 복습은 이미 노출된 항목을 참조. 선행하지 않은 문장 기능어는 보조 음성/그림을 제공.
+  - 문법 검수(관사/단복수/동사 일치/전치사/자연스러운 영어).
+  - 정답/허용 대안/힌트가 없는 활동 금지. 오디오/이미지 누락시 대체 UI.
+  - 같은 활동 끝내기 이벤트 중복 수신해도 완료/보상/어휘 노출 수 중복 증가 방지.
+  - 다음 학습 추천은 정해진 순서. 보충은 선택 가능, 기존 날짜 진행 상태 덮어쓰지 않음.
+  - 데이터 버전 업데이트 시 이전 wordId/dayId 매핑 유지. 의미를 바꿀 때 새 ID 또는 명시적 migration.
+
+음성/에셋 제작
+  - 목표 어휘 300개, 대표 문장 100개(문장 리스트 중 중복은 dedupe), 공통 안내 15개 이상,
+    상황별 듣기 지시와 발음(phonics) 별도. 정확한 WAV/MP3 수량은 중복 제거 후 확정.
+  - 기존 WINDYPOP 영문 보이스 목록/파일 중 문구·발음이 정확히 일치하는 것은 재사용. 현재 전체 음원 검증은 하지 않음.
+  - audioId 예: en.word.apple, en.sentence.l01.d01, en.prompt.listen_again.
+  - 보이스는 따뜻한 성인 안내/게임 캐릭터 음색. 영어 변형(미국식/영국식) 일관성. 
+  - 긴 한국어 설명을 먼저 읽고 영어를 과도하게 반복하지 않음. 핵심 영어를 명확히 들려줌.
+  - 음소 음원은 글자 이름 TTS와 분리. 어린이의 음성을 합성하기 위한 샘플로 사용하지 않음.
+  - 그림 ID: 기존 드레스/블록/요리/동물/정원 에셋 레지스트리에 연결. 없는 어휘만 별도 제작.
+  - 학습 단어는 의미가 명확한 단일 사물/상황 그림. 같은 형태의 오답 선택지(apple vs ball).
+  - 색을 구분하기 어려운 아이도 색이 다른 사물 또는 보조 텍스트/음성으로 접근.
+  - 브라우저/PWA 캐시 준비 상태, 오프라인 음원 재생/권한 오류 시 자막/그림 시범 fallback.
+  - 처음 접속한 아이에게 300개 전부 읽거나 다운로드 준비 때문에 긴 대기 강요 금지.
+    MVP 자산 먼저 캐시하고 추가 레벨의 패키지 준비 상태를 보호자에게 알림.
+
+공통 영어 대사 초안(자체 작성)
+  Let's play! / Listen! / Listen again. / Look at the picture. / Tap the picture.
+  Find the word. / Put it here. / Make a word. / Make a sentence. / Try this one.
+  Follow the sound. / Choose a card. / Let's read together. / Great exploring!
+  Let's look together. / Nice work! / Ready to play? / All done! / See you next time!
+  부정적 평가("Wrong", "You failed"), 시간 제한 재촉, 출석 압박 표현 사용하지 않음.
+  사용자 자유 답이 가능한 질문에는 "Good choice!" 등 선택에 대한 반응만.
+
+========================================================================
+13. 1인 개발 로드맵·QA
+========================================================================
+P0 (기존 시스템 조사)
+ E-001: 기존 영어 안내·오디오·에셋·상태관리 레지스트리 조사 및 중복 재사용 표.
+ E-002: 영어 모험 홈, 레벨 지도, 오늘 학습 진행·저장·초안·복습 일정 기본 데이터.
+ E-003: 공통 단어/그림/음성 카드, Listen & Tap, Picture Match, 탭/드래그 조작.
+ E-004: 레벨1 14일 MVP, 30개 어휘/10개 대표 문장/4개 복습일. 기존 방 연계(동물·그림·드레스·블록).
+ E-005: 실제 6세 아이패드 테스트(가로/세로, 오프라인, 되돌리기, 강제 종료, 저장).
+P1 (핵심 영어 입문)
+ E-101: L2~3 28일, Word Basket, Finish the Phrase, 수·위치·요리 연결.
+ E-102: 선택형 소리/글자 기초, Letter Blocks와 CVC, 오디오 검수.
+ E-103: L4~5 28일, 동물 행동과 드레스, Sentence Builder.
+ E-104: 상호작용/듣기/문장/파닉스 스킬 분리, 도감, 보호자 보고서.
+P2 (세계와 이야기)
+ E-201: L6~7 28일, 블록 성·마을·정원 흐름.
+ E-202: L8~10 42일, 친구 대화·순서 이야기·프로젝트.
+ E-203: 140일 전체 검수, 기존 놀이와 연계 테스트, 레벨 추가/버전 업데이트 마이그레이션.
+P3 (별도 후속)
+ E-301: 읽기 미니북 다양화, 동시 대화 분기/새로운 테마/원본 노래. 기존 300어휘 복습 활용.
+ E-302: 선택형 로컬 음성 기술 조사(확인 후만 구현). 외부 녹음 전송 기본 금지.
+우선 권장: L01 14일 실제 테스트 후 L02/03. 300개 자산을 한 번에 제작해 UX를 나중에 고치는 방식 금지.
+
+인수 테스트
+ [ ] 10레벨×14학습일 데이터 및 300 어휘 ID, 100 신규 문장, 리뷰 참조 유효.
+ [ ] L1 한글·영문 미독자도 그림과 음성으로 학습 가능.
+ [ ] 순서 칩/빈칸/드래그·탭 대체, 손가락으로 놓기, 화면 회전/뒤로.
+ [ ] 자유 정답 인정, 복수 정답/관사/철자 검수(영어 교육자 또는 능숙한 검수자 권장).
+ [ ] 틀린 응답/마이크 미허용/소리 없음/오프라인에서도 실패·강제 잠금 없음.
+ [ ] 이미 학습한 날짜 재생과 앞으로 학습 추천, 날짜 변경, 며칠 쉬어도 진행 보존.
+ [ ] 새/구버전 저장, 백업/복구, 이벤트 중복·누락 처리, 현재 작품 데이터 보존.
+ [ ] 기존 그림·인형·블록·요리·동물의 실제 데이터 연결 및 영어 학습 완료 여부 분리.
+ [ ] 레벨 1~10의 모델 문장과 어휘 음원/그림 재사용·누락 체크, 음소 검수.
+ [ ] 실제 iPad 가로·세로 화면에서 캐릭터와 영어 카드 가려짐 없음; 음성 재생 충돌 없음.
+ [ ] 사용성 관찰: 아이가 7~12분 내 스스로 종료/이어가기, 즐긴 놀이와 막힌 활동 기록.
+ [ ] 아동 데이터/마이크/클라우드 전송 기본 정책 및 공개 라이선스 검토.
+ [ ] 아이에게 점수 경쟁/출석 강제/부정적 외모 평가/학습 지연 벌 없음.
+
+구현 에이전트에게:
+ "WINDYPOP 기존 구조를 먼저 파악하고 영어 모험을 새로운 모듈로 추가한다.
+  기존 공통 ID·저장·PWA·놀이 장면·보이스 레지스트리를 재사용한다.
+  제공한 curriculum.json은 어휘/일별 주제/대표 모델 문장/활동 유형의 데이터 초안이다.
+  개별 활동의 질문, 최종 선택지, 허용 정답, 음성, 이미지 및 문장 칩은 QA를 거쳐 추가/매핑한다.
+  문자 입력 없이 그림/음성 우선으로 영어 입문을 완성하고, 독립 파닉스를 선택형으로 제공한다.
+  레벨1 14일을 실제 아이패드로 충분히 검증한 후 점진 확장한다.
+  코드 구현 후 실제 테스트 결과와 아직 검증되지 않은 항목을 구분해 보고한다."
+
+최종 지향점:
+영어 공부를 위해 윈디팝을 떠나는 것이 아니라, 윈디팝의 세상 안에서 영어를 듣고, 사물을 찾아보고,
+단어를 넣어 문장을 만들고, 내가 꾸민 인형과 지은 성 및 동물 친구를 영어로 소개할 수 있는 경험.

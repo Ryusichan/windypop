@@ -5,14 +5,13 @@ import * as THREE from 'three'
 import type { Bed, Block } from '../core/types'
 import { award, basket, edit, keepPhoto, save, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES, hex } from '../core/colors'
-import { Light, PaperDoll, Puff, Stage3D } from '../core/three'
+import { Light, Puff, Stage3D } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, DragCard, RoomBar, UndoIcon } from '../core/ui'
 import { Mover, type V3 } from '../core/mover'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { hey, named, say } from '../core/voice'
 import { Kid, type KidPose } from '../core/Kid'
 import { sfx } from '../core/sfx'
-import type { Mood } from '../doll/Doll'
 import { Blocks } from '../blocks/World'
 import { CROPS, picked } from '../blocks/plants'
 import { geo, tintMat, VMAT } from '../blocks/shapes'
@@ -35,7 +34,7 @@ interface Fly { id: number; k: string; c: string; p: V3; t: number }
 export default function Garden() {
   const s = useGame((g) => g.s), [land] = useState(innerWidth > innerHeight), spots = useMemo(() => places(land), [land]), beds = s.garden
   const [seed, setSeed] = useState<string | null>(null), [color, setColor] = useState<string | null>(null), [can, setCan] = useState(false), [aim, setAim] = useState(-1), [open, setOpen] = useState(false), [tip, setTip] = useState<{ x: number; y: number } | null>(null)
-  const [puff, setPuff] = useState({ k: 0, at: [0, 0, 0] as V3, c: '#8fd0f5', heart: false }), [mood, setMood] = useState<Mood>('open'), [grew, setGrew] = useState(0), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
+  const [puff, setPuff] = useState({ k: 0, at: [0, 0, 0] as V3, c: '#8fd0f5', heart: false }), [grew, setGrew] = useState(0), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
   const view = useRef<View>({ yaw: 0, pitch: land ? 0.6 : 0.72, dist: land ? 10.5 : 10.4, at: [0, land ? -0.1 : -0.9, land ? 0.5 : 0.1], min: 5, max: 16, lo: 0.25, hi: 1.2, roam: 3, swing: 0.7 }), eye = useRef<Eye | null>(null)
   const wet = useRef<number[]>(spots.map(() => 0)), pour = useRef<{ clientX: number; clientY: number } | null>(null), target = useRef<V3 | null>(null), flies = useRef<Fly[]>([]), [, draw] = useState(0), joy = useRef(0), since = useRef(0)
   const treat = useRef<{ k: string; c: string } | null>(null)
@@ -45,7 +44,7 @@ export default function Garden() {
   const set = (i: number, b: Bed | null) => edit((g) => { g.garden = g.garden.map((x, k) => (k === i ? b : x)) })
   const burst = (i: number, c: string, heart = false, y = 0.9) => setPuff((p) => ({ k: p.k + 1, at: [spots[i][0], y, spots[i][2]], c, heart }))
   const kid = useRef<KidPose>('wave')
-  const cheer = () => { setMood('joy'); kid.current = 'cheer'; clearTimeout(joy.current); joy.current = window.setTimeout(() => { setMood('open'); kid.current = 'idle' }, 2200) }
+  const cheer = () => { kid.current = 'cheer'; clearTimeout(joy.current); joy.current = window.setTimeout(() => { kid.current = 'idle' }, 2200) }
 
   useEffect(() => {
     // 네 시간 넘게 지났으면 혼자서도 한 뼘 자라 있다. 줄어드는 것은 없다
@@ -103,7 +102,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
     if (seed && beds.some((x) => !x)) return sow(i)
     setCan(true); setSeed(null); sfx.pop(); say('물을 주면 쑥쑥 자라!', "Let's water it!")
   }
-  const onDoll = (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e)?.ray; return !!r && r.distanceToPoint(new THREE.Vector3(...HOME(land)).setY(0.8)) < 0.6 }
+  const onDoll = (e: { clientX: number; clientY: number }) => { const r = rayAt(eye.current, e)?.ray; return !!r && r.distanceToPoint(new THREE.Vector3(...KIDAT(land)).setY(0.7)) < 0.6 }
   const touch = {
     onTap: tap,
     // 길게 누르면 뽑아서 다른 것을 심을 수 있다
@@ -134,7 +133,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
       <Outdoors /><Around land={land} rainbow={grew >= 6} />
       {spots.map((p, i) => <group key={i} position={p}><Frame wet={wet} i={i} want={aim === i || (!!seed && !can && !beds[i])} />{beds[i] && <group position-y={0.3}><Plant bed={beds[i]!} /></group>}{beds[i] && beds[i]!.g < 3 && <Thirst wet={wet} i={i} y={[0.95, 1.1, 1.35][beds[i]!.g]} />}</group>)}
       <Soak wet={wet} water={water} grow={grow} /><Rain at={target} /><Flies list={flies} done={() => draw((v) => v + 1)} /><Bugs spots={spots} beds={beds} />
-      <group position={HOME(land)}><PaperDoll d={doll} h={1.75} mood={mood} /></group><group position={KIDAT(land)} rotation-y={land ? -0.6 : 0.2}><Kid pose={kid} h={1.3} /></group><Buddy kind={pet.id} wear={pet.wear} land={land} treat={treat} ate={() => { sfx.munch(); edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + 12), joy: Math.min(100, p.joy + 6), love: p.love + 1 } : p)) }); say('아삭아삭! 정말 맛있대!', 'Crunch, crunch!') }} />
+      <group position={KIDAT(land)} rotation-y={land ? -0.6 : 0.2}><Kid pose={kid} h={1.3} /></group><Buddy kind={pet.id} wear={pet.wear} land={land} treat={treat} ate={() => { sfx.munch(); edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + 12), joy: Math.min(100, p.joy + 6), love: p.love + 1 } : p)) }); say('아삭아삭! 정말 맛있대!', 'Crunch, crunch!') }} />
       <group position={puff.at}><Puff k={puff.k} c={puff.c} heart={puff.heart} at={[0, 0, 0]} n={9} /></group>
     </Stage3D></Touch></div>
     <RoomBar />
@@ -153,7 +152,6 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
   </div>
 }
 /** 인형이 서 있는 자리 */
-const HOME = (land: boolean): V3 => (land ? [-4.75, 0, 0.9] : [-0.75, 0, -4.9])
 /** 3D 아이가 서는 자리: 가로 화면은 밭 오른쪽 위(동물 맞은편), 세로 화면은 인형 옆 */
 const KIDAT = (land: boolean): V3 => (land ? [4.25, 0, -0.95] : [-2.1, 0, -4.7])
 
