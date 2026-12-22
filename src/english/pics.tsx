@@ -1,4 +1,5 @@
-// 영어 모험 낱말 그림 (모두 직접 그린 SVG, 100×100). 글을 몰라도 그림으로 고른다.
+// 영어 모험 낱말 그림. 글을 몰라도 그림으로 고른다.
+// 그림 정하는 차례: ① 공개 그림 묶음에 있으면 받아 쓴다 (tools/english-pics.mjs → emoji/*.svg) ② 없으면 여기에 직접 그린다 (100×100 SVG).
 // 새 낱말의 그림을 여기에 넣으면 그 낱말이 든 단계가 열린다 (data.ts 가 그림이 다 있는 단계만 보여 준다).
 import type { ReactNode } from 'react'
 
@@ -16,7 +17,8 @@ const num = (n: number) => S(<><rect x="10" y="10" width="80" height="80" rx="20
 const kid = (legs: ReactNode, arms: ReactNode, y = 0, more?: ReactNode) => S(<>{more}<g transform={`translate(0 ${y})`}><g fill="none" stroke="#ffd9bd" strokeWidth="8" strokeLinecap="round">{arms}</g><g fill="none" stroke="#8fb9e0" strokeWidth="9" strokeLinecap="round">{legs}</g><rect x="38" y="42" width="24" height="26" rx="10" fill="#ff9db5" /><circle cx="50" cy="28" r="15" fill="#ffe2d0" /><path d="M35 26c0-12 30-12 30 0-6-6-24-6-30 0z" fill="#7a5340" />{eye(44, 30, 2.4)}{eye(56, 30, 2.4)}{smile(50, 34, 4)}</g></>)
 const hand = (x: number, y: number, r = 0) => <g transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-9 14V-4c0-5 6-5 6 0v-9c0-5 6-5 6 0v9-7c0-5 6-5 6 0v9-4c0-5 6-5 6 0v15c0 12-8 18-16 18S-9 26-9 14l-7-8c-3-4 2-8 5-5z" fill="#ffd9bd" stroke="#f3b79b" strokeWidth="2.5" strokeLinejoin="round" /></g>
 
-export const PICS: Record<string, ReactNode> = {
+/** 직접 그린 그림 */
+const DRAWN: Record<string, ReactNode> = {
   apple: S(<><path d="M50 30c-12-8-32-2-32 20 0 20 14 36 24 36 4 0 5-2 8-2s4 2 8 2c10 0 24-16 24-36 0-22-20-28-32-20z" fill="#ff6b7d" /><path d="M50 30c0-8 2-14 8-18" fill="none" stroke="#8a5a3c" strokeWidth="4" strokeLinecap="round" /><path d="M56 20c6-8 16-8 20-4-4 8-14 10-20 4z" fill="#7fcf9a" /><ellipse cx="34" cy="46" rx="5" ry="9" fill="#fff" opacity=".5" transform="rotate(20 34 46)" /></>),
   ball: S(<><circle cx="50" cy="52" r="36" fill="#7fbde6" /><path d="M14 52c12-14 60-14 72 0" fill="none" stroke="#fff" strokeWidth="7" /><path d="M50 16c-16 12-16 60 0 72" fill="none" stroke="#ffd166" strokeWidth="7" /><circle cx="36" cy="36" r="6" fill="#fff" opacity=".6" /></>),
   cat: S(<><path d="M22 40 18 12l22 14zM78 40l4-28-22 14z" fill="#ffc48a" /><ellipse cx="50" cy="54" rx="34" ry="30" fill="#ffc48a" />{eye(38, 50)}{eye(62, 50)}<path d="M46 58h8l-4 5z" fill="#ff8fa3" />{smile(44, 64, 3)}{smile(56, 64, 3)}<path d="M14 54h14M14 62h14M72 54h14M72 62h14" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />{cheek(28, 62)}{cheek(72, 62)}</>),
@@ -38,6 +40,10 @@ export const PICS: Record<string, ReactNode> = {
   bye: S(<><path d="M54 12h34v76H54z" fill="#e6c3a0" /><path d="M54 12 78 22v72L54 88z" fill="#c99468" /><circle cx="72" cy="56" r="3" fill="#ffd166" /><circle cx="30" cy="48" r="12" fill="#ffe2d0" /><path d="M18 46c0-14 24-14 24 0z" fill="#7a5340" /><rect x="20" y="60" width="20" height="24" rx="8" fill="#ff9db5" /><path d="M24 84v8M36 84v8" stroke="#8fb9e0" strokeWidth="6" strokeLinecap="round" />{hand(12, 30, -24)}</>),
   thank_you: S(<><rect x="26" y="44" width="48" height="36" rx="8" fill="#ffc2d1" /><rect x="22" y="36" width="56" height="14" rx="6" fill="#ff9db5" /><rect x="45" y="36" width="10" height="44" fill="#ffe08a" /><path d="M50 36c-14 0-18-14-9-14 6 0 9 9 9 14 0-5 3-14 9-14 9 0 5 14-9 14z" fill="#ffe08a" /><path d="M76 12c-5-7-15-1-10 7l10 10 10-10c5-8-5-14-10-7z" fill="#ff6b8b" /><path d="M14 84c6-8 16-10 24-6M86 84c-6-8-16-10-24-6" fill="none" stroke="#ffd9bd" strokeWidth="9" strokeLinecap="round" /></>),
 }
+
+/** 받아 온 그림 (tools/english-pics.mjs 가 공개 그림 묶음에서 받아 둔 것). 있으면 직접 그린 것보다 먼저 쓴다 */
+const GOT = import.meta.glob('./emoji/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+export const PICS: Record<string, ReactNode> = { ...DRAWN, ...Object.fromEntries(Object.entries(GOT).map(([f, u]) => [f.slice(8, -4), <img key={f} src={u} alt="" draggable={false} />])) }
 
 /** 화면 단추 그림 */
 export const Sound = () => S(<><path d="M18 40h14l20-16v52L32 60H18z" fill="#fff" /><path d="M62 38c6 6 6 18 0 24M72 28c12 12 12 32 0 44" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" /></>)
