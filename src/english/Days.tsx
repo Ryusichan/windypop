@@ -40,6 +40,8 @@ function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }) {
   const [seen, setSeen] = useState<string[]>(i >= m ? L.things.map((t) => t.id) : [])
   const [there, setThere] = useState<string[]>(() => L.things.filter((t) => t.dest && plan.includes(t.w) && plan.indexOf(t.w) < a).map((t) => t.id))
   const [pos, setPos] = useState<Record<string, [number, number]>>({}), [hop, setHop] = useState<Record<string, number>>({}), [wig, setWig] = useState(''), [full, setFull] = useState(false)
+  // 마음대로 칸: 친구를 숨는 곳(집·풀숲·나무)에 끌어다 놓으면 숨고, 그곳을 누르면 다시 나온다. 한 번에 한 친구만 숨는다
+  const [hid, setHid] = useState<{ id: string; at: string } | null>(null), covers = things.filter((t) => t.cover).map((t) => t.cover!)
   const line = asking ? findLine(plan[a]) : cfg.sentence?.s ?? '', ask = useAsk(busy ? null : asking ? plan[a] : sent && !full ? cfg.sentence!.w : null, () => sayEn(line), show)
   useEffect(() => {
     if (cfg.meet && i === 0) tell(...cfg.say.meet!)
@@ -63,14 +65,24 @@ function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }) {
     bump(t.id); sfx.tap(); sayEn(shout(t.w))
     if (t.dest) { setThere((x) => (x.includes(t.id) ? x.filter((k) => k !== t.id) : [...x, t.id])); setPos(({ [t.id]: _, ...rest }) => rest) }
   }
-  const cover = (t: FThing) => { wiggle(t.cover!.id); if (cfg.meet && i === 0 && !seen.includes(t.id)) meet(t); else sfx.tap() }
+  const cover = (t: FThing) => {
+    wiggle(t.cover!.id)
+    if (cfg.meet && i === 0 && !seen.includes(t.id)) return meet(t)
+    const who = free && hid?.at === t.cover!.id ? things.find((x) => x.id === hid.id) : null
+    if (who) { setHid(null); setPos(({ [who.id]: _, ...rest }) => rest); bump(who.id); sfx.twinkle(); sayEn(shout(who.w)) } else sfx.tap()
+  }
+  const drop = (t: FThing, px: number, py: number) => {
+    const c = free && covers.find((k) => Math.abs(px - k.x) < k.w * 0.5 && Math.abs(py - k.y) < k.w * 0.7)
+    if (c) { setHid({ id: t.id, at: c.id }); setThere((x) => x.filter((k) => k !== t.id)); wiggle(c.id); sfx.pop(); return }
+    setPos((p) => ({ ...p, [t.id]: [clamp(px, 6, 94), clamp(py, 16, 82)] })); sfx.pop()
+  }
   const sentPic = cfg.sentence && L.things.find((t) => t.w === cfg.sentence!.w)?.pic
   return <>
     <div className="slay2">{L.bg}
     {L.deco?.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
-    {things.filter((t) => t.cover).map((t) => <Thing key={t.cover!.id} id={t.cover!.id} x={t.cover!.x} y={t.cover!.y} w={t.cover!.w} z={20} label={t.cover!.label} cls={`${t.cover!.wide ? 'wide' : ''} ${wig === t.cover!.id ? 'no' : ''} ${cfg.meet && i === 0 && !seen.includes(t.id) ? 'sway' : ''}`} onTap={() => cover(t)}>{t.cover!.pic}</Thing>)}
-    {things.filter((t) => seen.includes(t.id) || !t.cover).map((t) => { const on = there.includes(t.id), [x, y] = pos[t.id] ?? (on ? t.dest! : t.home); return <Thing key={t.id} id={t.id} x={x} y={y} w={on && !pos[t.id] ? t.destSize ?? t.size : t.size} z={t.z} label={t.name} glide drag={free}
-      cls={`${on && !pos[t.id] && t.worn ? 'tall worn' : ''} ${ask.no === t.w ? 'no' : ''} ${ask.hint === t.w ? 'want' : ''} ${cfg.meet && i === 0 && !seen.includes(t.id) ? 'call' : ''}`} onTap={() => tap(t)} onDrop={(px, py) => { setPos((p) => ({ ...p, [t.id]: [clamp(px, 6, 94), clamp(py, 16, 82)] })); sfx.pop() }}><span key={hop[t.id] ?? 0} className={hop[t.id] ? 'shop' : ''}>{on && !pos[t.id] && t.worn ? t.worn : t.pic}</span></Thing> })}</div>
+    {things.filter((t) => t.cover).map((t) => <Thing key={t.cover!.id} id={t.cover!.id} x={t.cover!.x} y={t.cover!.y} w={t.cover!.w} z={20} label={t.cover!.label} cls={`${t.cover!.wide ? 'wide' : ''} ${wig === t.cover!.id ? 'no' : ''} ${(cfg.meet && i === 0 && !seen.includes(t.id)) || (free && hid?.at === t.cover!.id) ? 'sway' : ''}`} onTap={() => cover(t)}>{t.cover!.pic}</Thing>)}
+    {things.filter((t) => (seen.includes(t.id) || !t.cover) && hid?.id !== t.id).map((t) => { const on = there.includes(t.id), [x, y] = pos[t.id] ?? (on ? t.dest! : t.home); return <Thing key={t.id} id={t.id} x={x} y={y} w={on && !pos[t.id] ? t.destSize ?? t.size : t.size} z={t.z} label={t.name} glide drag={free}
+      cls={`${on && !pos[t.id] && t.worn ? 'tall worn' : ''} ${ask.no === t.w ? 'no' : ''} ${ask.hint === t.w ? 'want' : ''} ${cfg.meet && i === 0 && !seen.includes(t.id) ? 'call' : ''}`} onTap={() => tap(t)} onDrop={(px, py) => drop(t, px, py)}><span key={hop[t.id] ?? 0} className={hop[t.id] ? 'shop' : ''}>{on && !pos[t.id] && t.worn ? t.worn : t.pic}</span></Thing> })}</div>
     {sent && <Slot s={cfg.sentence!.s} w={cfg.sentence!.w} pic={full ? sentPic : null} />}
     {cfg.tray && <div className="stray">{things.map((t) => <button key={t.id} type="button" className={`sword ${seen.includes(t.id) ? 'met' : ''}`} aria-label={`${WORDS[t.w].text} 듣기`} onClick={() => { sfx.tap(); if (!asking && !sent) sayEn(shout(t.w)) }}>{t.pic}<b>{WORDS[t.w].text}</b>{seen.includes(t.id) && <i><CheckIcon /></i>}</button>)}</div>}
   </>

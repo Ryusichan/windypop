@@ -62,4 +62,8 @@ await p.tap('[aria-label="공연 시작"]'); ok('공연이 차례대로 나온�
 // 기념사진: 묻지 않고 사진첩에 남는다
 const ph0 = await p.js('game.getState().s.photos.length'); await p.tap('[aria-label="사진 찍기"]'); ok('사진을 찍으면 찍은 사진을 보여 준다', await p.until("!!document.querySelector('.shot img')", 6000)); await p.sleep(700); await p.shot(`sc${W}_show_photo`)
 ok('사진첩에 동물 사진으로 한 장 남는다', await p.js(`game.getState().s.photos.length===${ph0}+1 && game.getState().s.photos[0].kind==='pet'`)); await p.tap('[aria-label="좋아요"]'); await p.sleep(500); ok('사진을 닫으면 공연으로 돌아온다', await p.js("!document.querySelector('.shot') && !!document.querySelector('.sstrip')"))
+// 친구 하나를 누르면 그 친구만 앞에 나와 공연한다. 다시 누르면 다 함께
+const solo = () => p.js("document.querySelector('.sstage').dataset.solo")
+await p.tap(await p.where(-1.5, 0.1, 0)); await p.sleep(900); ok('친구를 누르면 그 친구 혼자 앞에 나온다', await solo() === '0'); await p.tap(C('jump')); await p.sleep(500); await p.shot(`sc${W}_show_solo`)
+await p.tap(await p.where(-1.5 * 0.82, 0.1, 0.75)); await p.sleep(900); ok('다시 누르면 다 함께 한다', await solo() === '-1')
 console.log(JSON.stringify(p.errors ?? [])); await p.close(); process.exit(0)
