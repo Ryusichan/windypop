@@ -51,6 +51,7 @@
 .espeak { width: 48px; height: 48px; border-radius: 50%; background: var(--pink); padding: 8px; flex: none; } .espeak svg { width: 100%; height: 100%; }
 /* 그림책 */
 .etop.ebook { --c: clamp(64px, 17vmin, 150px); gap: clamp(8px, 2vmin, 18px); }
+.english .card.eword.page { touch-action: none; } .english .card.eword.page.held { box-shadow: 0 12px 18px #5a3a2a33; }
 .english .card.eword.page.empty { background: #f2faff; box-shadow: inset 0 0 0 4px #cfe4f2; }
 .eshelf { --c: clamp(60px, 13vmin, 120px); display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; overflow-y: auto; touch-action: pan-y; max-height: 46vh; padding: 8px; } .eshelf .card.eword { touch-action: pan-y; }
 .epage .card.eword.huge { --c: clamp(150px, 52vmin, 420px); animation: epop .4s both; }

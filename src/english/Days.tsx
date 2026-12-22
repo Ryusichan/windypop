@@ -103,7 +103,7 @@ function Dye({ i, next, made, keep }: SceneProps) {
     if (i === 1) tell('공주님의 파티 옷을 꾸미자! 들리는 색 물감을 골라서 칠해 줘.', "Let's make a party dress! Pick the paint you hear, then paint.", shout(want))
     if (i === 2 || i === 3) later(() => sayEn(shout(want)), 500)
     if (i === 4) tell('분홍색은 어디 있을까? 눌러 줘!', 'Where is pink? Tap it.', DYE_S)
-    if (i === 5) tell('다 했어! 마음대로 색칠해 봐. 다 놀면 초록 단추를 눌러.', 'All done! Paint as you like. Tap the green button when you finish.')
+    if (i === 5) tell('친구가 내가 칠한 드레스를 입었어! 마음대로 색칠해 봐. 다 놀면 초록 단추를 눌러.', 'Our friend is wearing your dress! Paint as you like. Tap the green button when you finish.')
   }, [i])
   const wiggle = (id: string) => { setWig(id); later(() => setWig(''), 500) }
   const done = () => { setFull(true); sayEn(DYE_S); step(2800) }
@@ -138,6 +138,8 @@ function Dye({ i, next, made, keep }: SceneProps) {
       {wet?.id === id && <svg viewBox="0 0 100 100" className="swet" style={{ clipPath: `circle(${6 + wet.p * wet.p * 112}% at ${wet.x}% ${wet.y}%)` }}>{s.d(COLS[wet.c])}</svg>}</Thing>)}
     {Object.keys(COLS).map((c, k) => <Thing key={c} id={c} x={P.x + k * P.gap} y={P.y} w={P.w} z={80} label={`${c} 물감`} drag={i !== 0 && i !== 4} cls={`pot ${wig === c || ask.no === c ? 'no' : ''} ${brush === c ? 'pick' : ''} ${ask.hint === c ? 'want' : ''} ${i === 0 && !seen.includes(c) ? 'call' : ''}`} onTap={() => dip(c)}
       onDrop={(x, y) => { const id = over(x, y); if (id && dip(c)) paint(id, c) }}>{DYE.potPic[c]}</Thing>)}
+    {/* 마음대로 칸: 친구가 내가 칠한 드레스를 입고 서 있다. 드레스 색을 바꾸면 친구 옷도 바뀐다 (옷 그림은 임시로 10일째 것에 색을 입힌다) */}
+    {free && <div className="sdeco sdoll" data-c={on.dress ?? ''} style={{ left: `${DYE.doll.x}%`, top: `${DYE.doll.y}%`, width: `${DYE.doll.w}%`, zIndex: 40 }}>{DYE.doll.pic}{on.dress && <span key={on.dress} className="swear" style={{ filter: DYE.doll.tint[on.dress] }}>{DYE.doll.dress}</span>}</div>}
     {Object.keys(COLS).map((c, k) => <b key={c} className="spotname" style={{ left: `${P.x + k * P.gap}%` }}>{c}</b>)}</div>
     {free && hist.length > 0 && <Btn label="되돌리기" className="sundo" onTap={undo}><UndoIcon /></Btn>}
     {i === 4 && <Slot s={DYE_S} w={DYE_W} pic={full ? DYE.potPic[DYE_W] : null} />}

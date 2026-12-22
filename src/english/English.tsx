@@ -144,6 +144,13 @@ function Book({ pool, done }: { pool: string[]; done: () => void }) {
   }, [view])
   const keep = (p: string[]) => { setPages(p); edit((g) => { g.english = { ...g.english, book: p } }) }
   const put = (w: string) => { if (pages.includes(w)) keep(pages.filter((x) => x !== w)); else if (pages.length < 4) { keep([...pages, w]); note(w, 'hear') } else return say('책이 꽉 찼어! 책 속 그림을 누르면 빼낼 수 있어.', 'The book is full!'); hear(w) }
+  // 책 속 그림을 끌어 다른 장 위에 놓으면 두 장의 차례가 바뀐다. 짧게 누르면 빼낸다
+  const row = useRef<HTMLDivElement>(null), [drag, setDrag] = useState<{ k: number; x: number; y: number; dx: number; dy: number; far: boolean } | null>(null)
+  const swap = (k: number, x: number, y: number) => {
+    const to = [...(row.current?.querySelectorAll<HTMLElement>('.page') ?? [])].findIndex((el) => { const r = el.getBoundingClientRect(), cx = r.left + r.width / 2 - (+el.dataset.k! === k && drag ? drag.dx : 0); return +el.dataset.k! !== k && Math.abs(x - cx) < r.width / 2 + 6 && y > r.top - 40 && y < r.bottom + 40 })
+    if (to < 0 || !pages[to]) return void sfx.pop()
+    const p = [...pages];[p[k], p[to]] = [p[to], p[k]]; keep(p); sfx.twinkle()
+  }
   const line = () => (read < 0 ? 'My book!' : phrase(pages[read]))
   useEffect(() => { if (view === 'read') sayEn(line()) }, [view, read])
   const open = (b: { cover: string; pages: string[] }, was: boolean) => { setPages(b.pages); setCover(b.cover); setOld(was); setRead(-1); setView('read') }
@@ -158,7 +165,10 @@ function Book({ pool, done }: { pool: string[]; done: () => void }) {
   if (view === 'cover') return <><div className="epage"><span className="ebk huge"><Cover b={{ cover, pages }} /></span></div>
     <div className="ecolors">{Object.keys(COVER).map((c) => <button key={c} className={`edot ${c === cover ? 'on' : ''}`} aria-label={WORDS[c].text} data-w={c} style={{ background: COVER[c] }} onClick={() => { sfx.tap(); setCover(c); note(c, 'hear'); sayEn(shout(c)) }} />)}
       <Btn label="책 읽기" className="go big call" onTap={bind}><BookIcon star /></Btn></div></>
-  return <><div className="etop ebook">{[0, 1, 2, 3].map((k) => <button key={k} className={`card eword page ${pages[k] ? '' : 'empty'}`} aria-label={pages[k] ? `${WORDS[pages[k]].text} 빼기` : '빈 장'} onClick={() => pages[k] && put(pages[k])}>{pages[k] && <Card w={pages[k]} word={false} />}</button>)}
+  return <><div className="etop ebook" ref={row}>{[0, 1, 2, 3].map((k) => <button key={pages[k] ?? k} className={`card eword page ${pages[k] ? '' : 'empty'} ${drag?.k === k && drag.far ? 'held' : ''}`} aria-label={pages[k] ? `${WORDS[pages[k]].text} 빼기` : '빈 장'} data-k={k} style={drag?.k === k && drag.far ? ({ transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.06)`, transition: 'none', zIndex: 5 } as CSSProperties) : undefined}
+        onPointerDown={(e) => { if (pages[k]) { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ k, x: e.clientX, y: e.clientY, dx: 0, dy: 0, far: false }) } }}
+        onPointerMove={(e) => { if (drag?.k === k) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; setDrag({ ...drag, dx, dy, far: drag.far || Math.hypot(dx, dy) > 12 }) } }}
+        onPointerUp={(e) => { if (drag?.k === k) { setDrag(null); if (drag.far) swap(k, e.clientX, e.clientY); else put(pages[k]) } }} onPointerCancel={() => setDrag(null)}>{pages[k] && <Card w={pages[k]} word={false} />}</button>)}
       {pages.length > 0 && <Btn label="표지 고르기" className="go big call" onTap={() => setView('cover')}><NextIcon /></Btn>}</div>
     <div className="eshelf">{pool.map((w) => <button key={w} className={`card eword ${pages.includes(w) ? 'on' : ''}`} aria-label={WORDS[w].text} data-w={w} onClick={() => { sfx.tap(); put(w) }}><Card w={w} word={false} /></button>)}</div></>
 }

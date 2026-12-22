@@ -69,3 +69,5 @@
 .sthing.worn[data-id="hat"] { clip-path: inset(0 20% 75% 20%); } .sthing.worn[data-id="dress"] { clip-path: inset(37% 16% 21% 16%); } .sthing.worn[data-id="shoe"] { clip-path: inset(79% 30% 2% 30%); }
 .sbox.room .sthing.worn { filter: none; }
 @media (prefers-reduced-motion: reduce) { .sblink, .sfly { animation: none !important; } }
+/* 5일째: 칠한 드레스를 입은 친구 */
+.sdoll { animation: epop .5s both; } .sdoll .swear { position: absolute; inset: 0; animation: epop .45s both; } .sdoll .swear img { display: block; width: 100%; }
