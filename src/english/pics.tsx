@@ -43,7 +43,10 @@ const DRAWN: Record<string, ReactNode> = {
 
 /** 받아 온 그림 (tools/english-pics.mjs 가 공개 그림 묶음에서 받아 둔 것). 있으면 직접 그린 것보다 먼저 쓴다 */
 const GOT = import.meta.glob('./emoji/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-export const PICS: Record<string, ReactNode> = { ...DRAWN, ...Object.fromEntries(Object.entries(GOT).map(([f, u]) => [f.slice(8, -4), <img key={f} src={u} alt="" draggable={false} />])) }
+/** 보호자가 준 낱말 그림 (word/낱말.webp, 출처는 docs/소스와라이선스.md). 있으면 이것을 가장 먼저 쓴다 */
+const GIVEN = import.meta.glob('./word/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const imgs = (g: Record<string, string>, cut: number, end: number) => Object.fromEntries(Object.entries(g).map(([f, u]) => [f.slice(cut, end), <img key={f} src={u} alt="" draggable={false} />]))
+export const PICS: Record<string, ReactNode> = { ...DRAWN, ...imgs(GOT, 8, -4), ...imgs(GIVEN, 7, -5) }
 
 /** 화면 단추 그림 */
 export const Sound = () => S(<><path d="M18 40h14l20-16v52L32 60H18z" fill="#fff" /><path d="M62 38c6 6 6 18 0 24M72 28c12 12 12 32 0 44" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" /></>)

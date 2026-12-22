@@ -113,3 +113,30 @@
 .splaybtn { width: clamp(56px, 10vmin, 84px); height: clamp(56px, 10vmin, 84px); border-radius: 50%; padding: 14px; } .splaybtn svg { width: 100%; height: 100%; }
 @media (max-height: 480px) { .stray { bottom: 0; padding: 2px 8px; } .sword > svg, .sword > img { width: 44%; } .schips { --c: 76px; bottom: 2%; } .ssay { top: 5%; } .sstrip { top: 3%; } }
 @media (prefers-reduced-motion: reduce) { .english * { animation: none !important; } }
+
+/* ── 받은 그림(webp)으로 꾸민 장면 (1일째 피크닉) ── */
+/* 받은 그림은 네모가 아니다: 찌그러지지 않게 칸 바닥에 붙여 넣는다 */
+.sthing img, .sslot img { object-fit: contain; object-position: 50% 100%; }
+/* 배경은 화면을 꽉 채운다. 넘치는 곳은 잘리는데, 성과 초원이 남도록 조금 위·오른쪽을 본다 */
+img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대폰 가로)이든 세로 화면이든 빈 띠가 남지 않게 놀이 자리를 꽉 채운다 */ .sbox.picnic, .sbox.paint { max-width: none; max-height: none; }
+.smat { position: absolute; left: 80%; top: 76%; width: 40%; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 5px 5px #24402a55); }
+/* 물건마다 바닥 그림자 (바구니에 담긴 사과와 숨은 공은 빼고) */
+.sbox.picnic .sthing::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -4%; height: 15%; border-radius: 50%; background: radial-gradient(closest-side, #24402a80, #24402a00); pointer-events: none; }
+.sbox.picnic .sthing.in::before, .sbox.picnic .sthing.off::before, .sbox.picnic .sthing.held::before { display: none; }
+/* 고양이가 가만히 있을 때도 숨 쉬듯 살짝 움직인다 */
+.sbox.picnic .sthing[data-id="cat"] img { animation: sbreath 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes sbreath { 50% { transform: scale(1.02, .975); } }
+/* 아래 낱말 줄: 크림색 바탕에 금색 테, 카드는 크게 */
+.stray { background: linear-gradient(#fffdf6, #fdeccc); box-shadow: inset 0 0 0 3px #ecc766, 0 5px 0 #d9b98a, 0 10px 22px #a8604033; }
+.sword { width: clamp(72px, 14vmin, 124px); } .sword:not(.now) { background: #fffdf8; }
+@media (prefers-reduced-motion: reduce) { .sbox.picnic .sthing[data-id="cat"] img { animation: none; } }
+
+/* ── 3일째 마법 붓: 받은 그림 ── */
+/* 그림판: 배경 그림(4:3)이 놀이 자리를 꽉 덮는 크기. 칠할 그림들이 이 안에 있어 배경의 캔버스와 늘 같은 자리에 온다 */
+/* 배경은 넓은 그림(2:1, 가운데 4:3 이 그림판)이라 판의 150% 너비로 양옆에 더 나온다. 판은 넓은 화면에서 너무 커지지 않게 멈춘다 */ .slay > img.sbg { inset: 0 auto auto -25%; width: 150%; height: 100%; max-width: none; object-fit: fill; }
+.slay { --w: min(max(100cqw, 133.334cqh), 178cqh); --h: calc(var(--w) * .75); position: absolute; width: var(--w); height: var(--h); left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--h)) * .3); }
+/* 흰 캔버스 위의 흰 그림이 보이게 옅은 그림자 */
+.paint .slay .sthing svg { filter: drop-shadow(0 2px 3px #8a6a5a66); overflow: visible; }
+.paint .sthing.pot { filter: drop-shadow(0 6px 5px #7a4a2a55); }
+/* 낮은 화면(휴대폰 가로): 물감 통이 아래 그림을 가리지 않게 그림판을 조금 올리고 통을 줄인다 */
+@media (max-height: 480px) { .slay { top: calc((100cqh - var(--h)) * .42); } .paint .sthing.pot { width: 9% !important; } }

@@ -45,7 +45,7 @@ function Picnic({ i, next }: SceneProps) {
     if (i === 0 && !apples.length) { setApples([at(P.apple.drop)]); sfx.pop(); sayEn('Apple!'); note('apple', 'hear'); step(1700) }
     else if (free && apples.length < 4) { setApples([...apples, at(P.apple.more[apples.length - 1] ?? P.apple.drop)]); sfx.pop(); sayEn('Apple!') } else sfx.tap()
   }
-  const put = (k: number) => { setApples(apples.map((a, n) => (n === k ? { x: P.apple.in[0] + ((k % 3) - 1) * 3.4, y: P.apple.in[1] - (k > 2 ? 3 : 0), in: true } : a))); setHeld(-1); sfx.twinkle(); sayEn('Apple!'); if (i === 1) step(1500) }
+  const put = (k: number) => { setApples(apples.map((a, n) => (n === k ? { x: P.apple.in[0] + (((k + 1) % 3) - 1) * 3.4, y: P.apple.in[1] - (k > 2 ? 3 : 0), in: true } : a))); setHeld(-1); sfx.twinkle(); sayEn('Apple!'); if (i === 1) step(1500) }
   const apple = (k: number) => { if (asking) return void ask.pick('apple'); if (i === 1 || free) { setHeld(k); sfx.tap(); sayEn('Apple!') } }
   const basket = () => { if (held >= 0) put(held); else { wiggle('basket'); sfx.tap() } }
   const bush = () => {
@@ -79,9 +79,9 @@ function Picnic({ i, next }: SceneProps) {
     <Thing id="ball" x={ball.x} y={ball.y} w={P.ball.w} z={i < 4 ? 50 : undefined} label="공" glide={ball.g} cls={`${i < 3 ? 'off' : ''} ${cls('ball')} ${i === 4 ? 'call' : ''}`} drag={i === 4 || free} onTap={ballTap} onDrop={(x, y) => roll(clamp(x, 6, 94), ground(y), false)}><span className="sroll" style={{ transform: `rotate(${ball.r}deg)` }}>{P.ball.pic}</span></Thing>
     {P.deco.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%` }}>{d.pic}</div>)}
     {cat && <Thing id="cat" x={cat.x} y={cat.y} w={P.cat.w} label="고양이" glide cls={cls('cat')} onTap={kitty}><span key={cat.hop} className={cat.hop ? 'shop' : ''}><span className={cat.flip ? 'flip' : ''}>{P.cat.pic}</span></span></Thing>}
-    {i === 5 && <Slot s="It's a cat." w="cat" pic={full ? PICS.cat : null} />}
+    {i === 5 && <Slot s="It's a cat." w="cat" pic={full ? P.words.cat : null} />}
     {/* 오늘의 낱말 셋: 만난 것은 초록 표시, 지금 찾는 것은 반짝. 누르면 다시 들려준다 (점으로 된 진행 표시 대신) */}
-    <div className="stray">{(['apple', 'cat', 'ball'] as const).map((w, k) => { const got = i >= [2, 3, 4][k], now = !got && (k === 0 || i >= [0, 2, 3][k]); return <button key={w} type="button" className={`sword ${got ? 'met' : ''} ${now ? 'now' : ''}`} aria-label={`${WORDS[w].text} 듣기`} onClick={() => { sfx.tap(); if (!asking) sayEn(shout(w)) }}>{PICS[w]}<b>{WORDS[w].text}</b>{got && <i><CheckIcon /></i>}</button> })}</div>
+    <div className="stray">{(['apple', 'cat', 'ball'] as const).map((w, k) => { const got = i >= [2, 3, 4][k], now = !got && (k === 0 || i >= [0, 2, 3][k]); return <button key={w} type="button" className={`sword ${got ? 'met' : ''} ${now ? 'now' : ''}`} aria-label={`${WORDS[w].text} 듣기`} onClick={() => { sfx.tap(); if (!asking) sayEn(shout(w)) }}>{P.words[w]}<b>{WORDS[w].text}</b>{got && <i><CheckIcon /></i>}</button> })}</div>
   </>
 }
 
@@ -119,7 +119,7 @@ function Paint({ i, next, made, keep }: SceneProps) {
     if (i === 4) { if (!full) { if (on[id] === 'red') { if (ask.pick('red')) done() } else if (on[id]) ask.pick(on[id]); else wiggle(id) } return }
     if (!c || (!free && on[id])) return void (wiggle(id), sfx.tap(), free && on[id] && sayEn(shout(on[id])))
     if (free) setHist([...hist, made])
-    keep([...made.filter((m) => !m.startsWith(id + ':')), `${id}:${c}`]); setDab(id); sfx.pop(); later(() => setDab(''), 600); sayEn(shout(c))
+    keep([...made.filter((m) => !m.startsWith(id + ':')), `${id}:${c}`]); setDab(id); sfx.pop(); later(() => setDab(''), 1100); sayEn(shout(c))
     if (want) { setBrush(''); step(1700) }
   }
   /** 지금 붓으로 이 그림을 칠할 수 있나 */
@@ -131,14 +131,21 @@ function Paint({ i, next, made, keep }: SceneProps) {
     if (p >= 1) { wetNow.current = null; setWet(null); paint(id) } else { wetNow.current = { ...w, p }; setWet(wetNow.current) }
   }
   const undo = () => { const was = hist[hist.length - 1]; if (was) { keep(was); setHist(hist.slice(0, -1)); wetNow.current = null; setWet(null) } }
-  const over = (x: number, y: number) => Object.keys(SHAPES).find((k) => Math.abs(x - SHAPES[k].x) < SHAPES[k].w * 0.6 && Math.abs(y - SHAPES[k].y) < SHAPES[k].w)
+  /** 그림판: 배경 그림과 칠할 그림들이 함께 놓인 곳. 장면 상자보다 커서 넘치는 곳은 잘린다 */
+  const lay = useRef<HTMLDivElement>(null)
+  /** 장면 상자 안의 자리(퍼센트)를 그림판 안의 자리로 바꿔, 그 자리에 있는 그림을 찾는다 */
+  const over = (bx: number, by: number) => {
+    const l = lay.current?.getBoundingClientRect(), b = lay.current?.parentElement?.getBoundingClientRect(); if (!l || !b) return undefined
+    const x = ((b.left + (bx / 100) * b.width - l.left) / l.width) * 100, y = ((b.top + (by / 100) * b.height - l.top) / l.height) * 100
+    return Object.keys(SHAPES).find((k) => Math.abs(x - SHAPES[k].x) < SHAPES[k].w * 0.6 && Math.abs(y - SHAPES[k].y) < SHAPES[k].w)
+  }
   return <>
-    {PAINT.bg}
+    <div className="slay" ref={lay}>{PAINT.bg}
     {Object.entries(SHAPES).map(([id, s]) => <Thing key={id} id={id} x={s.x} y={s.y} w={s.w} z={10} label={s.name} cls={`${wig === id || (on[id] && ask.no === on[id]) ? 'no' : ''} ${dab === id ? 'dab' : ''} ${on[id] ? 'done' : ''} ${on[id] && id === 'balloon' ? 'float' : ''} ${brush && (free || !on[id]) ? 'ready' : ''} ${i === 4 && ask.hint && on[id] === 'red' ? 'want' : ''}`} onTap={() => (can(id) ? rub(id, 85, 50, 50) : paint(id))} onRub={(d, x, y) => rub(id, d, x, y)}>
       <svg viewBox="0 0 100 100" data-c={on[id] ?? ''} className={on[id] ? '' : 'blank'}>{s.d(on[id] ? COLS[on[id]] : PAINT.blank)}</svg>
-      {wet?.id === id && <svg viewBox="0 0 100 100" className="swet" style={{ clipPath: `circle(${6 + wet.p * wet.p * 112}% at ${wet.x}% ${wet.y}%)` }}>{s.d(COLS[wet.c])}</svg>}</Thing>)}
+      {wet?.id === id && <svg viewBox="0 0 100 100" className="swet" style={{ clipPath: `circle(${6 + wet.p * wet.p * 112}% at ${wet.x}% ${wet.y}%)` }}>{s.d(COLS[wet.c])}</svg>}</Thing>)}</div>
     {Object.keys(COLS).map((c, k) => <Thing key={c} id={c} x={PAINT.pots.x + k * PAINT.pots.gap} y={PAINT.pots.y} w={PAINT.pots.w} z={80} label={`${c} 물감`} drag={i !== 0 && i !== 4} cls={`pot ${wig === c || ask.no === c ? 'no' : ''} ${brush === c ? 'pick' : ''} ${ask.hint === c ? 'want' : ''} ${i === 0 && !seen.includes(c) ? 'call' : ''}`} onTap={() => dip(c)}
-      onDrop={(x, y) => { const id = over(x, y); if (id && dip(c)) paint(id, c) }}>{PICS[c]}</Thing>)}
+      onDrop={(x, y) => { const id = over(x, y); if (id && dip(c)) paint(id, c) }}>{PAINT.potPic[c]}</Thing>)}
     {Object.keys(COLS).map((c, k) => <b key={c} className="spotname" style={{ left: `${PAINT.pots.x + k * PAINT.pots.gap}%` }}>{c}</b>)}
     {free && hist.length > 0 && <Btn label="되돌리기" className="sundo" onTap={undo}><UndoIcon /></Btn>}
     {i === 4 && <Slot s="It's red." w="red" pic={full ? PICS.red : null} />}

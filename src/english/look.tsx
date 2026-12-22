@@ -2,62 +2,64 @@
 // 놀이 차례·기록은 Mission.tsx · Show.tsx 에 있고, 여기 값을 바꿔도 달라지지 않는다.
 // 자리 x·y 는 장면 상자 안의 퍼센트(물건의 가운데), w 는 장면 가로의 퍼센트. 누르는 물건은 56px 보다 작아지지 않는다(.sthing 의 min-width).
 import type { ReactNode } from 'react'
-import { art } from './kit'
-import { PICS } from './pics'
+import { art, artSrc, blink } from './kit'
 
 export interface Spot { x: number; y: number; w: number; pic: ReactNode }
 
 /* ── 1일째: 고양이의 피크닉 ── */
-const Bush = () => <svg viewBox="0 0 100 70"><circle cx="24" cy="44" r="22" fill="#69c088" /><circle cx="76" cy="44" r="22" fill="#69c088" /><circle cx="50" cy="32" r="28" fill="#7fcf9a" /><circle cx="34" cy="50" r="18" fill="#7fcf9a" /><circle cx="68" cy="52" r="17" fill="#8fd9a8" /><circle cx="42" cy="26" r="5" fill="#ffb3c7" /><circle cx="66" cy="34" r="4" fill="#fff" /></svg>
+// 그림은 scene/picnic-*.webp (받은 그림을 tools 없이 잘라 넣었다. 출처는 docs/소스와라이선스.md).
+// 그림은 모두 세로로 긴 편이라 네모 칸의 바닥에 닿는다. 바닥 그림자는 english.css 가 깐다.
 export const PICNIC = {
-  /** 배경 (하늘·언덕·돗자리). 해는 찌그러지지 않게 따로 둔다 (.ssun) */
-  bg: <><svg className="sbg" viewBox="0 0 1000 600" preserveAspectRatio="none"><defs><linearGradient id="psky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bfe6fb" /><stop offset="1" stopColor="#f3fbff" /></linearGradient></defs>
-    <rect width="1000" height="600" fill="url(#psky)" /><g fill="#fff" opacity=".9"><ellipse cx="420" cy="90" rx="70" ry="24" /><ellipse cx="470" cy="72" rx="46" ry="24" /><ellipse cx="640" cy="150" rx="54" ry="18" /></g>
-    <ellipse cx="300" cy="400" rx="460" ry="130" fill="#c9ecc0" /><ellipse cx="820" cy="410" rx="380" ry="110" fill="#b9e6b4" /><path d="M0 350c200-36 420-20 560 4s300 10 440-14v260H0z" fill="#a4dc9c" />
-    <g transform="rotate(-4 800 492)"><rect x="640" y="440" width="320" height="110" rx="26" fill="#ffe3ea" /><path d="M704 440v110M768 440v110M832 440v110M896 440v110M640 477h320M640 514h320" stroke="#ffc2d1" strokeWidth="10" /></g></svg><div className="ssun" /></>,
-  tree: { x: 17, y: 36, w: 30, pic: art('tree') } as Spot,
-  /** 풀숲은 가로로 넓다 (가로 10 : 세로 7) */
-  bush: { x: 52, y: 58, w: 24, pic: <Bush /> } as Spot,
-  basket: { x: 80, y: 70, w: 14, pic: art('basket') } as Spot,
+  /** 배경 (하늘·성·초원)과 돗자리. 배경은 화면을 꽉 채우고 넘치는 위아래는 잘린다 */
+  bg: <>{art('picnic-bg', 'sbg')}{art('picnic-mat', 'smat')}</>,
+  tree: { x: 17, y: 36, w: 32, pic: art('picnic-tree') } as Spot,
+  /** 풀숲은 가로로 넓다 (가로 10 : 세로 7). 아직 받은 그림이 없어 나무의 잎 덩어리를 쓴다 */
+  bush: { x: 50, y: 56, w: 25, pic: art('picnic-bush') } as Spot,
+  basket: { x: 80, y: 68, w: 16, pic: art('picnic-basket') } as Spot,
   /** 사과: 나무에서 떨어지는 자리(drop), 바구니에 담긴 자리(in), 더 떨어지는 사과들의 자리(more) */
-  apple: { w: 9, pic: PICS.apple, drop: [25, 75], in: [80, 62], more: [[19, 81], [26, 76], [33, 81]] } as { w: number; pic: ReactNode; drop: [number, number]; in: [number, number]; more: [number, number][] },
-  /** 공: 꽃 뒤에 숨은 자리(hide), 찾으면 굴러 나오는 자리(out) */
-  ball: { w: 9, pic: PICS.ball, hide: [90, 62], out: [68, 77] } as { w: number; pic: ReactNode; hide: [number, number]; out: [number, number] },
-  /** 고양이: 풀숲에서 나오는 자리. 그림은 왼쪽을 보고 있어야 한다 (오른쪽으로 갈 때 뒤집는다) */
-  cat: { x: 50, y: 78, w: 15, pic: art('catbody') } as Spot,
-  /** 눌러지지 않는 꾸밈 (공을 가리는 꽃 등) */
-  deco: [{ x: 86, y: 60, w: 7, pic: art('tulip') }, { x: 93, y: 63, w: 7, pic: art('tulip') }, { x: 8, y: 88, w: 5, pic: art('blossom') }] as Spot[],
+  apple: { w: 9, pic: art('picnic-apple'), drop: [25, 75], in: [80, 63], more: [[19, 81], [26, 76], [33, 81]] } as { w: number; pic: ReactNode; drop: [number, number]; in: [number, number]; more: [number, number][] },
+  /** 공: 바구니 뒤에 살짝 숨은 자리(hide), 찾으면 굴러 나오는 자리(out) */
+  ball: { w: 10, pic: art('picnic-ball'), hide: [91, 66], out: [66, 77] } as { w: number; pic: ReactNode; hide: [number, number]; out: [number, number] },
+  /** 고양이: 풀숲에서 나오는 자리. 앞을 보고 앉은 그림이라 어느 쪽으로 가도 어색하지 않다 */
+  cat: { x: 50, y: 71, w: 20, pic: blink('cat') } as Spot,
+  /** 아래 낱말 줄과 문장 빈자리에 넣는 그림 (장면 속 그림과 같은 것) */
+  words: { apple: art('picnic-apple'), cat: blink('cat'), ball: art('picnic-ball') } as Record<string, ReactNode>,
+  /** 눌러지지 않는 꾸밈 (지금은 없다. 꽃은 배경 그림에 있다) */
+  deco: [] as Spot[],
   /** 물건을 놓을 수 있는 땅: 위·아래 (y 퍼센트). 아래쪽 낱말 줄에 가리지 않게 */
   ground: [64, 77] as [number, number],
 }
 
 /* ── 3일째: 마법 붓 ── */
-const shine = <ellipse cx="38" cy="26" rx="6" ry="10" fill="#fff" opacity=".5" transform="rotate(-20 38 26)" />
+// 그림은 scene/paint-*.webp (보호자가 준 것). 칠할 그림은 흰 그림 한 장씩이고, 색은 여기서 그 모양대로 입힌다 (명암은 남는다).
+const BLANK = '#f6f1ec'
+/** 흰 그림 k 를 색 c 로 칠한 것 (100×100 안). c 가 BLANK 면 칠하지 않은 흰 그림 그대로 */
+export const white = (k: string) => (c: string) => <><defs><mask id={`pm-${k}`} style={{ maskType: 'alpha' }}><image href={artSrc(`paint-${k}`)} width="100" height="100" /></mask></defs>
+  <image href={artSrc(`paint-${k}`)} width="100" height="100" />{c !== BLANK && <rect width="100" height="100" fill={c} mask={`url(#pm-${k})`} style={{ mixBlendMode: 'multiply' }} />}</>
 export const PAINT = {
-  bg: <svg className="sbg" viewBox="0 0 1000 600" preserveAspectRatio="none"><rect width="1000" height="600" fill="#fff8ef" /><rect x="40" y="36" width="920" height="420" rx="40" fill="#fff" stroke="#f3e3d6" strokeWidth="8" /><path d="M0 500h1000v100H0z" fill="#f3dcc8" /><path d="M0 494h1000v14H0z" fill="#e9cdb4" /></svg>,
+  /** 그림방 배경 (가운데에 빈 캔버스). 칠할 그림들과 함께 그림판(.slay) 안에 놓여 같이 커지고 같이 잘린다 */
+  bg: art('paint-bg', 'sbg'),
   /** 물감 색 (낱말 id → 색) */
   colors: { red: '#f4576b', blue: '#4f8fe6', yellow: '#ffd43b' } as Record<string, string>,
-  /** 아직 안 칠한 그림의 색. english.css 의 svg.blank 점선도 이 색을 찾아 그린다 */
-  blank: '#f6f1ec',
-  /** 물감 통: 첫 통의 x, 통 사이 간격, y, 크기 */
-  pots: { x: 36, gap: 14, y: 83, w: 11 },
-  /** 칠할 그림들. d(c) 는 100×100 안에 색 c 로 그린 그림 */
+  /** 아직 안 칠한 그림을 가리키는 값 */
+  blank: BLANK,
+  /** 물감 통: 첫 통의 x, 통 사이 간격, y, 크기 (장면 상자의 퍼센트), 통 그림 */
+  pots: { x: 35, gap: 15, y: 82, w: 13 },
+  potPic: { red: art('paint-red'), blue: art('paint-blue'), yellow: art('paint-yellow') } as Record<string, ReactNode>,
+  /** 칠할 그림들. 자리는 배경 그림(.slay) 안의 퍼센트: 캔버스는 가로 22~78, 세로 16~68 이고, 세로 화면에서도 보이게 가로 28~72 안에 둔다 */
   shapes: {
-    balloon: { x: 24, y: 34, w: 17, name: '풍선', d: (c) => <><path d="M50 78c-6 8 6 10 0 20" fill="none" stroke="#c9b8ae" strokeWidth="2.5" strokeLinecap="round" /><ellipse cx="50" cy="40" rx="30" ry="36" fill={c} /><path d="M44 78h12l-6-9z" fill={c} />{shine}</> },
-    flower: { x: 50, y: 50, w: 19, name: '꽃', d: (c) => <><path d="M50 58v40" stroke="#7fcf9a" strokeWidth="6" strokeLinecap="round" /><path d="M50 86c-14-2-18-12-18-12 12-2 18 4 18 12z" fill="#7fcf9a" />{[0, 1, 2, 3, 4, 5].map((k) => <circle key={k} cx={50 + Math.cos(k * 1.047) * 20} cy={38 + Math.sin(k * 1.047) * 20} r="14" fill={c} />)}<circle cx="50" cy="38" r="11" fill="#fff6d6" /></> },
-    star: { x: 77, y: 25, w: 16, name: '별', d: (c) => <path d="M50 10l11 26 28 3-21 19 6 28-24-14-24 14 6-28-21-19 28-3z" fill={c} stroke={c} strokeWidth="8" strokeLinejoin="round" /> },
-    heart: { x: 85, y: 58, w: 14, name: '하트', d: (c) => <><path d="M50 86C20 62 10 46 10 32c0-22 28-26 40-8 12-18 40-14 40 8 0 14-10 30-40 54z" fill={c} /><ellipse cx="30" cy="32" rx="6" ry="9" fill="#fff" opacity=".5" transform="rotate(-24 30 32)" /></> },
-    butterfly: { x: 15, y: 60, w: 15, name: '나비', d: (c) => <><path d="M46 24c-4-8-8-10-12-10M54 24c4-8 8-10 12-10" fill="none" stroke="#b79a8a" strokeWidth="3" strokeLinecap="round" /><ellipse cx="29" cy="38" rx="20" ry="23" fill={c} /><ellipse cx="71" cy="38" rx="20" ry="23" fill={c} /><ellipse cx="33" cy="70" rx="14" ry="15" fill={c} /><ellipse cx="67" cy="70" rx="14" ry="15" fill={c} /><rect x="46" y="24" width="8" height="56" rx="4" fill="#b79a8a" /></> },
+    balloon: { x: 34, y: 33, w: 12, name: '풍선', d: white('balloon') },
+    flower: { x: 50, y: 43, w: 15, name: '꽃', d: white('flower') },
+    star: { x: 66, y: 31, w: 11, name: '별', d: white('star') },
+    heart: { x: 66, y: 53, w: 10, name: '하트', d: white('heart') },
+    butterfly: { x: 34, y: 54, w: 11, name: '나비', d: white('butterfly') },
   } as Record<string, { x: number; y: number; w: number; name: string; d: (c: string) => ReactNode }>,
 }
 
 /* ── 12일째: 동물 공연 (3D) ── */
 export const SHOW = {
   /** 커튼 배경 (3D 무대 뒤에 깔린다) */
-  bg: <svg className="sbg" viewBox="0 0 1000 600" preserveAspectRatio="none"><rect width="1000" height="600" fill="#fff3ea" /><rect x="110" y="0" width="780" height="440" fill="#f9b4c8" />
-    <path d="M230 0v440M350 0v440M470 0v440M590 0v440M710 0v440M830 0v440" stroke="#f3a1b9" strokeWidth="26" opacity=".55" />
-    <path d="M110 0h150c0 170-50 290-150 360z" fill="#ee8fab" /><path d="M890 0H740c0 170 50 290 150 360z" fill="#ee8fab" />
-    <path d="M90 0h820v46c-34 40-68 40-102 0-34 40-68 40-102 0-34 40-68 40-102 0-34 40-68 40-102 0-34 40-68 40-102 0-34 40-68 40-102 0-34 40-68 40-102 0-34 40-68 40-104 0z" fill="#ffd0dc" /><circle cx="168" cy="330" r="16" fill="#ffe08a" /><circle cx="832" cy="330" r="16" fill="#ffe08a" /></svg>,
+  bg: art('show-bg', 'sbg'),
   /** 무대에 서는 친구들: [동물 id (pets/PetModel 의 KINDS), 좌우 자리] */
   pets: [['cookie', -1.5], ['nabi', 0], ['somi', 1.5]] as [string, number][],
   /** 카메라 자리와 화각, 무대 바닥의 높이·반지름·색 */

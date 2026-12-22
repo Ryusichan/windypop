@@ -9,9 +9,13 @@ import { note } from './note'
 /** 장면 하나가 받는 것. i: 지금 칸, next: 다음 칸으로, made: 이 날 만든 것(칠한 색·공연 차례), keep: 만든 것을 적어 둔다 */
 export interface SceneProps { i: number; next: () => void; day: Day; made: string[]; keep: (m: string[]) => void }
 
-const ART = import.meta.glob('./scene/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-/** 받아 온 장면 그림 (tools/english-pics.mjs 의 SCENE) */
-export const art = (k: string) => <img src={ART[`./scene/${k}.svg`]} alt="" draggable={false} />
+const ART = import.meta.glob('./scene/*.{svg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+/** 장면 그림. 받은 그림(webp: docs/소스와라이선스.md)이 있으면 그것을, 없으면 받아 온 svg(tools/english-pics.mjs 의 SCENE)를 쓴다 */
+export const artSrc = (k: string) => ART[`./scene/${k}.webp`] ?? ART[`./scene/${k}.svg`]
+export const art = (k: string, cls?: string) => <img className={cls} src={ART[`./scene/${k}.webp`] ?? ART[`./scene/${k}.svg`]} alt="" draggable={false} />
+/** 눈을 깜박이는 동물 (scene/blink-*.webp: 눈 뜸·반쯤·감음 세 칸을 english.css 의 sblink 가 넘긴다). 새는 폴짝 뛸 때 날갯짓(fly-bird, 여섯 칸)을 한다 */
+const BLINK: Record<string, number> = { cat: 4.3, dog: 3.7, rabbit: 5.1, bird: 3.1 }
+export const blink = (k: string) => <em className={`sblink ${k}`} style={{ backgroundImage: `url(${artSrc('blink-' + k)})`, ['--t' as string]: `${BLINK[k]}s` }}>{k === 'bird' && <em className="sfly" style={{ backgroundImage: `url(${artSrc('fly-bird')})` }} />}</em>
 
 /** 조금 뒤에 할 일. 장면을 떠나면 모두 그만둔다 */
 export function useLater() {
@@ -31,18 +35,27 @@ export function useStep(i: number, next: () => void) {
   return { busy, step: (ms: number) => { if (!on.current) { on.current = true; setBusy(true); later(next, ms) } } }
 }
 /**
- * 듣고 고르기. 다른 것을 고르면 꾸중 없이 갸웃하고 다시 들려준다. 두 번 그러면 맞는 것이 반짝인다(hint).
- * 한 번에 고르면 '혼자 찾아 썼다', 아니면 '함께 했다'로 적는다. 마음대로 노는 칸에서는 쓰지 않는다 (기록을 부풀리지 않는다).
+ * 듣고 고르기. 다른 것을 고르면 꾸중 없이 그 낱말을 말해 주고("A ball!") 찾을 것을 다시 들려준다. 두 번 그러면 맞는 것이 반짝인다(hint).
+ * 한동안 가만히 있으면 다시 들려주고, 더 있으면 맞는 것이 반짝인다 (시간으로 재촉하거나 점수를 매기지 않는다).
+ * 반짝임 없이 고르면 '혼자 찾아 썼다', 반짝인 뒤면 '함께 했다'로 적는다. show: 아직 안 배운 낱말이라 처음부터 반짝여 보여 주는 시범 (들었다고만 적는다).
+ * 마음대로 노는 칸에서는 쓰지 않는다 (기록을 부풀리지 않는다).
  */
-export function useAsk(target: string | null, ask: () => void) {
-  const [miss, setMiss] = useState(0), [no, setNo] = useState(''), later = useLater()
-  useEffect(() => { setMiss(0) }, [target])
+export function useAsk(target: string | null, ask: () => void, show = false) {
+  const [miss, setMiss] = useState(0), [no, setNo] = useState(''), [idle, setIdle] = useState(false), later = useLater(), fn = useRef(ask), seq = useRef(0), wait = useRef<number[]>([])
+  fn.current = ask
+  const rest = () => { wait.current.forEach(clearTimeout); wait.current = target ? [window.setTimeout(() => fn.current(), 12000), window.setTimeout(() => setIdle(true), 20000)] : [] }
+  useEffect(() => { seq.current++; setMiss(0); setIdle(false); rest(); return () => wait.current.forEach(clearTimeout) }, [target])
   const pick = (w: string) => {
     if (!target) return false
-    if (w === target) { note(w, miss ? 'help' : 'solo', true); sfx.twinkle(); return true }
-    sfx.pop(); setNo(w); setMiss((m) => m + 1); later(() => setNo(''), 500); ask(); return false
+    const n = ++seq.current
+    if (w === target) { wait.current.forEach(clearTimeout); const seen = show || miss >= 2 || idle; note(w, show ? 'hear' : seen ? 'help' : 'solo', !seen); sfx.twinkle(); return true }
+    sfx.pop(); setNo(w); setMiss((m) => m + 1); later(() => setNo(''), 500); rest()
+    // 고른 것의 이름을 먼저 말해 주고, 이어서 찾을 것을 다시 들려준다 (그사이 다른 것을 골랐으면 그만둔다)
+    const again = () => { if (seq.current === n) { seq.current++; fn.current() } }
+    if (WORDS[w]) { sayEn(WORDS[w].text[0].toUpperCase() + WORDS[w].text.slice(1) + '!', () => later(again, 200)); later(again, 1700) } else ask()
+    return false
   }
-  return { pick, hint: miss >= 2 ? target : null, no }
+  return { pick, hint: show || miss >= 2 || idle ? target : null, no }
 }
 
 /** 장면 위의 물건 하나. 누르거나(onTap), drag 면 끌어다 놓는다(onDrop 에 장면 안 자리가 퍼센트로 온다).

@@ -14,3 +14,58 @@
 /* 방(9·10·11일): 옮겨 간 물건이 미끄러지며 크기도 바뀐다 */
 .sbox.room .sthing.glide { transition: left .75s cubic-bezier(.3, .8, .4, 1), top .75s cubic-bezier(.3, .8, .4, 1), width .75s, transform .2s; }
 @media (prefers-reduced-motion: reduce) { .sghost, .sheart { animation: none; } }
+/* ── 받은 넓은 배경(2:1, 가운데 4:3 이 놀이 자리)을 쓰는 장면(방·세어 담기·칠하기·문 앞): 배경과 물건을 한 판(.slay2)에 묶는다 ──
+   판은 4:3 이고 look2.tsx 의 자리 값은 이 판 안의 퍼센트다. 배경 그림은 판보다 양옆으로 25%씩 더 넓어서(판의 150%),
+   아이패드에서는 가운데만 보이고 휴대폰 가로처럼 넓은 화면에서는 양옆 여백이 드러난다. 글자·낱말 단추·문장 칸은 판 밖(.sbox)에 있어 화면 가장자리에 붙는다. */
+.slay2 { position: absolute; inset: 0; }
+.sbox.room, .sbox.count, .sbox.dye, .sbox.gate { max-width: none; max-height: none; --f: .6; }
+.sbox.room { --f: .75; } .sbox.dye { --f: .85; } /* 보호자 문(styles.css 의 .gate)과 이름이 겹쳐서 그쪽 안쪽 여백이 따라온다. 지운다 */ .sbox.gate { padding: 0; align-self: stretch; justify-self: stretch; text-align: left; }
+:is(.sbox.room, .sbox.count, .sbox.dye, .sbox.gate) > .slay2 { --w: min(max(100cqw, 133.334cqh), 178cqh); --d: calc(100cqh - var(--w) * .75); inset: auto; width: var(--w); height: calc(var(--w) * .75); left: calc((100cqw - var(--w)) / 2); top: calc(min(0px, var(--d)) * var(--f)); }
+:is(.sbox.room, .sbox.count, .sbox.dye, .sbox.gate) > .slay2 > img.sbg { inset: 0 auto auto -25%; width: 150%; height: 100%; max-width: none; object-fit: fill; }
+.sthing.tall { aspect-ratio: 3 / 4; } .sthing.hid { opacity: 0; pointer-events: none; }
+.dye .spotname { top: 91.5%; }
+.sbox.room .sthing, .sbox.gate .sthing, .sbox.count .sthing { filter: drop-shadow(0 4px 3px #6a3a2a40); }
+.sbox.show { max-width: none; max-height: none; } .sbox.show img.sbg { object-position: 50% 55%; }
+
+/* ── 개선안 v3.0: 눈에 보이는 결과 ── */
+/* 다 만든 장식(8일째)은 걸린 채 눌리지 않는다 */
+.sthing.hung { pointer-events: none; }
+/* 공 놀이터(7일째): 다 담으면 공들이 주문마다 다르게 논다 (굴러갔다 오기 · 통통 · 빙글) */
+.sfun0 { animation: sfun0 1.7s ease-in-out both; } .sfun1 { animation: sfun1 .55s ease-in-out 3 both; } .sfun2 { animation: sfun2 1.9s ease-in-out both; }
+@keyframes sfun0 { 30% { transform: translateX(-70%) rotate(-220deg); } 70% { transform: translateX(70%) rotate(220deg); } }
+@keyframes sfun1 { 50% { transform: translateY(-55%); } }
+@keyframes sfun2 { 25% { transform: translate(45%, -40%) rotate(120deg); } 50% { transform: translate(0, -75%) rotate(240deg); } 75% { transform: translate(-45%, -40%) rotate(320deg); } }
+/* 칠하면 그림이 살아난다 (3·5일째): 별은 반짝, 풍선은 둥실, 꽃은 활짝, 하트는 두근, 나비는 팔랑, 옷과 리본은 살랑 */
+:is(.paint, .dye) .sthing.dab[data-id="star"] > * { animation: alive-star 1s ease-in-out; }
+:is(.paint, .dye) .sthing.dab[data-id="balloon"] > * { animation: alive-float 1s ease-in-out; }
+:is(.paint, .dye) .sthing.dab[data-id="flower"] > * { animation: alive-bloom 1s cubic-bezier(.3, 1.6, .5, 1); }
+:is(.paint, .dye) .sthing.dab[data-id="heart"] > * { animation: alive-beat .5s ease-in-out 2; }
+:is(.paint, .dye) .sthing.dab[data-id="butterfly"] > * { animation: alive-flap .33s ease-in-out 3; }
+:is(.paint, .dye) .sthing.dab:is([data-id="dress"], [data-id="bow"]) > * { animation: alive-sway 1s ease-in-out; }
+@keyframes alive-star { 30% { transform: scale(1.25) rotate(18deg); filter: brightness(1.25) drop-shadow(0 0 14px #fff3a6); } 60% { transform: scale(.95) rotate(-8deg); } }
+@keyframes alive-float { 45% { transform: translateY(-22%); } }
+@keyframes alive-bloom { 0% { transform: scale(.7) rotate(-25deg); } 60% { transform: scale(1.18) rotate(8deg); } }
+@keyframes alive-beat { 50% { transform: scale(1.2); } }
+@keyframes alive-flap { 50% { transform: scaleX(.55) translateY(-8%); } }
+@keyframes alive-sway { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .sfun0, .sfun1, .sfun2, :is(.paint, .dye) .sthing.dab > * { animation: none; } }
+/* ── 눈 깜박임·날갯짓 (kit.tsx 의 blink): 세 칸짜리 그림을 가끔 넘긴다 ── */
+.sblink { position: relative; display: block; width: 100%; height: 100%; background: 0 0 / 300% 100% no-repeat; pointer-events: none; animation: sblink var(--t, 4s) step-end infinite; }
+@keyframes sblink { 0%, 99.4% { background-position: 0 0; } 95%, 98% { background-position: 50% 0; } 96.4% { background-position: 100% 0; } }
+.sword > .sblink { width: 62%; height: auto; aspect-ratio: 1; } .sslot .sblink { margin: 8%; width: 84%; height: 84%; }
+@media (max-height: 480px) { .sword > .sblink { width: 44%; } }
+.sbox.picnic .sthing[data-id="cat"] .sblink { animation: sblink var(--t, 4s) step-end infinite, sbreath 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+.sfly { position: absolute; inset: -6%; background: 0 0 / 600% 100% no-repeat; opacity: 0; }
+.sthing[data-id="bird"] .shop { animation: sflyarc 1.3s ease-in-out; }
+.sthing[data-id="bird"] .shop > .sblink { animation: sbhide 1.3s step-end, sblink var(--t, 4s) step-end infinite; }
+.sthing[data-id="bird"] .shop .sfly { animation: sflap .4333s steps(6) 3, sshow 1.3s step-end; }
+@keyframes sflyarc { 30% { transform: translate(26%, -70%); } 62% { transform: translate(-18%, -84%); } }
+@keyframes sbhide { 0% { background-size: 0 0; } 100% { background-size: 300% 100%; } }
+@keyframes sflap { to { background-position: 120% 0; } } @keyframes sshow { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* 하양으로 칠한 것은 색이 안 달라 보이니 금빛 테두리로 칠했다고 알려 준다 */
+.dye .sthing svg[data-c="white"] { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #ffcf5c); }
+.dye .sthing > svg { overflow: visible; filter: drop-shadow(0 2px 3px #8a6a5a55); } .dye .sthing.pot { filter: drop-shadow(0 6px 5px #7a4a2a55); }
+/* 인형이 입은 옷: 틀은 인형만큼 크지만 누르는 곳은 그 옷이 있는 자리만 (모자가 드레스를 가리지 않게) */
+.sthing.worn[data-id="hat"] { clip-path: inset(0 20% 75% 20%); } .sthing.worn[data-id="dress"] { clip-path: inset(37% 16% 21% 16%); } .sthing.worn[data-id="shoe"] { clip-path: inset(79% 30% 2% 30%); }
+.sbox.room .sthing.worn { filter: none; }
+@media (prefers-reduced-motion: reduce) { .sblink, .sfly { animation: none !important; } }
