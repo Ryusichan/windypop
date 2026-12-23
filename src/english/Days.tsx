@@ -12,7 +12,7 @@ import { sfx } from '../core/sfx'
 import { WORDS, cap, shout } from './data'
 import { PICS } from './pics'
 import { note } from './note'
-import { Slot, Thing, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
+import { Slot, Thing, Wet as WetPic, boom, dabs, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
 import { CLOSET, DYE, FEST, FOREST, GATE, MEADOW, ROOM, SHOP, SLIDE, TRIP, type CountLook, type FThing, type FindLook } from './look2'
 import './days.css'
 
@@ -91,7 +91,7 @@ export function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }
 }
 
 /* ───────── 칠하기 (5일째) ───────── 0 물감 셋 눌러 보기 → 1~3 들리는 색으로 그림 하나 칠하기 → 4 "It's pink." → 5 마음대로 */
-type Wet = { id: string; c: string; p: number; x: number; y: number }
+type Wet = { id: string; c: string; p: number; pts: [number, number][] }
 const DYE_ORDER = ['pink', 'white', 'green'], DYE_S = "It's pink.", DYE_W = 'pink'
 function Dye({ i, next, made, keep }: SceneProps) {
   const later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), COLS = DYE.colors, SHAPES = DYE.shapes
@@ -121,23 +121,23 @@ function Dye({ i, next, made, keep }: SceneProps) {
     if (i === 4) { if (!full) { if (on[id] === DYE_W) { if (ask.pick(DYE_W)) done() } else if (on[id]) ask.pick(on[id]); else wiggle(id) } return }
     if (!c || (!free && on[id])) return void (wiggle(id), sfx.tap(), free && on[id] && sayEn(shout(on[id])))
     if (free) setHist([...hist, made])
-    keep([...made.filter((x) => !x.startsWith(id + ':')), `${id}:${c}`]); setDab(id); sfx.pop(); later(() => setDab(''), 1100); sayEn(shout(c))
+    keep([...made.filter((x) => !x.startsWith(id + ':')), `${id}:${c}`]); setDab(id); sfx.pop(); boom(); later(() => setDab(''), 1100); sayEn(shout(c))
     if (want) { setBrush(''); step(1700) }
   }
   const can = (id: string) => i !== 4 && !busy && !!brush && on[id] !== brush && (free || !on[id])
   const rub = (id: string, d: number, x: number, y: number) => {
     if (!can(id)) return
-    const was = wetNow.current, w = was && was.id === id && was.c === brush ? was : { id, c: brush, p: 0, x, y }, p = w.p + d / 250
-    if (p >= 1) { wetNow.current = null; setWet(null); paint(id) } else { wetNow.current = { ...w, p }; setWet(wetNow.current) }
+    const was = wetNow.current, w = was && was.id === id && was.c === brush ? was : { id, c: brush, p: 0, pts: [] }, p = w.p + d / 250, pts = dabs(w.pts, d, x, y)
+    if (p >= 1) { wetNow.current = null; setWet(null); paint(id) } else { wetNow.current = { ...w, p, pts }; setWet(wetNow.current) }
   }
   const undo = () => { const was = hist[hist.length - 1]; if (was) { keep(was); setHist(hist.slice(0, -1)); wetNow.current = null; setWet(null) } }
   const over = (x: number, y: number) => Object.keys(SHAPES).find((k) => Math.abs(x - SHAPES[k].x) < SHAPES[k].w * 0.6 && Math.abs(y - SHAPES[k].y) < SHAPES[k].w)
   const P = DYE.pots
   return <>
     <div className="slay2">{DYE.bg}
-    {Object.entries(SHAPES).map(([id, s]) => <Thing key={id} id={id} x={s.x} y={s.y} w={s.w} z={10} label={s.name} cls={`${wig === id || (on[id] && ask.no === on[id]) ? 'no' : ''} ${dab === id ? 'dab' : ''} ${brush && can(id) ? 'ready' : ''} ${i === 4 && ask.hint && on[id] === DYE_W ? 'want' : ''}`} onTap={() => (can(id) ? rub(id, 85, 50, 50) : paint(id))} onRub={(d, x, y) => rub(id, d, x, y)}>
+    {Object.entries(SHAPES).map(([id, s]) => <Thing key={id} id={id} x={s.x} y={s.y} w={s.w} z={10} label={s.name} cls={`${wig === id || (on[id] && ask.no === on[id]) ? 'no' : ''} ${dab === id ? 'dab' : ''} ${brush && can(id) ? 'ready' : ''} ${i === 4 && ask.hint && on[id] === DYE_W ? 'want' : ''}`} onTap={() => (can(id) ? rub(id, 50, -1, -1) : paint(id))} onRub={(d, x, y) => rub(id, d, x, y)}>
       <svg viewBox="0 0 100 100" data-c={on[id] ?? ''} className={on[id] ? '' : 'blank'}>{s.d(on[id] ? COLS[on[id]] : DYE.blank)}</svg>
-      {wet?.id === id && <svg viewBox="0 0 100 100" className="swet" style={{ clipPath: `circle(${6 + wet.p * wet.p * 112}% at ${wet.x}% ${wet.y}%)` }}>{s.d(COLS[wet.c])}</svg>}</Thing>)}
+      {wet?.id === id && <WetPic id={`wet-${id}`} pts={wet.pts}>{s.d(COLS[wet.c])}</WetPic>}</Thing>)}
     {Object.keys(COLS).map((c, k) => <Thing key={c} id={c} x={P.x + k * P.gap} y={P.y} w={P.w} z={80} label={`${c} 물감`} drag={i !== 0 && i !== 4} cls={`pot ${wig === c || ask.no === c ? 'no' : ''} ${brush === c ? 'pick' : ''} ${ask.hint === c ? 'want' : ''} ${i === 0 && !seen.includes(c) ? 'call' : ''}`} onTap={() => dip(c)}
       onDrop={(x, y) => { const id = over(x, y); if (id && dip(c)) paint(id, c) }}>{DYE.potPic[c]}</Thing>)}
     {/* 마음대로 칸: 친구가 내가 칠한 드레스를 입고 서 있다. 드레스 색을 바꾸면 친구 옷도 바뀐다 */}
@@ -190,6 +190,7 @@ export function Count({ i, next, cfg }: SceneProps & { cfg: CountCfg }) {
     if (free) { setYay((n) => n + 1); return void sayEn(phrase(on.length, sameColor())) }
     if (!order) return
     if (match) {
+      boom()
       const how = show ? 'hear' : miss ? 'help' : 'solo'
       note(NUM[order.n - 1], how, how === 'solo'); if (order.color) note(order.color, how, how === 'solo')
       setYay((n) => n + 1); sfx.yay(); sayEn(plain)

@@ -10,7 +10,7 @@ import { WORDS, shout, type Day } from './data'
 import { PICS } from './pics'
 import { note } from './note'
 import { PAINT, PICNIC } from './look'
-import { Slot, Thing, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
+import { Boom, Slot, Thing, Wet as WetPic, boom, dabs, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
 import { MORE } from './Days'
 import { MORE2 } from './Days2'
 
@@ -58,10 +58,10 @@ function Picnic({ i, next }: SceneProps) {
     if (asking) return void ask.pick('cat')
     hop(); sfx.meow(); if (free) sayEn('Cat!')
   }
-  /** 공이 가면 고양이가 따라간다 */
+  /** 공이 가면 고양이가 따라간다. 고양이는 공보다 조금 뒤(위)에 서서, 공이 고양이 앞에 보인다 */
   const roll = (x: number, y: number, g: boolean) => {
     setBall({ x, y, r: ball.r + (x - ball.x) * 14, g }); sfx.pop()
-    later(() => setCat((c) => c && { ...c, x: clamp(x + (c.x < x ? -11 : 11), 8, 92), y, flip: c.x < x, hop: c.hop }), 250); later(hop, 1100)
+    later(() => setCat((c) => c && { ...c, x: clamp(x + (c.x < x ? -11 : 11), 8, 92), y: y - 8, flip: c.x < x, hop: c.hop }), 250); later(hop, 1100)
     if (i === 4) step(2300)
   }
   const ballTap = () => {
@@ -90,7 +90,7 @@ function Picnic({ i, next }: SceneProps) {
    0 물감 셋을 눌러 보기 → 1~3 들리는 색 물감을 골라 그림 하나를 문질러 칠하기 → 4 "It's red." → 5 마음대로 칠하기 (되돌리기) */
 const COLS = PAINT.colors, SHAPES = PAINT.shapes, ORDER = ['yellow', 'red', 'blue']
 /** 칠하는 중인 그림: 붓이 처음 닿은 자리(x·y)에서 색이 번져 나간다. p 가 1 이 되면 다 칠해진 것 */
-type Wet = { id: string; c: string; p: number; x: number; y: number }
+type Wet = { id: string; c: string; p: number; pts: [number, number][] }
 function Paint({ i, next, made, keep }: SceneProps) {
   const later = useLater(), tell = useTell(), { busy, step } = useStep(i, next)
   const [seen, setSeen] = useState<string[]>(i > 0 ? Object.keys(COLS) : []), [brush, setBrush] = useState(''), [full, setFull] = useState(false), [wig, setWig] = useState(''), [dab, setDab] = useState('')
@@ -120,16 +120,16 @@ function Paint({ i, next, made, keep }: SceneProps) {
     if (i === 4) { if (!full) { if (on[id] === 'red') { if (ask.pick('red')) done() } else if (on[id]) ask.pick(on[id]); else wiggle(id) } return }
     if (!c || (!free && on[id])) return void (wiggle(id), sfx.tap(), free && on[id] && sayEn(shout(on[id])))
     if (free) setHist([...hist, made])
-    keep([...made.filter((m) => !m.startsWith(id + ':')), `${id}:${c}`]); setDab(id); sfx.pop(); later(() => setDab(''), 1100); sayEn(shout(c))
+    keep([...made.filter((m) => !m.startsWith(id + ':')), `${id}:${c}`]); setDab(id); sfx.pop(); boom(); later(() => setDab(''), 1100); sayEn(shout(c))
     if (want) { setBrush(''); step(1700) }
   }
   /** 지금 붓으로 이 그림을 칠할 수 있나 */
   const can = (id: string) => i !== 4 && !busy && !!brush && on[id] !== brush && (free || !on[id])
-  /** 문지른 만큼 색이 번진다 (그림 가로의 두 배 반쯤 문지르면 다 칠해진다). 톡 누르면 한 번에 삼분의 일쯤 */
+  /** 문지른 만큼 색이 번진다 (그림 가로의 두 배 반쯤 문지르면 다 칠해진다). 붓이 지나간 자리만 색이 보이고, 톡톡 다섯 번 눌러도 다 칠해진다 */
   const rub = (id: string, d: number, x: number, y: number) => {
     if (!can(id)) return
-    const was = wetNow.current, w = was && was.id === id && was.c === brush ? was : { id, c: brush, p: 0, x, y }, p = w.p + d / 250
-    if (p >= 1) { wetNow.current = null; setWet(null); paint(id) } else { wetNow.current = { ...w, p }; setWet(wetNow.current) }
+    const was = wetNow.current, w = was && was.id === id && was.c === brush ? was : { id, c: brush, p: 0, pts: [] }, p = w.p + d / 250, pts = dabs(w.pts, d, x, y)
+    if (p >= 1) { wetNow.current = null; setWet(null); paint(id) } else { wetNow.current = { ...w, p, pts }; setWet(wetNow.current) }
   }
   const undo = () => { const was = hist[hist.length - 1]; if (was) { keep(was); setHist(hist.slice(0, -1)); wetNow.current = null; setWet(null) } }
   /** 그림판: 배경 그림과 칠할 그림들이 함께 놓인 곳. 장면 상자보다 커서 넘치는 곳은 잘린다 */
@@ -142,9 +142,9 @@ function Paint({ i, next, made, keep }: SceneProps) {
   }
   return <>
     <div className="slay" ref={lay}>{PAINT.bg}
-    {Object.entries(SHAPES).map(([id, s]) => <Thing key={id} id={id} x={s.x} y={s.y} w={s.w} z={10} label={s.name} cls={`${wig === id || (on[id] && ask.no === on[id]) ? 'no' : ''} ${dab === id ? 'dab' : ''} ${on[id] ? 'done' : ''} ${on[id] && id === 'balloon' ? 'float' : ''} ${brush && (free || !on[id]) ? 'ready' : ''} ${i === 4 && ask.hint && on[id] === 'red' ? 'want' : ''}`} onTap={() => (can(id) ? rub(id, 85, 50, 50) : paint(id))} onRub={(d, x, y) => rub(id, d, x, y)}>
+    {Object.entries(SHAPES).map(([id, s]) => <Thing key={id} id={id} x={s.x} y={s.y} w={s.w} z={10} label={s.name} cls={`${wig === id || (on[id] && ask.no === on[id]) ? 'no' : ''} ${dab === id ? 'dab' : ''} ${on[id] ? 'done' : ''} ${on[id] && id === 'balloon' ? 'float' : ''} ${brush && (free || !on[id]) ? 'ready' : ''} ${i === 4 && ask.hint && on[id] === 'red' ? 'want' : ''}`} onTap={() => (can(id) ? rub(id, 50, -1, -1) : paint(id))} onRub={(d, x, y) => rub(id, d, x, y)}>
       <svg viewBox="0 0 100 100" data-c={on[id] ?? ''} className={on[id] ? '' : 'blank'}>{s.d(on[id] ? COLS[on[id]] : PAINT.blank)}</svg>
-      {wet?.id === id && <svg viewBox="0 0 100 100" className="swet" style={{ clipPath: `circle(${6 + wet.p * wet.p * 112}% at ${wet.x}% ${wet.y}%)` }}>{s.d(COLS[wet.c])}</svg>}</Thing>)}</div>
+      {wet?.id === id && <WetPic id={`wet-${id}`} pts={wet.pts}>{s.d(COLS[wet.c])}</WetPic>}</Thing>)}</div>
     {Object.keys(COLS).map((c, k) => <Thing key={c} id={c} x={PAINT.pots.x + k * PAINT.pots.gap} y={PAINT.pots.y} w={PAINT.pots.w} z={80} label={`${c} 물감`} drag={i !== 0 && i !== 4} cls={`pot ${wig === c || ask.no === c ? 'no' : ''} ${brush === c ? 'pick' : ''} ${ask.hint === c ? 'want' : ''} ${i === 0 && !seen.includes(c) ? 'call' : ''}`} onTap={() => dip(c)}
       onDrop={(x, y) => { const id = over(x, y); if (id && dip(c)) paint(id, c) }}>{PAINT.potPic[c]}</Thing>)}
     {Object.keys(COLS).map((c, k) => <b key={c} className="spotname" style={{ left: `${PAINT.pots.x + k * PAINT.pots.gap}%` }}>{c}</b>)}
@@ -170,8 +170,8 @@ export function Mission({ day, back, end }: { day: Day; back: () => void; /** �
   }, [i])
   const next = () => setI((n) => Math.min(n + 1, M.n - 1))
   return <div className="room full english mission"><RoomBar back={back}><div className="edots" style={i === M.n - 1 || M.cls === 'picnic' ? { display: 'none' } : undefined}>{Array.from({ length: M.n }, (_, k) => <i key={k} className={k < i ? 'was' : k === i ? 'on' : ''} />)}</div>
-      {i === M.n - 1 && !fin && <Btn label="다 놀았어요" className="go call" onTap={() => setFin(true)}><CheckIcon /></Btn>}</RoomBar>
+      {i === M.n - 1 && !fin && <Btn label="다 놀았어요" className="go call sfin" onTap={() => setFin(true)}><CheckIcon /></Btn>}</RoomBar>
     {fin ? <div className="eplay">{end}</div> : <div className="splay"><div className={`sbox ${M.cls}`} data-phase={i}><M.C i={i} next={next} day={day} made={made} keep={keep} /></div></div>}
-    <Confetti k={yay} />
+    <Confetti k={yay} /><Boom />
   </div>
 }
