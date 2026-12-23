@@ -18,7 +18,10 @@ const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{
 
 export default function English() {
   const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play'>('map'), [day, setDay] = useState<Day | null>(null)
-  const next = nextDay(e), level = LEVELS[0]
+  const next = nextDay(e)
+  // 보여 줄 단계: 하던 날이나 다음에 하면 좋은 날이 있는 단계부터. 잠긴 단계는 없어서 화살표로 어느 단계든 간다
+  const [lv, setLv] = useState(() => Math.max(0, LEVELS.findIndex((l) => l.days.some((d) => d.id === (e.at?.day ?? next?.id))))), level = LEVELS[lv]
+  const turn = (n: number) => { sfx.pop(); setLv(lv + n); say(n > 0 ? '다음 길이야!' : '앞의 길이야!', n > 0 ? 'The next path!' : 'The path before!') }
   useEffect(() => { if (view === 'map') say(e.at ? '어서 와! 하던 영어 모험을 이어서 해 볼까?' : '영어 모험이야! 반짝이는 꽃을 눌러 봐.', e.at ? "Welcome back! Let's keep going." : "Let's play in English! Tap a flower.") }, [view])
   const open = (d: Day) => { if (e.at && e.at.day !== d.id) edit((g) => { g.english = { ...g.english, at: undefined } }); setDay(d); setView('play') }
   if (view === 'play' && day && SCENES[day.id]) return <Mission key={day.id} day={day} back={() => setView('map')} end={<End day={day} back={() => setView('map')} />} />
@@ -27,9 +30,11 @@ export default function English() {
   const seen = Object.keys(e.words).length
   return <div className="room full english"><RoomBar>
       {seen > 0 && <Btn label="내 낱말 카드" onTap={() => { setView('dex'); say('내가 만난 낱말들이야. 눌러서 들어 봐!', 'Here are your words. Tap to listen!') }}><BookIcon /></Btn>}
+      {lv > 0 && <Btn label="앞 단계" className="elv back" onTap={() => turn(-1)}><NextIcon /></Btn>}
+      {lv < LEVELS.length - 1 && <Btn label="다음 단계" className="elv" onTap={() => turn(1)}><NextIcon /></Btn>}
     </RoomBar>
-    <div className="emap">{level.days.map((d) => {
-      const done = !!e.done[d.id], now = (e.at ? e.at.day : next?.id) === d.id, pic = d.kind === 'learn' ? PICS[d.wordIds[0]] : d.kind === 'review' ? <Basket /> : <BookIcon star />
+    <div className="emap" data-level={level.id}>{level.days.map((d) => {
+      const done = !!e.done[d.id], now = (e.at ? e.at.day : next?.id) === d.id, pic = d.kind === 'learn' ? PICS[d.wordIds[0]] : d.kind === 'review' ? <Basket /> : SCENES[d.id] ? <Door /> : <BookIcon star />
       return <button key={d.id} className={`enode ${d.kind} ${done ? 'done' : ''} ${now ? 'now' : ''}`} aria-label={`${d.day}일째 ${d.topicKo}`} data-day={d.id} onClick={() => { sfx.pop(); open(d) }}>{pic}<i>{d.day}</i>{done && <span className="eflower"><CheckIcon /></span>}</button>
     })}</div>
   </div>
@@ -175,7 +180,7 @@ function Book({ pool, done }: { pool: string[]; done: () => void }) {
 
 /** 마무리: 오늘 만난 카드를 다시 눌러 듣는다. 지도로 돌아가거나, 낱말을 만날 수 있는 방으로 놀러 간다 */
 function End({ day, back }: { day: Day; back: () => void }) {
-  const e = useGame((g) => g.s.english), words = day.kind === 'project' ? e.book : day.kind === 'review' ? (day.reviewWordIds ?? []).slice(0, 6) : day.wordIds, room = VISIT[day.id]
+  const e = useGame((g) => g.s.english), words = day.kind === 'project' ? (SCENES[day.id] ? (e.made?.[day.id] ?? []).map((m) => m.split(':')[0]) : e.book) : day.kind === 'review' ? (day.reviewWordIds ?? []).slice(0, 6) : day.wordIds, room = VISIT[day.id]
   const said = useRef(false)
   useEffect(() => { if (!said.current) { said.current = true; say('다 했어! 오늘 만난 영어 카드야. 눌러서 들어 봐!', 'All done! Tap a card to listen.') } }, [])
   return <><div className="erow end">{words.filter((w) => PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); sayEn(day.kind === 'project' ? phrase(w) : shout(w)) }}><Card w={w} /></button>)}</div>

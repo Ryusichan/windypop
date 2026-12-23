@@ -74,8 +74,8 @@ export const DYE = {
   /** 아직 안 칠한 그림의 색. days.css 의 svg.blank 점선도 이 색을 찾아 그린다 */
   blank: PAINT.blank,
   pots: { x: 36, gap: 14, y: 82.5, w: 9.5 },
-  /** 다 칠한 뒤 드레스를 입고 서는 친구. 입은 그림은 분홍뿐이라 색은 필터로 돌려 입힌다 (임시. 색마다 그린 그림이 생기면 바꾼다) */
-  doll: { x: 14.5, y: 67, w: 17, pic: art('doll'), dress: art('wear-dress'), tint: { pink: 'none', green: 'hue-rotate(150deg) saturate(.85)', white: 'grayscale(1) brightness(1.32)' } as Record<string, string> },
+  /** 다 칠한 뒤 드레스를 입고 서는 친구. 입은 그림이 색마다 한 장씩 있다 */
+  doll: { x: 14.5, y: 67, w: 17, pic: art('doll'), dress: { pink: art('wear-dress'), green: art('wear-dress-green'), white: art('wear-dress-white') } as Record<string, ReactNode> },
   potPic: { green: art('dye-green'), pink: art('dye-pink'), white: art('dye-white') } as Record<string, ReactNode>,
   shapes: {
     dress: { x: 50, y: 41.5, w: 22, name: '드레스', d: white('dress') },

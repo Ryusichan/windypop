@@ -19,17 +19,17 @@ import './days.css'
 type Line = [string, string]
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const mix = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[b[i], b[j]] = [b[j], b[i]] } return b }
-const COLORS = ['red', 'blue', 'yellow', 'green', 'pink', 'white'], NUM = ['one', 'two', 'three', 'four', 'five', 'six']
+const COLORS = ['red', 'blue', 'yellow', 'green', 'pink', 'white'], NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 /** 찾으라고 할 때 하는 말: 물건·동물은 "Find the cat.", 색은 "Red!" */
 const findLine = (w: string) => (COLORS.includes(w) ? shout(w) : `Find the ${WORDS[w].text}.`)
-const FREE: Line = ['다 했어! 마음껏 놀아 봐. 다 놀면 초록 단추를 눌러.', 'All done! Play as you like. Tap the green button when you finish.']
+export const FREE: Line = ['다 했어! 마음껏 놀아 봐. 다 놀면 초록 단추를 눌러.', 'All done! Play as you like. Tap the green button when you finish.']
 /** 낱말 그림 단추 줄 (아래쪽). 누르면 그 낱말을 한다 */
-const Chips = ({ words, cls, onTap }: { words: string[]; cls: (w: string) => string; onTap: (w: string) => void }) => <div className="schips">{words.map((w) => <button key={w} type="button" className={`card eword ${cls(w)}`} aria-label={WORDS[w].text} data-w={w} onClick={() => onTap(w)}>{PICS[w]}<b>{WORDS[w].text}</b></button>)}</div>
+export const Chips = ({ words, cls, onTap }: { words: string[]; cls: (w: string) => string; onTap: (w: string) => void }) => <div className="schips">{words.map((w) => <button key={w} type="button" className={`card eword ${cls(w)}`} aria-label={WORDS[w].text} data-w={w} onClick={() => onTap(w)}>{PICS[w]}<b>{WORDS[w].text}</b></button>)}</div>
 
 /* ───────── 찾기 ───────── */
-interface FindCfg { look: FindLook; /** 처음에 하나씩 찾아내는 칸이 있나 (복습 날은 없다) */ meet: boolean; /** 물어볼 낱말 차례. 수를 주면 혼자 찾은 적이 적은 낱말부터 그만큼 고른다 (복습 날) */ asks: string[] | number; sentence?: { s: string; w: string }; tray?: boolean; /** 마지막 것을 찾으면 모두 기뻐하며 하는 말 */ cheer?: string; say: { meet?: Line; ask: Line; sent?: Line } }
-const findN = (c: FindCfg) => (c.meet ? 1 : 0) + (Array.isArray(c.asks) ? c.asks.length : c.asks) + (c.sentence ? 1 : 0) + 1
-function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }) {
+export interface FindCfg { look: FindLook; /** 찾으라는 말을 낱말마다 따로 정할 때 (없으면 "Find the ….") */ line?: Record<string, string>; /** 처음에 하나씩 찾아내는 칸이 있나 (복습 날은 없다) */ meet: boolean; /** 물어볼 낱말 차례. 수를 주면 혼자 찾은 적이 적은 낱말부터 그만큼 고른다 (복습 날) */ asks: string[] | number; sentence?: { s: string; w: string }; tray?: boolean; /** 마지막 것을 찾으면 모두 기뻐하며 하는 말 */ cheer?: string; say: { meet?: Line; ask: Line; sent?: Line } }
+export const findN = (c: FindCfg) => (c.meet ? 1 : 0) + (Array.isArray(c.asks) ? c.asks.length : c.asks) + (c.sentence ? 1 : 0) + 1
+export function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }) {
   const L = cfg.look, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), m = cfg.meet ? 1 : 0
   // 복습 날에 물어볼 낱말은 한 번 정하면 적어 둔다 (하다 나갔다 와도 같은 차례)
   const asks = useMemo(() => { if (Array.isArray(cfg.asks)) return cfg.asks; if (made.length) return made; const e = useGame.getState().s.english.words, all = mix(L.things.map((t) => t.w)), known = all.filter((w) => (e[w]?.n ?? 0) > 0).sort((a, b) => e[a].solo - e[b].solo || e[a].at - e[b].at); return [...known, ...all.filter((w) => !known.includes(w)).map((w) => w + '*')].slice(0, cfg.asks) }, [])
@@ -42,7 +42,7 @@ function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }) {
   const [pos, setPos] = useState<Record<string, [number, number]>>({}), [hop, setHop] = useState<Record<string, number>>({}), [wig, setWig] = useState(''), [full, setFull] = useState(false)
   // 마음대로 칸: 친구를 숨는 곳(집·풀숲·나무)에 끌어다 놓으면 숨고, 그곳을 누르면 다시 나온다. 한 번에 한 친구만 숨는다
   const [hid, setHid] = useState<{ id: string; at: string } | null>(null), covers = things.filter((t) => t.cover).map((t) => t.cover!)
-  const line = asking ? findLine(plan[a]) : cfg.sentence?.s ?? '', ask = useAsk(busy ? null : asking ? plan[a] : sent && !full ? cfg.sentence!.w : null, () => sayEn(line), show)
+  const line = asking ? cfg.line?.[plan[a]] ?? findLine(plan[a]) : cfg.sentence?.s ?? '', ask = useAsk(busy ? null : asking ? plan[a] : sent && !full ? cfg.sentence!.w : null, () => sayEn(line), show)
   useEffect(() => {
     if (cfg.meet && i === 0) tell(...cfg.say.meet!)
     else if (asking) { if (a === 0) tell(cfg.say.ask[0], cfg.say.ask[1], line); else later(() => sayEn(line), 500) }
@@ -138,8 +138,8 @@ function Dye({ i, next, made, keep }: SceneProps) {
       {wet?.id === id && <svg viewBox="0 0 100 100" className="swet" style={{ clipPath: `circle(${6 + wet.p * wet.p * 112}% at ${wet.x}% ${wet.y}%)` }}>{s.d(COLS[wet.c])}</svg>}</Thing>)}
     {Object.keys(COLS).map((c, k) => <Thing key={c} id={c} x={P.x + k * P.gap} y={P.y} w={P.w} z={80} label={`${c} 물감`} drag={i !== 0 && i !== 4} cls={`pot ${wig === c || ask.no === c ? 'no' : ''} ${brush === c ? 'pick' : ''} ${ask.hint === c ? 'want' : ''} ${i === 0 && !seen.includes(c) ? 'call' : ''}`} onTap={() => dip(c)}
       onDrop={(x, y) => { const id = over(x, y); if (id && dip(c)) paint(id, c) }}>{DYE.potPic[c]}</Thing>)}
-    {/* 마음대로 칸: 친구가 내가 칠한 드레스를 입고 서 있다. 드레스 색을 바꾸면 친구 옷도 바뀐다 (옷 그림은 임시로 10일째 것에 색을 입힌다) */}
-    {free && <div className="sdeco sdoll" data-c={on.dress ?? ''} style={{ left: `${DYE.doll.x}%`, top: `${DYE.doll.y}%`, width: `${DYE.doll.w}%`, zIndex: 40 }}>{DYE.doll.pic}{on.dress && <span key={on.dress} className="swear" style={{ filter: DYE.doll.tint[on.dress] }}>{DYE.doll.dress}</span>}</div>}
+    {/* 마음대로 칸: 친구가 내가 칠한 드레스를 입고 서 있다. 드레스 색을 바꾸면 친구 옷도 바뀐다 */}
+    {free && <div className="sdeco sdoll" data-c={on.dress ?? ''} style={{ left: `${DYE.doll.x}%`, top: `${DYE.doll.y}%`, width: `${DYE.doll.w}%`, zIndex: 40 }}>{DYE.doll.pic}{on.dress && <span key={on.dress} className="swear">{DYE.doll.dress[on.dress]}</span>}</div>}
     {Object.keys(COLS).map((c, k) => <b key={c} className="spotname" style={{ left: `${P.x + k * P.gap}%` }}>{c}</b>)}</div>
     {free && hist.length > 0 && <Btn label="되돌리기" className="sundo" onTap={undo}><UndoIcon /></Btn>}
     {i === 4 && <Slot s={DYE_S} w={DYE_W} pic={full ? DYE.potPic[DYE_W] : null} />}
@@ -148,9 +148,9 @@ function Dye({ i, next, made, keep }: SceneProps) {
 
 /* ───────── 세어 담기 ───────── */
 interface Order { n: number; color?: string; /** 주문하는 손님 (낱말 그림) */ guest?: string }
-interface CountCfg { look: CountLook; /** 세는 것의 이름 (하나일 때) */ noun: string; /** 처음 만나는 수 낱말 (복습 날은 비운다) */ words: string[]; orders: Order[]; sentence?: { s: string; w: string; n: number }; /** 다 담으면 공이 굴러다니며 논다 */ fun?: boolean; /** 마지막 주문을 마치면 하는 말 */ cheer?: string; say: { meet?: Line; ask: Line; sent?: Line } }
-const countN = (c: CountCfg) => (c.words.length ? 1 : 0) + c.orders.length + (c.sentence ? 1 : 0) + 1
-function Count({ i, next, cfg }: SceneProps & { cfg: CountCfg }) {
+export interface CountCfg { look: CountLook; /** 세는 것의 이름 (하나일 때) */ noun: string; /** 처음 만나는 수 낱말 (복습 날은 비운다) */ words: string[]; orders: Order[]; sentence?: { s: string; w: string; n: number }; /** 다 담으면 공이 굴러다니며 논다 */ fun?: boolean; /** 마지막 주문을 마치면 하는 말 */ cheer?: string; say: { meet?: Line; ask: Line; sent?: Line } }
+export const countN = (c: CountCfg) => (c.words.length ? 1 : 0) + c.orders.length + (c.sentence ? 1 : 0) + 1
+export function Count({ i, next, cfg }: SceneProps & { cfg: CountCfg }) {
   const L = cfg.look, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), m = cfg.words.length ? 1 : 0
   const o = i - m, ordering = o >= 0 && o < cfg.orders.length, sent = !!cfg.sentence && o === cfg.orders.length, free = o === cfg.orders.length + (cfg.sentence ? 1 : 0)
   /** 다 만든 장식: 물건 번호 → 걸린 자리. 하다 나갔다 오면 그 색의 앞에서부터 걸려 있는 것으로 한다 */

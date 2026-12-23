@@ -10,9 +10,11 @@ const cheek = (x: number, y: number) => <circle cx={x} cy={y} r="4.5" fill="#ffb
 /** 물감 얼룩 (색 낱말) */
 const blob = (c: string, edge?: string) => S(<><path d="M50 12c14-3 30 6 34 22 3 12-1 20 2 30 3 11-9 22-24 22-10 0-14-6-24-6-13 0-24-8-25-22-1-12 7-16 8-26 2-13 15-18 29-20z" fill={c} stroke={edge} strokeWidth={edge ? 3 : 0} /><ellipse cx="38" cy="34" rx="9" ry="5" fill="#fff" opacity=".55" transform="rotate(-25 38 34)" /></>)
 /** 점으로 보여 주는 수 (주사위처럼) */
-const DOTS: [number, number][][] = [[], [[50, 50]], [[34, 34], [66, 66]], [[30, 30], [50, 50], [70, 70]], [[33, 33], [67, 33], [33, 67], [67, 67]], [[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]], [[33, 27], [67, 27], [33, 50], [67, 50], [33, 73], [67, 73]]]
-const COL = ['', '#ff8fa3', '#ffb86b', '#ffd166', '#7fcf9a', '#7fbde6', '#b79cf0']
-const num = (n: number) => S(<><rect x="10" y="10" width="80" height="80" rx="20" fill="#fff" stroke="#f3dccf" strokeWidth="3" />{DOTS[n].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill={COL[n]} />)}</>)
+const DOTS: [number, number][][] = [[], [[50, 50]], [[34, 34], [66, 66]], [[30, 30], [50, 50], [70, 70]], [[33, 33], [67, 33], [33, 67], [67, 67]], [[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]], [[33, 27], [67, 27], [33, 50], [67, 50], [33, 73], [67, 73]],
+  [[28, 26], [50, 26], [72, 26], [50, 50], [28, 74], [50, 74], [72, 74]], [[28, 26], [50, 26], [72, 26], [39, 50], [61, 50], [28, 74], [50, 74], [72, 74]], [[28, 26], [50, 26], [72, 26], [28, 50], [50, 50], [72, 50], [28, 74], [50, 74], [72, 74]],
+  [[26, 22], [50, 22], [74, 22], [38, 41], [62, 41], [38, 60], [62, 60], [26, 79], [50, 79], [74, 79]]]
+const COL = ['', '#ff8fa3', '#ffb86b', '#ffd166', '#7fcf9a', '#7fbde6', '#b79cf0', '#ff8fa3', '#ffb86b', '#7fcf9a', '#7fbde6']
+const num = (n: number) => S(<><rect x="10" y="10" width="80" height="80" rx="20" fill="#fff" stroke="#f3dccf" strokeWidth="3" />{DOTS[n].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={n > 6 ? 7.5 : 9} fill={COL[n]} />)}</>)
 /** 작은 아이 (움직임 낱말). 팔다리만 바꿔 그린다 */
 const kid = (legs: ReactNode, arms: ReactNode, y = 0, more?: ReactNode) => S(<>{more}<g transform={`translate(0 ${y})`}><g fill="none" stroke="#ffd9bd" strokeWidth="8" strokeLinecap="round">{arms}</g><g fill="none" stroke="#8fb9e0" strokeWidth="9" strokeLinecap="round">{legs}</g><rect x="38" y="42" width="24" height="26" rx="10" fill="#ff9db5" /><circle cx="50" cy="28" r="15" fill="#ffe2d0" /><path d="M35 26c0-12 30-12 30 0-6-6-24-6-30 0z" fill="#7a5340" />{eye(44, 30, 2.4)}{eye(56, 30, 2.4)}{smile(50, 34, 4)}</g></>)
 const hand = (x: number, y: number, r = 0) => <g transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-9 14V-4c0-5 6-5 6 0v-9c0-5 6-5 6 0v9-7c0-5 6-5 6 0v9-4c0-5 6-5 6 0v15c0 12-8 18-16 18S-9 26-9 14l-7-8c-3-4 2-8 5-5z" fill="#ffd9bd" stroke="#f3b79b" strokeWidth="2.5" strokeLinejoin="round" /></g>
@@ -41,12 +43,30 @@ const DRAWN: Record<string, ReactNode> = {
   thank_you: S(<><rect x="26" y="44" width="48" height="36" rx="8" fill="#ffc2d1" /><rect x="22" y="36" width="56" height="14" rx="6" fill="#ff9db5" /><rect x="45" y="36" width="10" height="44" fill="#ffe08a" /><path d="M50 36c-14 0-18-14-9-14 6 0 9 9 9 14 0-5 3-14 9-14 9 0 5 14-9 14z" fill="#ffe08a" /><path d="M76 12c-5-7-15-1-10 7l10 10 10-10c5-8-5-14-10-7z" fill="#ff6b8b" /><path d="M14 84c6-8 16-10 24-6M86 84c-6-8-16-10-24-6" fill="none" stroke="#ffd9bd" strokeWidth="9" strokeLinecap="round" /></>),
 }
 
+/* ── 2단계 낱말의 임시 그림 ── 진짜 그림이 오기 전까지 쓰는 자리 표시다. word/낱말.webp 를 넣으면 저절로 그 그림으로 바뀐다.
+   수는 점, 크기는 큰 공·작은 공, 기분은 인형 얼굴로 그렸고, 나머지는 낱말을 적은 동그라미다. */
+const PH_COL = ['#ffd9e2', '#ffe6bf', '#fff1b8', '#d5f0dc', '#d3e9fb', '#e6dcfb']
+export const ph = (t: string, k = 0) => S(<><circle cx="50" cy="50" r="42" fill={PH_COL[k % 6]} stroke="#fff" strokeWidth="4" /><text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 6 ? 17 : t.length > 4 ? 21 : 27} fontWeight="800" fill="#8a6a6a" fontFamily="'Baloo 2', system-ui, sans-serif">{t}</text></>)
+const face = (c: string, eyes: ReactNode, mouth: ReactNode, more?: ReactNode) => S(<><circle cx="50" cy="52" r="38" fill={c} />{cheek(26, 62)}{cheek(74, 62)}{eyes}{mouth}{more}</>)
+const line = (d: string) => <path d={d} fill="none" stroke="#5a3a2a" strokeWidth="3.5" strokeLinecap="round" />
+const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'paper', 'open', 'close', 'look', 'in', 'on', 'under', 'up', 'down', 'here', 'family', 'friend', 'teacher']
+const TEMP: Record<string, ReactNode> = {
+  seven: num(7), eight: num(8), nine: num(9), ten: num(10),
+  big: S(<><circle cx="50" cy="50" r="42" fill="#7fbde6" /><circle cx="34" cy="32" r="8" fill="#fff" opacity=".6" /></>),
+  small: S(<><circle cx="50" cy="62" r="17" fill="#ffb86b" /><circle cx="44" cy="55" r="4" fill="#fff" opacity=".6" /></>),
+  happy: face('#ffe2a8', <>{eye(37, 48)}{eye(63, 48)}</>, smile(50, 60, 11)),
+  // 시무룩한 얼굴: 눈물·찡그림 없이 입꼬리만 살짝 내렸다 (우는 얼굴은 쓰지 않는다)
+  sad: face('#cfe3f5', <>{eye(37, 50)}{eye(63, 50)}</>, line('M40 68q10 -7 20 0')),
+  sleepy: face('#e6dcfb', <>{line('M30 50q7 6 14 0')}{line('M56 50q7 6 14 0')}</>, <ellipse cx="50" cy="66" rx="4" ry="5" fill="#5a3a2a" />, <text x="80" y="24" fontSize="20" fontWeight="800" fill="#b79cf0" fontFamily="system-ui">z</text>),
+  ...Object.fromEntries(PH_WORDS.map((w, k) => [w, ph(w, k)])),
+}
+
 /** 받아 온 그림 (tools/english-pics.mjs 가 공개 그림 묶음에서 받아 둔 것). 있으면 직접 그린 것보다 먼저 쓴다 */
 const GOT = import.meta.glob('./emoji/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 /** 보호자가 준 낱말 그림 (word/낱말.webp, 출처는 docs/소스와라이선스.md). 있으면 이것을 가장 먼저 쓴다 */
 const GIVEN = import.meta.glob('./word/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const imgs = (g: Record<string, string>, cut: number, end: number) => Object.fromEntries(Object.entries(g).map(([f, u]) => [f.slice(cut, end), <img key={f} src={u} alt="" draggable={false} />]))
-export const PICS: Record<string, ReactNode> = { ...DRAWN, ...imgs(GOT, 8, -4), ...imgs(GIVEN, 7, -5) }
+export const PICS: Record<string, ReactNode> = { ...DRAWN, ...TEMP, ...imgs(GOT, 8, -4), ...imgs(GIVEN, 7, -5) }
 
 /** 화면 단추 그림 */
 export const Sound = () => S(<><path d="M18 40h14l20-16v52L32 60H18z" fill="#fff" /><path d="M62 38c6 6 6 18 0 24M72 28c12 12 12 32 0 44" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" /></>)

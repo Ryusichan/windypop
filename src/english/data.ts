@@ -22,7 +22,7 @@ export const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 export const shout = (id: string) => cap(WORDS[id].text) + '!'
 const AN = /^[aeiou]/
 /** 낱말이 든 짧은 문장 (그림책·마무리). 사물은 It's a …, 색은 It's …, 수·움직임·인사는 낱말 그대로 */
-const KIND: Record<string, string[]> = { thing: ['apple', 'ball', 'cat', 'dog', 'rabbit', 'bird', 'book', 'cup', 'bag', 'hat', 'shoe', 'dress'], color: ['red', 'blue', 'yellow', 'green', 'pink', 'white'] }
+const KIND: Record<string, string[]> = { thing: ['apple', 'ball', 'cat', 'dog', 'rabbit', 'bird', 'book', 'cup', 'bag', 'hat', 'shoe', 'dress', 'door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon'], color: ['red', 'blue', 'yellow', 'green', 'pink', 'white'] }
 export const phrase = (id: string) => { const t = WORDS[id].text; return KIND.thing.includes(id) ? `It's ${AN.test(t) ? 'an' : 'a'} ${t}.` : KIND.color.includes(id) ? `It's ${t}.` : cap(t) + '!' }
 
 /** 그날 놀고 나서 가 볼 방 (영어로 들은 것을 진짜 놀이에서 만난다). 가지 않아도 된다 */

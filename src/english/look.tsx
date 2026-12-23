@@ -10,10 +10,10 @@ export interface Spot { x: number; y: number; w: number; pic: ReactNode }
 // 그림은 scene/picnic-*.webp (받은 그림을 tools 없이 잘라 넣었다. 출처는 docs/소스와라이선스.md).
 // 그림은 모두 세로로 긴 편이라 네모 칸의 바닥에 닿는다. 바닥 그림자는 english.css 가 깐다.
 export const PICNIC = {
-  /** 배경 (하늘·성·초원)과 돗자리. 배경은 화면을 꽉 채우고 넘치는 위아래는 잘린다 */
+  /** 배경 (하늘·성·초원)과 돗자리. 배경은 넓은 그림(2:1)이고 가운데 4:3 이 예전 그림이다. 넓은 화면에서는 양옆이 더 보인다 */
   bg: <>{art('picnic-bg', 'sbg')}{art('picnic-mat', 'smat')}</>,
   tree: { x: 17, y: 36, w: 32, pic: art('picnic-tree') } as Spot,
-  /** 풀숲은 가로로 넓다 (가로 10 : 세로 7). 아직 받은 그림이 없어 나무의 잎 덩어리를 쓴다 */
+  /** 풀숲은 가로로 넓다 (가로 10 : 세로 7). */
   bush: { x: 50, y: 56, w: 25, pic: art('picnic-bush') } as Spot,
   basket: { x: 80, y: 68, w: 16, pic: art('picnic-basket') } as Spot,
   /** 사과: 나무에서 떨어지는 자리(drop), 바구니에 담긴 자리(in), 더 떨어지는 사과들의 자리(more) */

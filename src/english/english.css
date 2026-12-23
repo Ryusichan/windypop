@@ -28,6 +28,7 @@
 .enode.done { background: #eefaf1; box-shadow: 0 0 0 5px #a8e0bb, 0 8px 18px #2f7a4a22; } .enode.done i { background: #7fcf9a; }
 .enode.now { animation: call 1.4s ease-in-out infinite; box-shadow: 0 0 0 6px #ffd166, 0 8px 18px #a8604022; } .enode.now i { background: #ffb347; }
 .eflower { position: absolute; right: -4%; bottom: -4%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: #7fcf9a; padding: 5%; }
+.elv.back svg { transform: scaleX(-1); }
 @media (orientation: portrait) { .emap { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* 하루 놀이 */
@@ -130,6 +131,8 @@
 .sthing img, .sslot img { object-fit: contain; object-position: 50% 100%; }
 /* 배경은 화면을 꽉 채운다. 넘치는 곳은 잘리는데, 성과 초원이 남도록 조금 위·오른쪽을 본다 */
 img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대폰 가로)이든 세로 화면이든 빈 띠가 남지 않게 놀이 자리를 꽉 채운다 */ .sbox.picnic, .sbox.paint { max-width: none; max-height: none; }
+/* 피크닉 배경은 넓은 그림(2:1)이다. 가운데 4:3(--w)을 예전처럼 화면에 맞추되 넓은 화면에서는 덜 키워서 양옆 그림이 더 보이게 한다 */
+.sbox.picnic img.sbg { --w: max(min(max(100cqw, 133.334cqh), 178cqh), 75cqw); inset: auto; left: calc((100cqw - var(--w)) * .72 - var(--w) * .25); top: calc((100cqh - var(--w) * .75) * .32); width: calc(var(--w) * 1.5); height: calc(var(--w) * .75); max-width: none; object-fit: fill; }
 .smat { position: absolute; left: 80%; top: 76%; width: 40%; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 5px 5px #24402a55); }
 /* 물건마다 바닥 그림자 (바구니에 담긴 사과와 숨은 공은 빼고) */
 .sbox.picnic .sthing::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -4%; height: 15%; border-radius: 50%; background: radial-gradient(closest-side, #24402a80, #24402a00); pointer-events: none; }
