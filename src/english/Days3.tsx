@@ -60,6 +60,7 @@ function Cook({ i, next }: SceneProps) {
   const near = (px: number, py: number) => Math.abs(px - L.bowl.x) < L.bowl.w * 0.55 && Math.abs(py - L.bowl.y) < L.bowl.w * 0.7
   return <>
     <div className="slay2">{L.bg}
+    {L.deco.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
     <Thing id="bowl" x={L.bowl.x} y={L.bowl.y} w={L.bowl.w} z={20} label="반죽 그릇" cls={`scook ${rubbing && !busy ? 'ready' : ''}`} onTap={() => sfx.tap()} onRub={rub}>
       <span key={hop.bowl ?? 0} className={hop.bowl ? 'shop' : ''}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f8b8cc" /><circle cx="50" cy="50" r="38" fill={poured ? '#fff3c4' : '#fffaf0'} />
         <g transform={`rotate(${spin} 50 50)`}>{poured && <path d="M50 22c16 0 26 12 26 26s-12 22-24 20-18-12-16-22 12-14 20-10" fill="none" stroke="#ffd98a" strokeWidth="5" strokeLinecap="round" />}<circle cx="38" cy="42" r="7" fill="#ffc94d" /><circle cx="60" cy="58" r="7" fill="#ffc94d" /></g></svg></span></Thing>
@@ -103,6 +104,7 @@ function Feed({ i, next }: SceneProps) {
   const wish = L.foods.find((f) => f.w === 'want')!
   return <>
     <div className="slay2">{L.bg}
+    {L.deco.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
     <Thing id="friend" x={L.friend.x} y={L.friend.y} w={L.friend.w} z={10} label="친구" cls="tall" onTap={() => { bump('friend'); sfx.tap() }}><span key={hop.friend ?? 0} className={hop.friend ? 'shop' : ''}>{L.friend.pic}</span></Thing>
     {i === 3 && !gone.includes('want') && <div className="sdeco swish" style={{ left: `${L.friend.x - 13}%`, top: `${L.friend.y - 20}%`, width: '11%', zIndex: 12 }}>{wish.pic}</div>}
     {L.foods.filter((f) => !gone.includes(f.w)).map((f) => <Thing key={f.w} id={f.w} x={f.x} y={f.y} w={f.size} z={40} label={f.name} drag={i >= 1 && i !== 4} cls={`${ask.no === f.w ? 'no' : ''} ${stepWord && ask.hint === f.w ? 'want' : ''}`} onTap={() => give(f.w)} onDrop={(px, py) => { if (near(px, py)) give(f.w); else sfx.pop() }}>{f.pic}</Thing>)}</div>
