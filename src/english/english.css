@@ -101,7 +101,9 @@
    가운데 큰 ✓ 는 그림일 뿐 눌리지 않는다 (가운데에서 눌리면 아이가 놀던 그림을 누르려다 놀이를 끝내 버린다) */
 .english .btn.sfin { --f: clamp(64px, 11vmin, 84px); --dy: calc(50vh - 10px - var(--st, 0px) - var(--f) / 2); position: fixed; left: 50%; top: calc(10px + var(--st, 0px)); width: var(--f); height: var(--f); margin-left: calc(var(--f) / -2); animation: call 1.4s ease-in-out 2.3s infinite; }
 .english .btn.sfin::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: #7fcf9a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 62% no-repeat; box-shadow: 0 8px 18px #2f7a4a33; animation: sfin 2.2s cubic-bezier(.3, .8, .4, 1) both; }
-@keyframes sfin { 0% { transform: translateY(var(--dy)) scale(0); opacity: 1; } 12%, 60% { transform: translateY(var(--dy)) scale(1.9); opacity: 1; } 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes sfin { 0% { transform: translate(var(--dx, 0px), var(--dy)) scale(0); opacity: 1; } 12%, 60% { transform: translate(var(--dx, 0px), var(--dy)) scale(1.9); opacity: 1; } 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+/* 휴대폰처럼 낮은 화면은 위 가운데에 그림이 닿아 있어, 끝 단추를 오른쪽 위(구름 단추 옆)로 둔다. 가운데의 큰 ✓ 가 그리로 날아간다 */
+@media (max-height: 500px) { .english .btn.sfin { --r: calc(20px + var(--sr, 0px) + var(--b)); --dx: calc(var(--r) + var(--f) / 2 - 50vw); left: auto; right: var(--r); margin-left: 0; } }
 /* 맞혔을 때의 폭죽: 닿은 자리에서 색 조각이 사방으로 퍼지고 둥근 빛이 두 번 번진다 */
 .sboom { position: fixed; inset: 0; z-index: 61; pointer-events: none; overflow: hidden; }
 .sboom > div { position: absolute; width: 0; height: 0; }
