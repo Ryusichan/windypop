@@ -72,8 +72,8 @@ function Picnic({ i, next }: SceneProps) {
   const cls = (id: string) => `${wig === id || ask.no === id ? 'no' : ''} ${ask.hint === id ? 'want' : ''}`
   return <>
     {P.bg}
-    <Thing id="tree" x={P.tree.x} y={P.tree.y} w={P.tree.w} z={20} label="사과나무" cls={`${cls('tree')} ${i === 0 ? 'sway' : ''}`} onTap={tree}>{P.tree.pic}</Thing>
-    <Thing id="bush" x={P.bush.x} y={P.bush.y} w={P.bush.w} z={30} label="풀숲" cls={`wide ${cls('bush')} ${i === 2 ? 'sway' : ''}`} onTap={bush}>{P.bush.pic}</Thing>
+    <Thing id="tree" x={P.tree.x} y={P.tree.y} w={P.tree.w} z={20} label="사과나무" cls={`${cls('tree')} ${i === 0 ? 'swob' : ''}`} onTap={tree}>{P.tree.pic}</Thing>
+    <Thing id="bush" x={P.bush.x} y={P.bush.y} w={P.bush.w} z={30} label="풀숲" cls={`wide ${cls('bush')} ${i === 2 ? 'swob' : ''}`} onTap={bush}>{P.bush.pic}</Thing>
     <Thing id="basket" x={BASKET[0]} y={BASKET[1]} w={P.basket.w} z={66} label="바구니" cls={`${cls('basket')} ${held >= 0 || i === 1 ? 'call' : ''}`} onTap={basket}>{P.basket.pic}</Thing>
     {apples.map((a, k) => <Thing key={k} id={`apple${k}`} x={a.x} y={a.y} w={P.apple.w} z={a.in ? 60 : undefined} label="사과" cls={`drop ${a.in ? 'in' : ''} ${held === k ? 'pick' : ''} ${cls('apple')}`} drag={!a.in && (i === 1 || free)} onTap={() => apple(k)}
       onDrop={(x, y) => (Math.abs(x - BASKET[0]) < 12 && Math.abs(y - BASKET[1]) < 20 ? put(k) : (setApples(apples.map((q, n) => (n === k ? { x: clamp(x, 6, 94), y: ground(y) } : q))), sfx.pop()))}>{P.apple.pic}</Thing>)}

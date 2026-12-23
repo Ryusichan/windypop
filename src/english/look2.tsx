@@ -7,9 +7,9 @@ import { PICS } from './pics'
 import { PAINT, PICNIC, white } from './look'
 
 /** 찾기 놀이의 물건 하나. home: 처음 자리, dest: 영어를 듣고 고르면 옮겨 가는 자리, cover: 그 뒤에 숨어 있는 것(누르면 나온다) */
-export interface FThing { id: string; w: string; name: string; pic: ReactNode; /** dest 에 가 있을 때의 그림 (인형이 입은 모습). 3:4 틀로 그린다 */ worn?: ReactNode; size: number; home: [number, number]; dest?: [number, number]; destSize?: number; z?: number; cover?: { id: string; label: string; pic: ReactNode; x: number; y: number; w: number; wide?: boolean } }
+export interface FThing { id: string; w: string; name: string; pic: ReactNode; /** dest 에 가 있을 때의 그림 (인형이 입은 모습). 3:4 틀로 그린다 */ worn?: ReactNode; /** dest 에 가 있을 때 바뀌는 그림 (정사각 틀. 침대에 누운 인형처럼) */ at?: ReactNode; /** 서 있는 사람 그림: 칸을 3:4 로 세워 옆 사람과 누르는 곳이 겹치지 않게 한다 */ tall?: boolean; size: number; home: [number, number]; dest?: [number, number]; destSize?: number; z?: number; cover?: { id: string; label: string; pic: ReactNode; x: number; y: number; w: number; wide?: boolean } }
 export interface Deco { x: number; y: number; w: number; z?: number; pic: ReactNode }
-export interface FindLook { cls: string; bg: ReactNode; things: FThing[]; deco?: Deco[] }
+export interface FindLook { cls: string; bg: ReactNode; things: FThing[]; deco?: Deco[]; /** 문장 칸을 비켜 놓을 쪽 ('l' 왼쪽, 'r' 오른쪽). 없으면 가운데 */ slot?: string }
 
 const dog = blink('dog'), rabbit = blink('rabbit')
 
@@ -43,8 +43,8 @@ export const MEADOW: FindLook = {
 export const ROOM: FindLook = {
   cls: 'room', bg: art('room-bg', 'sbg'),
   things: [
-    { id: 'book', w: 'book', name: '책', pic: PICS.book, size: 12, home: [31, 76], dest: [23, 30.5] },
-    { id: 'cup', w: 'cup', name: '컵', pic: PICS.cup, size: 10, home: [69, 77], dest: [77, 42.5] },
+    { id: 'book', w: 'book', name: '책', pic: PICS.book, size: 12, home: [31, 73], dest: [23, 30.5] },
+    { id: 'cup', w: 'cup', name: '컵', pic: PICS.cup, size: 10, home: [69, 74], dest: [77, 42.5] },
     { id: 'bag', w: 'bag', name: '가방', pic: PICS.bag, size: 16, home: [87, 68], dest: [50, 69], z: 60 },
   ],
 }
@@ -55,14 +55,14 @@ const WEAR: FThing[] = [
 ]
 /** 옷을 입는 인형: 거울 앞에 서 있다. 입은 그림(wear-*.webp)은 인형과 같은 3:4 틀이라 같은 자리·같은 크기로 겹치면 몸에 맞는다 (아래부터 신발·드레스·모자) */
 const DOLL: Deco[] = [{ x: 68.5, y: 54, w: 23, z: 50, pic: art('doll') }]
-export const CLOSET: FindLook = { cls: 'room closet', bg: art('closet-bg', 'sbg'), things: WEAR, deco: DOLL }
+export const CLOSET: FindLook = { cls: 'room closet', bg: art('closet-bg', 'sbg'), things: WEAR, deco: DOLL, slot: 'l' }
 /* 11일째: 가방 챙기고 옷 입히기 (여섯 낱말) */
 export const TRIP: FindLook = {
   cls: 'room closet', bg: art('closet-bg', 'sbg'), deco: DOLL,
   things: [...WEAR,
     { id: 'bag', w: 'bag', name: '가방', pic: PICS.bag, size: 14, home: [40, 76], z: 60 },
-    { id: 'book', w: 'book', name: '책', pic: PICS.book, size: 10, home: [85, 67], dest: [34.5, 79], destSize: 7 },
-    { id: 'cup', w: 'cup', name: '컵', pic: PICS.cup, size: 9, home: [50, 84], dest: [45.5, 80], destSize: 6.5 },
+    { id: 'book', w: 'book', name: '책', pic: PICS.book, size: 10, home: [85, 67], dest: [37, 68.5], destSize: 7, z: 55 },
+    { id: 'cup', w: 'cup', name: '컵', pic: PICS.cup, size: 9, home: [50, 84], dest: [43.5, 69], destSize: 6.5, z: 55 },
   ],
 }
 
@@ -95,7 +95,7 @@ export const SHOP: CountLook = { cls: 'count', bg: YARD, pool: grid([15, 25.5, 3
 export const SLIDE: CountLook = { cls: 'count', bg: YARD, pool: grid([12, 21, 30, 39], [50, 61.5]), plate: PLATE, itemW: 8, item: () => PICNIC.ball.pic, bell: BELL }
 /** 색 공 (scene/ball-*.webp) */
 const cball = (c = 'pink') => art('ball-' + c)
-export const FEST: CountLook = { cls: 'count', bg: YARD, pool: grid([12, 21, 30, 39], [47.5, 55.5, 63.5]), plate: PLATE, itemW: 7.5, item: cball, colors: ['green', 'green', 'green', 'green', 'pink', 'pink', 'pink', 'pink', 'white', 'white', 'white', 'white'], bell: BELL, hang: { x: 33, y: 17, gap: 6.5, row: 8.5, w: 5.5 } }
+export const FEST: CountLook = { cls: 'count', bg: YARD, pool: grid([12, 21, 30, 39], [46.5, 56, 65.5]), plate: PLATE, itemW: 7, item: cball, colors: ['green', 'green', 'green', 'green', 'pink', 'pink', 'pink', 'pink', 'white', 'white', 'white', 'white'], bell: BELL, hang: { x: 33, y: 17, gap: 6.5, row: 8.5, w: 5.5 } }
 
 /* ── 13일째: 마을 친구와 인사 ── */
 export const GATE = {

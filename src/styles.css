@@ -58,7 +58,7 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
   .room { --tw: clamp(320px, 50vw, 460px); }
   .tabs { gap: 5px; padding: 3px 5px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
-  .dot { width: 46px; height: 46px; }
+  .dot { width: 56px; height: 56px; }
 }
 
 /* ---- 무대 아래·옆 단추 ---- */

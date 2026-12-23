@@ -34,8 +34,11 @@ export const PICNIC = {
 // 그림은 scene/paint-*.webp (보호자가 준 것). 칠할 그림은 흰 그림 한 장씩이고, 색은 여기서 그 모양대로 입힌다 (명암은 남는다).
 const BLANK = '#f6f1ec'
 /** 흰 그림 k 를 색 c 로 칠한 것 (100×100 안). c 가 BLANK 면 칠하지 않은 흰 그림 그대로 */
-export const white = (k: string) => (c: string) => <><defs><mask id={`pm-${k}`} style={{ maskType: 'alpha' }}><image href={artSrc(`paint-${k}`)} width="100" height="100" /></mask></defs>
-  <image href={artSrc(`paint-${k}`)} width="100" height="100" />{c !== BLANK && <rect width="100" height="100" fill={c} mask={`url(#pm-${k})`} style={{ mixBlendMode: 'multiply' }} />}</>
+// 색은 그림 자체에 거름(filter)으로 입힌다: 색을 그림의 모양(투명하지 않은 곳)대로 오려서 그림에 곱한다.
+// 예전에는 네모(rect)를 가리개(mask)로 오렸는데, 가리개가 안 먹는 기기에서는 그림 둘레 네모까지 칠해졌다.
+export const white = (k: string) => (c: string) => { const id = `pf-${k}-${c.replace('#', '')}`; return <>
+  {c !== BLANK && <defs><filter id={id} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB"><feFlood floodColor={c} result="f" /><feComposite in="f" in2="SourceAlpha" operator="in" result="t" /><feBlend in="t" in2="SourceGraphic" mode="multiply" /></filter></defs>}
+  <image href={artSrc(`paint-${k}`)} width="100" height="100" filter={c !== BLANK ? `url(#${id})` : undefined} /></> }
 export const PAINT = {
   /** 그림방 배경 (가운데에 빈 캔버스). 칠할 그림들과 함께 그림판(.slay) 안에 놓여 같이 커지고 같이 잘린다 */
   bg: art('paint-bg', 'sbg'),

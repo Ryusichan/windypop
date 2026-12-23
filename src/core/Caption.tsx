@@ -7,8 +7,9 @@ import './caption.css'
  *  화면은 폭마다 한 번만 재고(가운데·옆), 나머지는 셈으로 한다 (말이 나올 때마다 불리므로 가벼워야 한다) */
 function place(el: HTMLElement) {
   const H = innerHeight, W = innerWidth
-  const spots = [...document.querySelectorAll<HTMLElement>('button, [role=button]')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H)
-  const hits = (l: number, t: number, w: number, h: number) => spots.reduce((n, r) => n + Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top)), 0)
+  // 위쪽 띠의 단추(뒤로·다시 듣기)와 문장 칸은 꼭 보여야 하니 훨씬 무겁게 센다. 놀이 그림은 조금 가려도 된다
+  const spots = [...document.querySelectorAll<HTMLElement>('button, [role=button], .ssay, .sstrip')].map((b) => ({ r: b.getBoundingClientRect(), k: b.closest('.bar') ? 40 : b.matches('.ssay, .sstrip') ? 6 : 1 })).filter(({ r }) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H)
+  const hits = (l: number, t: number, w: number, h: number) => spots.reduce((n, { r, k }) => n + k * Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top)), 0)
   let best: { x: number; t: number; w: string; n: number } | null = null
   // 가운데 → 왼쪽 → 오른쪽 (옆에 놓을 때는 폭을 줄인다), 위에서 아래로
   for (const [x, w] of [[50, ''], [32, '56vw'], [68, '56vw']] as const) {

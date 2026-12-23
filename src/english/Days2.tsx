@@ -6,9 +6,9 @@
 //  집 꾸미기(MyHome): 가구를 마음대로 놓는다 (14일)
 // 어느 틀이든 차례는 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look3.tsx (지금은 임시 그림).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useGame } from '../core/store'
-import { Btn, UndoIcon } from '../core/ui'
-import { sayEn } from '../core/voice'
+import { award, keepPhoto, useGame } from '../core/store'
+import { Btn, CameraIcon, CheckIcon, UndoIcon } from '../core/ui'
+import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { WORDS, phrase, shout } from './data'
 import { PICS } from './pics'
@@ -16,6 +16,7 @@ import { note } from './note'
 import { Slot, Thing, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
 import { Chips, Count, FREE, Find, countN, findN, type CountCfg, type FindCfg } from './Days'
 import { AIR, ALL6, DESK, DOORS, FACES, FURN, HOUSE, HOUSE4, MYHOME, PARK, PEOPLE, SIZE, SPOTS, STUDY, type PlaceLook } from './look3'
+import { boardShot } from './snap'
 import './days2.css'
 
 type Line = [string, string]
@@ -61,7 +62,7 @@ function Size({ i, next }: SceneProps) {
   return <>
     <div className="slay2">{L.bg}
     {i === 3 ? L.ten.map(([x, y], k) => <Thing key={k} id={'c' + k} x={x} y={y} w={L.tenW} label={`공 ${k + 1}`} cls={cnt.includes(k) ? '' : 'sdim call'} onTap={() => count(k)}><span key={hop['c' + k] ?? 0} className={hop['c' + k] ? 'shop' : ''}>{L.tenPic}</span></Thing>)
-      : i > 0 && (['big', 'small'] as const).map((w) => { const [x, y] = pos[w] ?? [L[w].x, L[w].y]; return <Thing key={w} id={w} x={x} y={y} w={L[w].w} label={w === 'big' ? '큰 공' : '작은 공'} glide drag={free} cls={cls(w)} onTap={() => pick(w)} onDrop={(px, py) => { setPos({ ...pos, [w]: [clamp(px, 8, 92), clamp(py, 26, 72)] }); sfx.pop() }}><span key={hop[w] ?? 0} className={hop[w] ? 'shop' : ''}>{L[w].pic}</span></Thing> })}</div>
+      : (['big', 'small'] as const).map((w) => { const [x, y] = pos[w] ?? [L[w].x, L[w].y]; return <Thing key={w} id={w} x={x} y={y} w={L[w].w} label={w === 'big' ? '큰 공' : '작은 공'} glide drag={free} cls={cls(w)} onTap={() => pick(w)} onDrop={(px, py) => { setPos({ ...pos, [w]: [clamp(px, 8, 92), clamp(py, 26, 72)] }); sfx.pop() }}><span key={hop[w] ?? 0} className={hop[w] ? 'shop' : ''}>{L[w].pic}</span></Thing> })}</div>
     {i === 4 && <Slot s={line} w="big" pic={full ? PICS.big : null} />}
     <Chips words={SIZE_W} cls={(w) => `${cls(w)} ${i === 0 && !seen.includes(w) ? 'hid2' : ''}`} onTap={(w) => (i === 0 ? meet(w) : pick(w))} />
   </>
@@ -119,7 +120,7 @@ function Draw({ i, next, made, keep }: SceneProps) {
       <svg viewBox="0 0 100 100" className="sink">{ink.current.map((s, k) => { const c = s.indexOf(':'), t = L.tools[s.slice(0, c)]; return t && <polyline key={k} points={s.slice(c + 1)} fill="none" stroke={t.ink} strokeWidth={t.thick} strokeLinecap="round" strokeLinejoin="round" /> })}</svg></Thing>
     {Object.entries(L.tools).map(([w, t]) => <Thing key={w} id={w} x={t.x} y={t.y} w={t.w} z={40} label={w === 'pencil' ? '연필' : '크레용'} cls={`${cls(w)} ${tool === w ? 'pick' : ''}`} onTap={() => tap(w)}><span key={hop[w] ?? 0} className={hop[w] ? 'shop' : ''}>{t.pic}</span></Thing>)}</div>
     {free && ink.current.length > 0 && <Btn label="되돌리기" className="sundo" onTap={undo}><UndoIcon /></Btn>}
-    {i === 4 && <Slot s={DRAW_S} w="crayon" pic={full ? L.tools.crayon.pic : null} />}
+    {i === 4 && <Slot s={DRAW_S} w="crayon" pic={full ? L.tools.crayon.pic : null} at="l" />}
   </>
 }
 
@@ -215,9 +216,11 @@ function Place({ i, next, made, keep, cfg }: SceneProps & { cfg: PlaceCfg }) {
 
 /* ───────── 집 꾸미기 (14일째: 내 인형의 집) ─────────
    0 아래 가구를 눌러 방에 셋 놓기 → 1 마음대로 (더 놓고, 끌어서 옮기고, 아래로 끌어내리면 치운다). 무엇을 어디에 놓아도 좋다.
-   놓은 것은 made 에 "낱말:x:y" 로 남는다 */
+   놓은 것은 made 에 "낱말:x:y" 로 남는다. 마음대로 칸에서는 사진기 단추로 내 집을 찍어 사진첩에 남길 수 있다 (묻지 않고 바로 넣는다) */
 function MyHome({ i, next, made, keep }: SceneProps) {
   const L = MYHOME, tell = useTell(), { step } = useStep(i, next), { hop, bump } = useHop()
+  const board = useRef<HTMLDivElement>(null), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
+  const snap = async () => { const b = board.current && (await boardShot(board.current)); if (!b) return; sfx.snap(); setFlash((n) => n + 1); await keepPhoto('doll', b); setShot(URL.createObjectURL(b)); say('찰칵! 사진첩에 넣어 둘게.', 'Say cheese!'); award('photo') }
   const put: Record<string, [number, number]> = Object.fromEntries(made.map((s) => s.split(':')).map(([w, x, y]) => [w, [+x, +y]]))
   useEffect(() => {
     if (i === 0) tell('내 인형의 집을 꾸미자! 아래 가구를 눌러서 방에 놓아 봐.', "Let's make your doll house! Tap the things below to put them in the room.")
@@ -232,8 +235,11 @@ function MyHome({ i, next, made, keep }: SceneProps) {
   }
   const move = (w: string, x: number, y: number) => { const p = { ...put }; if (y > 82) delete p[w]; else p[w] = [clamp(x, 8, 92), clamp(y, 24, 72)]; save(p); sfx.pop() }
   return <>
-    <div className="slay2">{L.bg}
+    <div className="slay2" ref={board}>{L.bg}
     {L.items.filter((t) => put[t.w]).map((t) => <Thing key={t.w} id={t.w} x={put[t.w][0]} y={put[t.w][1]} w={t.size} label={WORDS[t.w].text} drag cls="drop" onTap={() => add(t.w)} onDrop={(x, y) => move(t.w, x, y)}><span key={hop[t.w] ?? 0} className={hop[t.w] ? 'shop' : ''}>{t.pic}</span></Thing>)}</div>
+    {i > 0 && made.length > 0 && <Btn label="사진 찍기" className="snap splaybtn shomecam" onTap={snap}><CameraIcon /></Btn>}
+    {flash > 0 && <div key={flash} className="flash" />}
+    {shot && <div className="shot shome"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
     <Chips words={L.items.map((t) => t.w)} cls={(w) => (put[w] ? 'on' : i === 0 ? 'callme' : '')} onTap={add} />
   </>
 }

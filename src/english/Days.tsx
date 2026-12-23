@@ -24,7 +24,9 @@ const COLORS = ['red', 'blue', 'yellow', 'green', 'pink', 'white'], NUM = ['one'
 const findLine = (w: string) => (COLORS.includes(w) ? shout(w) : `Find the ${WORDS[w].text}.`)
 export const FREE: Line = ['다 했어! 마음껏 놀아 봐. 다 놀면 초록 단추를 눌러.', 'All done! Play as you like. Tap the green button when you finish.']
 /** 낱말 그림 단추 줄 (아래쪽). 누르면 그 낱말을 한다 */
-export const Chips = ({ words, cls, onTap }: { words: string[]; cls: (w: string) => string; onTap: (w: string) => void }) => <div className="schips">{words.map((w) => <button key={w} type="button" className={`card eword ${cls(w)}`} aria-label={WORDS[w].text} data-w={w} onClick={() => onTap(w)}>{PICS[w]}<b>{WORDS[w].text}</b></button>)}</div>
+/** 긴 낱말은 단추 안에 들어가게 글자를 줄인다 */
+export const long = (t: string) => (t.length > 7 ? 'long' : t.length > 5 ? 'mid' : '')
+export const Chips = ({ words, cls, onTap }: { words: string[]; cls: (w: string) => string; onTap: (w: string) => void }) => <div className="schips">{words.map((w) => <button key={w} type="button" className={`card eword ${cls(w)}`} aria-label={WORDS[w].text} data-w={w} onClick={() => onTap(w)}>{PICS[w]}<b className={long(WORDS[w].text)}>{WORDS[w].text}</b></button>)}</div>
 
 /* ───────── 찾기 ───────── */
 export interface FindCfg { look: FindLook; /** 찾으라는 말을 낱말마다 따로 정할 때 (없으면 "Find the ….") */ line?: Record<string, string>; /** 처음에 하나씩 찾아내는 칸이 있나 (복습 날은 없다) */ meet: boolean; /** 물어볼 낱말 차례. 수를 주면 혼자 찾은 적이 적은 낱말부터 그만큼 고른다 (복습 날) */ asks: string[] | number; sentence?: { s: string; w: string }; tray?: boolean; /** 마지막 것을 찾으면 모두 기뻐하며 하는 말 */ cheer?: string; say: { meet?: Line; ask: Line; sent?: Line } }
@@ -80,10 +82,10 @@ export function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }
   return <>
     <div className="slay2">{L.bg}
     {L.deco?.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
-    {things.filter((t) => t.cover).map((t) => <Thing key={t.cover!.id} id={t.cover!.id} x={t.cover!.x} y={t.cover!.y} w={t.cover!.w} z={20} label={t.cover!.label} cls={`${t.cover!.wide ? 'wide' : ''} ${wig === t.cover!.id ? 'no' : ''} ${(cfg.meet && i === 0 && !seen.includes(t.id)) || (free && hid?.at === t.cover!.id) ? 'sway' : ''}`} onTap={() => cover(t)}>{t.cover!.pic}</Thing>)}
+    {things.filter((t) => t.cover).map((t) => <Thing key={t.cover!.id} id={t.cover!.id} x={t.cover!.x} y={t.cover!.y} w={t.cover!.w} z={20} label={t.cover!.label} cls={`${t.cover!.wide ? 'wide' : ''} ${wig === t.cover!.id ? 'no' : ''} ${(cfg.meet && i === 0 && !seen.includes(t.id)) || (free && hid?.at === t.cover!.id) ? 'swob' : ''}`} onTap={() => cover(t)}>{t.cover!.pic}</Thing>)}
     {things.filter((t) => (seen.includes(t.id) || !t.cover) && hid?.id !== t.id).map((t) => { const on = there.includes(t.id), [x, y] = pos[t.id] ?? (on ? t.dest! : t.home); return <Thing key={t.id} id={t.id} x={x} y={y} w={on && !pos[t.id] ? t.destSize ?? t.size : t.size} z={t.z} label={t.name} glide drag={free}
-      cls={`${on && !pos[t.id] && t.worn ? 'tall worn' : ''} ${ask.no === t.w ? 'no' : ''} ${ask.hint === t.w ? 'want' : ''} ${cfg.meet && i === 0 && !seen.includes(t.id) ? 'call' : ''}`} onTap={() => tap(t)} onDrop={(px, py) => drop(t, px, py)}><span key={hop[t.id] ?? 0} className={hop[t.id] ? 'shop' : ''}>{on && !pos[t.id] && t.worn ? t.worn : t.pic}</span></Thing> })}</div>
-    {sent && <Slot s={cfg.sentence!.s} w={cfg.sentence!.w} pic={full ? sentPic : null} />}
+      cls={`${on && !pos[t.id] && t.worn ? 'tall worn' : ''} ${t.tall && !(on && !pos[t.id] && t.at) ? 'tall' : ''} ${ask.no === t.w ? 'no' : ''} ${ask.hint === t.w ? 'want' : ''} ${cfg.meet && i === 0 && !seen.includes(t.id) ? 'call' : ''}`} onTap={() => tap(t)} onDrop={(px, py) => drop(t, px, py)}><span key={hop[t.id] ?? 0} className={hop[t.id] ? 'shop' : ''}>{on && !pos[t.id] && (t.worn || t.at) ? t.worn ?? t.at : t.pic}</span></Thing> })}</div>
+    {sent && <Slot s={cfg.sentence!.s} w={cfg.sentence!.w} pic={full ? sentPic : null} at={L.slot} />}
     {cfg.tray && <div className="stray">{things.map((t) => <button key={t.id} type="button" className={`sword ${seen.includes(t.id) ? 'met' : ''}`} aria-label={`${WORDS[t.w].text} 듣기`} onClick={() => { sfx.tap(); if (!asking && !sent) sayEn(shout(t.w)) }}>{t.pic}<b>{WORDS[t.w].text}</b>{seen.includes(t.id) && <i><CheckIcon /></i>}</button>)}</div>}
   </>
 }

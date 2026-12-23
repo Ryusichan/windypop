@@ -78,7 +78,8 @@ export function Thing({ id, x, y, w, z, label, cls = '', drag, glide, onTap, onD
 }
 
 /** 문장과 빈자리. 빈자리에 맞는 것을 장면에서 눌러 채운다. 글을 몰라도 되게 소리와 그림이 함께 나온다 */
-export function Slot({ s, w, pic }: { s: string; w: string; pic: ReactNode | null }) {
+/** at: 문장 칸이 가운데 그림을 덮는 장면에서는 왼쪽('l')·오른쪽('r')으로 비켜 놓는다 */
+export function Slot({ s, w, pic, at = '' }: { s: string; w: string; pic: ReactNode | null; at?: string }) {
   const [a, b] = s.split(new RegExp(`\\b${WORDS[w].text}\\b`, 'i'))
-  return <button type="button" className="ssay" aria-label="문장 다시 듣기" onClick={() => { sfx.tap(); sayEn(s) }}>{a.trim() && <b>{a.trim()}</b>}<span className={`sslot ${pic ? 'has' : ''}`}>{pic}</span>{b.trim() && <b>{b.trim()}</b>}</button>
+  return <button type="button" className={`ssay ${at}`} aria-label="문장 다시 듣기" onClick={() => { sfx.tap(); sayEn(s) }}>{a.trim() && <b>{a.trim()}</b>}<span className={`sslot ${pic ? 'has' : ''}`}>{pic}</span>{b.trim() && <b>{b.trim()}</b>}</button>
 }

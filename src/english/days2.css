@@ -14,3 +14,5 @@
 .schips .card.eword.callme { animation: call 1.6s ease-in-out infinite; }
 .schips .card.eword.on { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .sthing.sdoor > span { transition: none; } .schips .card.eword.callme { animation: none; } }
+/* 14일째 집 꾸미기: 사진기 단추는 오른쪽 가운데 (아래 낱말 단추와 겹치지 않게) */
+.btn.shomecam { position: absolute; right: 3%; top: 46%; z-index: 82; } .shot.shome { z-index: 90; background: #ffe9eef2; } /* 찍은 사진은 방에 놓인 가구보다 위에 */

@@ -15,7 +15,7 @@ const grid = (xs: number[], ys: number[]) => ys.flatMap((y) => xs.map((x) => [x,
 const HOME_BG = wall('l2-home-bg', '#fdeee4', '#f3d9c0'), YARD_BG = wall('l2-yard-bg', '#dff1fc', '#cfe9c0')
 
 /* ── 1일째: 공 놀이터에서 아홉까지 세어 담기 (1단계 7일째의 마당을 그대로 쓴다. 자리만 열 개로 늘렸다) ── */
-export const PARK: CountLook = { ...SLIDE, pool: grid([10, 19, 28, 37], [46, 55, 64]), plate: grid([56, 63.5, 71, 78.5, 86], [45.5, 54.5]), itemW: 7 }
+export const PARK: CountLook = { ...SLIDE, pool: grid([10, 19, 28, 37], [45.5, 55.5, 65.5]), plate: grid([58, 64.5, 71, 77.5, 84], [46, 53.5]), itemW: 6.5 }
 
 /* ── 2일째: 큰 공·작은 공, 열까지 세기 ── */
 export const SIZE = {
@@ -28,7 +28,7 @@ export const SIZE = {
 /* ── 3·4일째: 인형의 집 (문·창문·침대) ── */
 const DOOR = pic('l2-door', PICS.door), WINDOW = pic('l2-window', PICS.window), BED = pic('l2-bed', PICS.bed)
 export const HOUSE: FindLook = {
-  cls: 'room', bg: HOME_BG,
+  cls: 'room', bg: HOME_BG, slot: 'l',
   things: [
     { id: 'door', w: 'door', name: '문', pic: DOOR, size: 20, home: [20, 50] },
     { id: 'window', w: 'window', name: '창문', pic: WINDOW, size: 18, home: [50, 36] },
@@ -47,11 +47,11 @@ export const HOUSE4: FindLook = {
 /* ── 5일째: 가구 들이기 (탁자·의자·등). 문 앞에 있던 가구가 방 안 제자리(dest)로 간다 ── */
 const TABLE = pic('l2-table', PICS.table), CHAIR = pic('l2-chair', PICS.chair), LAMP = pic('l2-lamp', PICS.lamp)
 export const FURN: FindLook = {
-  cls: 'room', bg: HOME_BG,
+  cls: 'room', bg: HOME_BG, slot: 'l',
   things: [
     { id: 'table', w: 'table', name: '탁자', pic: TABLE, size: 16, home: [16, 66], dest: [56, 52], destSize: 24 },
     { id: 'chair', w: 'chair', name: '의자', pic: CHAIR, size: 13, home: [32, 68], dest: [80, 58], destSize: 17 },
-    { id: 'lamp', w: 'lamp', name: '등', pic: LAMP, size: 11, home: [16, 44], dest: [36, 34], destSize: 14 },
+    { id: 'lamp', w: 'lamp', name: '등', pic: LAMP, size: 11, home: [16, 44], dest: [51, 35], destSize: 14, z: 75 },
   ],
 }
 
@@ -74,13 +74,13 @@ export const DOORS = {
   ],
 }
 
-/* ── 8일째(복습): 가구와 그림 도구 여섯 가지 ── */
+/* ── 8일째(복습): 가구와 그림 도구 여섯 가지. 등은 탁자 위에 있어서, 탁자 칸의 빈 윗부분에 가려 못 누르는 일이 없게 겹침 차례(z)를 올린다 (z 를 안 주면 세로 자리 y 가 차례라서 탁자가 위다) ── */
 export const STUDY: FindLook = {
   cls: 'room', bg: HOME_BG,
   things: [
     { id: 'table', w: 'table', name: '탁자', pic: TABLE, size: 20, home: [50, 56] },
     { id: 'chair', w: 'chair', name: '의자', pic: CHAIR, size: 14, home: [78, 60] },
-    { id: 'lamp', w: 'lamp', name: '등', pic: LAMP, size: 12, home: [26, 34] },
+    { id: 'lamp', w: 'lamp', name: '등', pic: LAMP, size: 12, home: [46, 44], z: 75 },
     { id: 'pencil', w: 'pencil', name: '연필', pic: DESK.tools.pencil.pic, size: 10, home: [14, 62] },
     { id: 'crayon', w: 'crayon', name: '크레용', pic: DESK.tools.crayon.pic, size: 10, home: [30, 66] },
     { id: 'paper', w: 'paper', name: '종이', pic: DESK.paper.pic, size: 11, home: [68, 34] },
@@ -90,39 +90,42 @@ export const STUDY: FindLook = {
 /* ── 9·10·11일째: 자리에 놓기 ── 옮기는 것(mover)을 끌어서 자리(spots)에 놓는다 */
 export interface PlaceLook { bg: ReactNode; mover: { name: string; pic: ReactNode; w: number; home: [number, number] }; /** 자리: 낱말, 놓이는 곳, 그 자리에 있을 때의 겹침 차례(탁자 아래는 탁자 뒤로) */ spots: { w: string; x: number; y: number; z?: number }[]; deco: Deco[] }
 const BALL = pic('l2-ball-small', PICS.ball), BOX = pic('l2-box-open', ph('box', 2)), FRIEND = pic('l2-friend', PICS.friend)
+/** 상자 앞면: 안에 넣은 공을 앞에서 가려 정말 들어간 것처럼 보이게 한다 (열린 상자와 같은 틀). 아직 없으면 가리지 않는다 */
+const BOX_FRONT = pic('l2-box-front', null)
+const front = (x: number, y: number, w: number): Deco[] => (BOX_FRONT ? [{ x, y, w, z: 16, pic: BOX_FRONT }] : [])
 export const SPOTS: PlaceLook = {
   bg: HOME_BG, mover: { name: '공', pic: BALL, w: 9, home: [44, 44] },
-  spots: [{ w: 'in', x: 22, y: 58 }, { w: 'on', x: 66, y: 34 }, { w: 'under', x: 66, y: 68, z: 8 }],
-  deco: [{ x: 22, y: 62, w: 20, z: 12, pic: BOX }, { x: 66, y: 52, w: 30, z: 10, pic: TABLE }],
+  spots: [{ w: 'in', x: 22, y: BOX_FRONT ? 61 : 58, z: BOX_FRONT ? 14 : undefined }, { w: 'on', x: 66, y: 34 }, { w: 'under', x: 66, y: 68, z: 8 }],
+  deco: [{ x: 22, y: 62, w: 20, z: 12, pic: BOX }, ...front(22, 62, 20), { x: 66, y: 52, w: 30, z: 10, pic: TABLE }],
 }
 export const AIR: PlaceLook = {
   bg: YARD_BG, mover: { name: '풍선', pic: pic('l2-balloon', PICS.red), w: 10, home: [40, 48] },
-  spots: [{ w: 'up', x: 40, y: 26 }, { w: 'down', x: 40, y: 70 }, { w: 'here', x: 70, y: 52 }],
-  deco: [{ x: 84, y: 52, w: 16, z: 10, pic: FRIEND }],
+  spots: [{ w: 'up', x: 40, y: 31 }, { w: 'down', x: 40, y: 70 }, { w: 'here', x: 70, y: 54 }],
+  deco: [{ x: 84, y: 52, w: 13, z: 10, pic: FRIEND }],
 }
 export const ALL6: PlaceLook = {
   bg: HOME_BG, mover: { name: '공', pic: BALL, w: 9, home: [50, 50] },
-  spots: [{ w: 'in', x: 16, y: 60 }, { w: 'on', x: 40, y: 30 }, { w: 'under', x: 40, y: 68, z: 8 }, { w: 'up', x: 64, y: 26 }, { w: 'down', x: 64, y: 70 }, { w: 'here', x: 80, y: 50 }],
-  deco: [{ x: 16, y: 64, w: 17, z: 12, pic: BOX }, { x: 40, y: 50, w: 24, z: 10, pic: TABLE }, { x: 91, y: 50, w: 13, z: 10, pic: FRIEND }],
+  spots: [{ w: 'in', x: 16, y: BOX_FRONT ? 63 : 60, z: BOX_FRONT ? 14 : undefined }, { w: 'on', x: 40, y: 30 }, { w: 'under', x: 40, y: 68, z: 8 }, { w: 'up', x: 64, y: 31 }, { w: 'down', x: 64, y: 70 }, { w: 'here', x: 80, y: 50 }],
+  deco: [{ x: 16, y: 64, w: 17, z: 12, pic: BOX }, ...front(16, 64, 17), { x: 40, y: 50, w: 24, z: 10, pic: TABLE }, { x: 91, y: 50, w: 13, z: 10, pic: FRIEND }],
 }
 
-/* ── 12일째: 문 앞에 온 사람들 (가족·친구·선생님). 듣고 찾으면 집 안(dest)으로 들어온다 ── */
+/* ── 12일째: 문 앞에 온 사람들 (가족·친구·선생님). 듣고 찾으면 집 안(dest)으로 들어와 손을 흔든다 (worn: 서 있는 그림과 같은 틀의 손 흔드는 그림) ── */
 export const PEOPLE: FindLook = {
   cls: 'room', bg: wall('l2-porch-bg', '#fdeee4', '#f3d9c0'), deco: [{ x: 12, y: 46, w: 16, z: 5, pic: DOOR }],
   things: [
-    { id: 'family', w: 'family', name: '가족', pic: pic('l2-family', PICS.family), size: 16, home: [30, 60], dest: [58, 40] },
-    { id: 'friend', w: 'friend', name: '친구', pic: FRIEND, size: 14, home: [18, 68], dest: [74, 58] },
-    { id: 'teacher', w: 'teacher', name: '선생님', pic: pic('l2-teacher', PICS.teacher), size: 14, home: [42, 68], dest: [88, 42] },
+    { id: 'family', w: 'family', name: '가족', pic: pic('l2-family', PICS.family), worn: pic('l2-family-wave', undefined), tall: true, size: 14, home: [36, 58], dest: [66, 58] },
+    { id: 'friend', w: 'friend', name: '친구', pic: FRIEND, worn: pic('l2-friend-wave', undefined), tall: true, size: 14, home: [22, 62], dest: [80, 62] },
+    { id: 'teacher', w: 'teacher', name: '선생님', pic: pic('l2-teacher', PICS.teacher), worn: pic('l2-teacher-wave', undefined), tall: true, size: 14, home: [50, 62], dest: [92.5, 58] },
   ],
 }
 
-/* ── 13일째: 인형 얼굴 셋 (웃는·시무룩한·졸린). 동물이 아니라 인형 얼굴로만 보여 준다. 졸린 인형은 침대로 간다 ── */
+/* ── 13일째: 표정이 다른 인형 셋 (웃는·시무룩한·졸린). 동물이 아니라 인형으로만 보여 준다. 졸린 인형은 침대로 가서 눕는다 (침대와 같은 틀의 누운 그림으로 바뀐다) ── */
 export const FACES: FindLook = {
   cls: 'room', bg: HOME_BG, deco: [{ x: 82, y: 58, w: 24, z: 5, pic: BED }],
   things: [
-    { id: 'happy', w: 'happy', name: '웃는 인형', pic: pic('l2-happy', PICS.happy), size: 16, home: [22, 50] },
-    { id: 'sad', w: 'sad', name: '시무룩한 인형', pic: pic('l2-sad', PICS.sad), size: 16, home: [42, 56] },
-    { id: 'sleepy', w: 'sleepy', name: '졸린 인형', pic: pic('l2-sleepy', PICS.sleepy), size: 16, home: [60, 46], dest: [82, 50], destSize: 13 },
+    { id: 'happy', w: 'happy', name: '웃는 인형', pic: pic('l2-doll-happy', PICS.happy), tall: true, size: 15, home: [20, 54] },
+    { id: 'sad', w: 'sad', name: '시무룩한 인형', pic: pic('l2-doll-sad', PICS.sad), tall: true, size: 15, home: [38, 57] },
+    { id: 'sleepy', w: 'sleepy', name: '졸린 인형', pic: pic('l2-doll-sleepy', PICS.sleepy), at: pic('l2-doll-sleepy-bed', PICS.sleepy), tall: true, size: 15, home: [56, 54], dest: [82, 58], destSize: 24, z: 8 },
   ],
 }
 

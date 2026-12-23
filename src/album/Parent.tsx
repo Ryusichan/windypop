@@ -26,7 +26,7 @@ export default function Parent() {
 /** 어른 확인: 두 자리 곱셈을 맞혀야 열린다. 틀려도 조용히 새 문제로 */
 function Gate({ onOpen }: { onOpen: () => void }) {
   const [n, setN] = useState(0), q = useMemo(() => { const a = 6 + Math.floor(Math.random() * 4), b = 12 + Math.floor(Math.random() * 7), v = a * b; return { a, b, v, list: [v, v + a, v - b, v + 10].sort(() => Math.random() - 0.5) } }, [n])
-  return <div className="gate panel"><h1>보호자 방</h1><p>어른인지 확인할게요. {q.a} × {q.b} = ?</p><div className="answers">{q.list.map((v) => <button key={v} onClick={() => (v === q.v ? onOpen() : setN(n + 1))}>{v}</button>)}</div></div>
+  return <div className="gate panel"><h1>보호자 방</h1><p>어른인지 확인할게요. {q.a} × {q.b} = ?</p><div className="answers">{q.list.map((v) => <button key={v} aria-label={String(v)} onClick={() => (v === q.v ? onOpen() : setN(n + 1))}>{v}</button>)}</div></div>
 }
 function Inside() {
   const s = useGame((g) => g.s), file = useRef<HTMLInputElement>(null), [note, setNote] = useState(''), [pick, setPick] = useState<File | null>(null), [busy, setBusy] = useState(false), [voice, setVoice] = useState(false), [came, setCame] = useState(false), kidPose = useRef<KidPose>('idle')
