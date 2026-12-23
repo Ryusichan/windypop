@@ -74,16 +74,17 @@ export const DOORS = {
   ],
 }
 
-/* ── 8일째(복습): 가구와 그림 도구 여섯 가지. 등은 탁자 위에 있어서, 탁자 칸의 빈 윗부분에 가려 못 누르는 일이 없게 겹침 차례(z)를 올린다 (z 를 안 주면 세로 자리 y 가 차례라서 탁자가 위다) ── */
+/* ── 8일째(복습): 가구와 그림 도구 여섯 가지. 등·종이·연필·크레용은 허공에 두지 않고 큰 탁자 위에 줄 맞춰 놓는다 (누르는 것(Thing)은 그림이 칸 바닥에 붙어서, 탁자 윗면 높이가 home 의 y 쯤이고 물건 바닥은 y + 크기×2/3).
+ * 탁자 칸의 빈 윗부분에 가려 못 누르는 일이 없게 위에 놓인 것은 겹침 차례(z)를 올린다 ── */
 export const STUDY: FindLook = {
   cls: 'room', bg: HOME_BG,
   things: [
-    { id: 'table', w: 'table', name: '탁자', pic: TABLE, size: 20, home: [50, 56] },
-    { id: 'chair', w: 'chair', name: '의자', pic: CHAIR, size: 14, home: [78, 60] },
-    { id: 'lamp', w: 'lamp', name: '등', pic: LAMP, size: 12, home: [46, 44], z: 75 },
-    { id: 'pencil', w: 'pencil', name: '연필', pic: DESK.tools.pencil.pic, size: 10, home: [14, 62] },
-    { id: 'crayon', w: 'crayon', name: '크레용', pic: DESK.tools.crayon.pic, size: 10, home: [30, 66] },
-    { id: 'paper', w: 'paper', name: '종이', pic: DESK.paper.pic, size: 11, home: [68, 34] },
+    { id: 'table', w: 'table', name: '탁자', pic: TABLE, size: 48, home: [38, 54], z: 40 },
+    { id: 'chair', w: 'chair', name: '의자', pic: CHAIR, size: 18, home: [80, 58] },
+    { id: 'lamp', w: 'lamp', name: '등', pic: LAMP, size: 12, home: [20.5, 46.5], z: 75 },
+    { id: 'paper', w: 'paper', name: '종이', pic: DESK.paper.pic, size: 10, home: [32, 47.5], z: 75 },
+    { id: 'pencil', w: 'pencil', name: '연필', pic: DESK.tools.pencil.pic, size: 10, home: [44.5, 47.5], z: 75 },
+    { id: 'crayon', w: 'crayon', name: '크레용', pic: DESK.tools.crayon.pic, size: 10, home: [55.5, 47.5], z: 75 },
   ],
 }
 
