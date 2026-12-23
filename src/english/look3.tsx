@@ -8,10 +8,10 @@ import { PICS, ph } from './pics'
 import { SLIDE, type CountLook, type Deco, type FindLook } from './look2'
 
 /** 장면 그림 (scene/k.webp). 아직 없으면 임시 그림 t */
-const pic = (k: string, t: ReactNode) => (artSrc(k) ? <img src={artSrc(k)} alt="" draggable={false} /> : t)
+export const pic = (k: string, t: ReactNode) => (artSrc(k) ? <img src={artSrc(k)} alt="" draggable={false} /> : t)
 /** 배경 (scene/k.webp, 2:1 이고 가운데 4:3 이 놀이 자리). 아직 없으면 벽과 바닥만 칠한 임시 배경 */
-const wall = (k: string, top: string, floor: string) => <img className="sbg" alt="" draggable={false} src={artSrc(k) ?? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="none"><rect width="200" height="100" fill="${top}"/><rect y="66" width="200" height="34" fill="${floor}"/><rect y="64" width="200" height="3" fill="#ffffff" opacity=".7"/></svg>`)} />
-const grid = (xs: number[], ys: number[]) => ys.flatMap((y) => xs.map((x) => [x, y] as [number, number]))
+export const wall = (k: string, top: string, floor: string) => <img className="sbg" alt="" draggable={false} src={artSrc(k) ?? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="none"><rect width="200" height="100" fill="${top}"/><rect y="66" width="200" height="34" fill="${floor}"/><rect y="64" width="200" height="3" fill="#ffffff" opacity=".7"/></svg>`)} />
+export const grid = (xs: number[], ys: number[]) => ys.flatMap((y) => xs.map((x) => [x, y] as [number, number]))
 const HOME_BG = wall('l2-home-bg', '#fdeee4', '#f3d9c0'), YARD_BG = wall('l2-yard-bg', '#dff1fc', '#cfe9c0')
 
 /* ── 1일째: 공 놀이터에서 아홉까지 세어 담기 (1단계 7일째의 마당을 그대로 쓴다. 자리만 열 개로 늘렸다) ── */

@@ -23,13 +23,13 @@ type Line = [string, string]
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const mix = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[b[i], b[j]] = [b[j], b[i]] } return b }
 const NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-const MEET: Line = ['새 낱말이 셋 있어! 하나씩 눌러 봐.', 'Three new words! Tap each one.']
+export const MEET: Line = ['새 낱말이 셋 있어! 하나씩 눌러 봐.', 'Three new words! Tap each one.']
 /** 아래쪽 낱말 단추 셋을 하나씩 눌러 만나기 (첫 칸). 다 누르면 다음 칸으로 */
-function useMeet(words: string[], step: (ms: number) => void, first: boolean) {
+export function useMeet(words: string[], step: (ms: number) => void, first: boolean) {
   const [seen, setSeen] = useState<string[]>(first ? [] : words)
   return { seen, meet: (w: string) => { if (!seen.includes(w)) { const s = [...seen, w]; setSeen(s); note(w, 'hear'); if (s.length === words.length) step(1700) } sfx.twinkle(); sayEn(shout(w)) } }
 }
-const useHop = () => { const [hop, setHop] = useState<Record<string, number>>({}); return { hop, bump: (id: string) => setHop((h) => ({ ...h, [id]: (h[id] ?? 0) + 1 })) } }
+export const useHop = () => { const [hop, setHop] = useState<Record<string, number>>({}); return { hop, bump: (id: string) => setHop((h) => ({ ...h, [id]: (h[id] ?? 0) + 1 })) } }
 
 /* ───────── 크기 (2일째: ten · big · small) ─────────
    0 낱말 셋 눌러 보기 → 1 "A big ball." → 2 "A small ball." → 3 공 열 개를 하나씩 눌러 세기 → 4 문장 "A big ball." → 5 마음대로 */
@@ -169,9 +169,9 @@ function Doors({ i, next }: SceneProps) {
 
 /* ───────── 자리에 놓기 (9·10·11일째) ─────────
    (낱말 셋 눌러 보기) → 들리는 자리에 공을 끌어다 놓기 → (문장) → 마음대로. 놓으면 가까운 자리에 달라붙고 그 자리를 영어로 말해 준다. 자리를 눌러도 간다 */
-interface PlaceCfg { look: PlaceLook; /** 처음 만나는 낱말 (복습 날은 비운다) */ words: string[]; /** 물어볼 자리 차례. 수를 주면 혼자 찾은 적이 적은 것부터 그만큼 (복습 날) */ asks: string[] | number; /** 자리마다 놓으라고 하는 말 */ line: Record<string, string>; sentence?: { s: string; w: string }; say: { ask: Line; sent?: Line } }
-const placeN = (c: PlaceCfg) => (c.words.length ? 1 : 0) + (Array.isArray(c.asks) ? c.asks.length : c.asks) + (c.sentence ? 1 : 0) + 1
-function Place({ i, next, made, keep, cfg }: SceneProps & { cfg: PlaceCfg }) {
+export interface PlaceCfg { look: PlaceLook; /** 처음 만나는 낱말 (복습 날은 비운다) */ words: string[]; /** 물어볼 자리 차례. 수를 주면 혼자 찾은 적이 적은 것부터 그만큼 (복습 날) */ asks: string[] | number; /** 자리마다 놓으라고 하는 말 */ line: Record<string, string>; sentence?: { s: string; w: string }; say: { ask: Line; sent?: Line } }
+export const placeN = (c: PlaceCfg) => (c.words.length ? 1 : 0) + (Array.isArray(c.asks) ? c.asks.length : c.asks) + (c.sentence ? 1 : 0) + 1
+export function Place({ i, next, made, keep, cfg }: SceneProps & { cfg: PlaceCfg }) {
   const L = cfg.look, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), m = cfg.words.length ? 1 : 0, { seen, meet } = useMeet(cfg.words, step, i === 0), { hop, bump } = useHop()
   // 복습 날에 물어볼 자리는 한 번 정하면 적어 둔다. 아직 안 만난 낱말(끝에 * 표)은 처음부터 반짝여 보여 주는 시범이다
   const asks = useMemo(() => { if (Array.isArray(cfg.asks)) return cfg.asks; if (made.length) return made; const e = useGame.getState().s.english.words, all = mix(L.spots.map((s) => s.w)), known = all.filter((w) => (e[w]?.n ?? 0) > 0).sort((a, b) => e[a].solo - e[b].solo || e[a].at - e[b].at); return [...known, ...all.filter((w) => !known.includes(w)).map((w) => w + '*')].slice(0, cfg.asks) }, [])
@@ -217,25 +217,28 @@ function Place({ i, next, made, keep, cfg }: SceneProps & { cfg: PlaceCfg }) {
 /* ───────── 집 꾸미기 (14일째: 내 인형의 집) ─────────
    0 아래 가구를 눌러 방에 셋 놓기 → 1 마음대로 (더 놓고, 끌어서 옮기고, 아래로 끌어내리면 치운다). 무엇을 어디에 놓아도 좋다.
    놓은 것은 made 에 "낱말:x:y" 로 남는다. 마음대로 칸에서는 사진기 단추로 내 집을 찍어 사진첩에 남길 수 있다 (묻지 않고 바로 넣는다) */
-function MyHome({ i, next, made, keep }: SceneProps) {
-  const L = MYHOME, tell = useTell(), { step } = useStep(i, next), { hop, bump } = useHop()
+export interface HomeCfg { look: { bg: ReactNode; items: { w: string; x: number; y: number; size: number; pic: ReactNode }[]; deco?: { x: number; y: number; w: number; z?: number; pic: ReactNode }[] }; /** 첫 칸·마음대로 칸의 안내 */ say: [Line, Line]; /** 놓을 때 들려줄 말 (없으면 It's a ….) */ line?: (w: string) => string }
+const HOME: HomeCfg = { look: MYHOME, say: [['내 인형의 집을 꾸미자! 아래 가구를 눌러서 방에 놓아 봐.', "Let's make your doll house! Tap the things below to put them in the room."], ['멋진 집이야! 끌어서 옮겨 봐. 다 놀면 초록 단추를 눌러.', 'What a nice house! Drag things to move them. Tap the green button when you finish.']] }
+/** 3단계 14일째(간식 가게 상차림)도 이 틀을 쓴다 (cfg 로 그림과 말만 바꾼다) */
+export function MyHome({ i, next, made, keep, cfg = HOME }: SceneProps & { cfg?: HomeCfg }) {
+  const L = cfg.look, line = cfg.line ?? phrase, tell = useTell(), { step } = useStep(i, next), { hop, bump } = useHop()
   const board = useRef<HTMLDivElement>(null), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
   const snap = async () => { const b = board.current && (await boardShot(board.current)); if (!b) return; sfx.snap(); setFlash((n) => n + 1); await keepPhoto('doll', b); setShot(URL.createObjectURL(b)); say('찰칵! 사진첩에 넣어 둘게.', 'Say cheese!'); award('photo') }
   const put: Record<string, [number, number]> = Object.fromEntries(made.map((s) => s.split(':')).map(([w, x, y]) => [w, [+x, +y]]))
   useEffect(() => {
-    if (i === 0) tell('내 인형의 집을 꾸미자! 아래 가구를 눌러서 방에 놓아 봐.', "Let's make your doll house! Tap the things below to put them in the room.")
-    else tell('멋진 집이야! 끌어서 옮겨 봐. 다 놀면 초록 단추를 눌러.', 'What a nice house! Drag things to move them. Tap the green button when you finish.')
+    tell(...cfg.say[i === 0 ? 0 : 1])
   }, [i])
   const save = (p: Record<string, [number, number]>) => keep(Object.entries(p).map(([w, [x, y]]) => `${w}:${Math.round(x)}:${Math.round(y)}`))
   const add = (w: string) => {
     const it = L.items.find((t) => t.w === w)!
-    if (put[w]) { bump(w); sfx.tap(); return void sayEn(phrase(w)) }
-    const p = { ...put, [w]: [it.x, it.y] as [number, number] }; save(p); bump(w); sfx.pop(); sayEn(phrase(w))
+    if (put[w]) { bump(w); sfx.tap(); return void sayEn(line(w)) }
+    const p = { ...put, [w]: [it.x, it.y] as [number, number] }; save(p); bump(w); sfx.pop(); sayEn(line(w))
     if (i === 0) { note(w, 'hear'); if (Object.keys(p).length >= 3) step(2200) }
   }
   const move = (w: string, x: number, y: number) => { const p = { ...put }; if (y > 82) delete p[w]; else p[w] = [clamp(x, 8, 92), clamp(y, 24, 72)]; save(p); sfx.pop() }
   return <>
     <div className="slay2" ref={board}>{L.bg}
+    {L.deco?.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
     {L.items.filter((t) => put[t.w]).map((t) => <Thing key={t.w} id={t.w} x={put[t.w][0]} y={put[t.w][1]} w={t.size} label={WORDS[t.w].text} drag cls="drop" onTap={() => add(t.w)} onDrop={(x, y) => move(t.w, x, y)}><span key={hop[t.w] ?? 0} className={hop[t.w] ? 'shop' : ''}>{t.pic}</span></Thing>)}</div>
     {i > 0 && made.length > 0 && <Btn label="사진 찍기" className="snap splaybtn shomecam" onTap={snap}><CameraIcon /></Btn>}
     {flash > 0 && <div key={flash} className="flash" />}
@@ -245,7 +248,7 @@ function MyHome({ i, next, made, keep }: SceneProps) {
 }
 
 /* ───────── 날마다의 차림 ───────── */
-const WHAT: Line = ['이게 뭘까? 맞는 것을 눌러 줘!', 'What is it? Tap the right one.']
+export const WHAT: Line = ['이게 뭘까? 맞는 것을 눌러 줘!', 'What is it? Tap the right one.']
 const FIND: Record<string, FindCfg> = {
   L02D03: { look: HOUSE, meet: true, tray: true, asks: ['window', 'bed', 'door'], sentence: { s: 'This is a door.', w: 'door' }, say: { meet: ['인형의 집이야! 하나씩 눌러 봐.', "It's a doll house! Tap each thing."], ask: ['잘 듣고, 집에서 찾아 줘!', 'Listen, and find it in the house!'], sent: WHAT } },
   L02D04: { look: HOUSE4, meet: false, asks: 5, line: BALL_LINE, say: { ask: ['집에서 찾기 놀이를 하자! 잘 듣고 찾아 줘.', "Let's play find-it in the house! Listen and find."] } },
@@ -269,5 +272,5 @@ export const MORE2: Record<string, { n: number; cls: string; C: (p: SceneProps) 
   ...Object.fromEntries(Object.entries(FIND).map(([d, cfg]) => [d, scene(findN(cfg), cfg.look.cls, (p) => <Find {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(COUNT).map(([d, cfg]) => [d, scene(countN(cfg), cfg.look.cls, (p) => <Count {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(PLACE).map(([d, cfg]) => [d, scene(placeN(cfg), 'room', (p) => <Place {...p} cfg={cfg} />)])),
-  L02D02: scene(6, 'room', Size), L02D06: scene(6, 'room', Draw), L02D07: scene(6, 'room', Doors), L02D14: scene(2, 'room', MyHome),
+  L02D02: scene(6, 'room', Size), L02D06: scene(6, 'room', Draw), L02D07: scene(6, 'room', Doors), L02D14: scene(2, 'room', (p) => <MyHome {...p} />),
 }

@@ -22,8 +22,9 @@ export const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 export const shout = (id: string) => cap(WORDS[id].text) + '!'
 const AN = /^[aeiou]/
 /** 낱말이 든 짧은 문장 (그림책·마무리). 사물은 It's a …, 색은 It's …, 수·움직임·인사는 낱말 그대로 */
-const KIND: Record<string, string[]> = { thing: ['apple', 'ball', 'cat', 'dog', 'rabbit', 'bird', 'book', 'cup', 'bag', 'hat', 'shoe', 'dress', 'door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon'], color: ['red', 'blue', 'yellow', 'green', 'pink', 'white'] }
-export const phrase = (id: string) => { const t = WORDS[id].text; return KIND.thing.includes(id) ? `It's ${AN.test(t) ? 'an' : 'a'} ${t}.` : KIND.color.includes(id) ? `It's ${t}.` : cap(t) + '!' }
+const KIND: Record<string, string[]> = { thing: ['apple', 'ball', 'cat', 'dog', 'rabbit', 'bird', 'book', 'cup', 'bag', 'hat', 'shoe', 'dress', 'door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'banana', 'orange', 'strawberry', 'carrot', 'tomato', 'egg', 'cake', 'cookie', 'sandwich', 'bowl', 'plate', 'spoon', 'fork', 'pan', 'oven'], color: ['red', 'blue', 'yellow', 'green', 'pink', 'white'],
+  /** 셀 수 없는 먹을 것: It's milk. */ stuff: ['milk', 'water', 'juice', 'bread', 'cheese', 'rice', 'soup', 'corn', 'ice_cream'] }
+export const phrase = (id: string) => { const t = WORDS[id].text; return KIND.thing.includes(id) ? `It's ${AN.test(t) ? 'an' : 'a'} ${t}.` : KIND.color.includes(id) || KIND.stuff.includes(id) ? `It's ${t}.` : cap(t) + '!' }
 
 /** 그날 놀고 나서 가 볼 방 (영어로 들은 것을 진짜 놀이에서 만난다). 가지 않아도 된다 */
 export const VISIT: Record<string, Room> = { L01D01: 'pets', L01D02: 'garden', L01D03: 'art', L01D05: 'salon', L01D06: 'cook', L01D07: 'blocks', L01D09: 'home', L01D10: 'salon', L01D12: 'pets', L01D13: 'village' }

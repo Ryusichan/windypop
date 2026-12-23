@@ -1,0 +1,7 @@
+/* 3단계 "꼬마 요리사" 장면 놀이 (Days3.tsx) */
+/* 12일째: 문지를 수 있는 그릇은 살짝 빛난다 */
+.sthing.scook.ready > span { filter: drop-shadow(0 0 10px #ffd166); }
+/* 13일째: 친구가 먹고 싶은 것을 보여 주는 생각 풍선 */
+.sdeco.swish { aspect-ratio: 1; padding: 1.4%; border-radius: 50%; background: #fffdf9; box-shadow: 0 4px 0 #f0dfd3; animation: call 1.6s ease-in-out infinite; }
+.sdeco.swish img, .sdeco.swish svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) { .sdeco.swish { animation: none; } }
