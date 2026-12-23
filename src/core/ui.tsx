@@ -22,7 +22,12 @@ if (typeof window !== 'undefined') {
 }
 
 export function Btn({ label, on, onTap, children, className = '', style }: { label: string; on?: boolean; onTap: () => void; children: ReactNode; className?: string; style?: CSSProperties }) {
-  return <button type="button" aria-label={label} aria-pressed={on} className={`btn ${on ? 'on' : ''} ${className}`} style={style} onClick={() => { sfx.tap(); onTap() }}>{children}</button>
+  // 빠르게 문지른 바로 뒤에 누르면 브라우저가 누름(click)을 안 보낼 때가 있다. 손가락이 이 단추에서 닿았다 떨어졌는데 누름이 안 오면 대신 눌러 준다 (두 번 눌리지 않게 바로 뒤에 온 누름은 흘린다)
+  const wait = useRef(0), done = useRef(0), held = useRef(-1), act = useRef(onTap); act.current = onTap
+  useEffect(() => () => clearTimeout(wait.current), [])
+  const fire = () => { clearTimeout(wait.current); wait.current = 0; sfx.tap(); act.current() }
+  const up = (e: RPE<HTMLButtonElement>) => { const mine = held.current === e.pointerId; held.current = -1; if (e.pointerType !== 'touch' || !mine) return; const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return; clearTimeout(wait.current); wait.current = window.setTimeout(() => { done.current = performance.now(); fire() }, 120) }
+  return <button type="button" aria-label={label} aria-pressed={on} className={`btn ${on ? 'on' : ''} ${className}`} style={style} onPointerDown={(e) => { held.current = e.pointerId }} onPointerUp={up} onPointerCancel={() => { held.current = -1; clearTimeout(wait.current) }} onClick={() => { if (performance.now() - done.current < 500) return; fire() }}>{children}</button>
 }
 
 /** 길게 눌러야 되는 버튼 (지우기처럼 아이가 실수로 누르면 안 되는 것). 누르는 동안 고리가 찬다 */
