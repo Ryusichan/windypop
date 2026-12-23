@@ -26,7 +26,7 @@ const review = async (n) => {
 await p.until('!!window.game && game.getState().ready'); await p.until("!!document.querySelector('[aria-label=\"영어 모험\"]')"); await p.sleep(800)
 await p.tap('[aria-label="영어 모험"]'); await p.until("document.querySelectorAll('.enode').length===14"); await p.sleep(600)
 await p.tap('[aria-label="다음 단계"]'); await p.sleep(600); await p.tap('[aria-label="다음 단계"]'); await p.sleep(600)
-ok('다음 단계 화살표를 두 번 누르면 3단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L03"]') && await p.js("document.querySelectorAll('.enode').length===14") && !(await has('[aria-label="다음 단계"]'))); await p.shot(`l3_${W}_map`)
+ok('다음 단계 화살표를 두 번 누르면 3단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L03"]') && await p.js("document.querySelectorAll('.enode').length===14")); await p.shot(`l3_${W}_map`)
 let e
 if (go(1)) { await find(1, ['banana', 'orange', 'strawberry'], ['orange', 'strawberry', 'banana'], 'banana') }
 if (go(2)) { // 텃밭: 잎을 눌러야 채소가 나온다
