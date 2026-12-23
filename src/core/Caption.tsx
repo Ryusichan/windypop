@@ -12,7 +12,7 @@ function place(el: HTMLElement) {
   const hits = (l: number, t: number, w: number, h: number) => spots.reduce((n, { r, k }) => n + k * Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top)), 0)
   let best: { x: number; t: number; w: string; n: number } | null = null
   // 가운데 → 왼쪽 → 오른쪽 (옆에 놓을 때는 폭을 줄인다), 위에서 아래로
-  for (const [x, w] of [[50, ''], [32, '56vw'], [68, '56vw']] as const) {
+  for (const [x, w] of [[50, '']] as const) { // 늘 가운데에 둔다 (보호자 요청, 2026-12-23: 휴대폰 가로에서 왼쪽에 놓인 자막이 화면 밖으로 넘어갔다). 가리는 것이 있으면 아래로만 내린다
     el.style.maxWidth = w
     const cw = el.offsetWidth, ch = el.offsetHeight, l = (W * x) / 100 - cw / 2
     if (l < 4 || l + cw > W - 4) continue
