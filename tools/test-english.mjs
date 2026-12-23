@@ -31,7 +31,8 @@ await p.drag('.ebook .page[data-k="0"]', '.ebook .page[data-k="2"]'); await p.sl
 await p.drag('.ebook .page[data-k="2"]', '.ebook .page[data-k="0"]'); await p.sleep(500); ok('다시 끌어 제자리로', (await E()).book.join() === 'cat,pink,three,jump')
 const B = () => p.js("JSON.stringify(game.getState().s.ebooks)").then(JSON.parse)
 await p.tap('[aria-label="표지 고르기"]'); await p.sleep(700); await p.tap('.edot[data-w="blue"]'); await p.sleep(900); ok('표지 색을 고르면 영어로 말해 준다 ' + (await cap()), (await cap()) === 'Blue!'); await p.shot(`en${W}_cover`)
-await p.tap('[aria-label="책 읽기"]'); await p.sleep(900); let bs = await B(); ok('읽기 시작하면 책꽂이에 꽂힌다 (파란 표지, 네 장)', bs.length === 1 && bs[0].cover === 'blue' && bs[0].pages.join() === 'cat,pink,three,jump'); ok('표지부터 읽어 준다 ' + (await cap()), (await cap()) === 'My book!')
+await p.tap('[aria-label="표지 그림 바꾸기"]'); await p.sleep(500); const mk = await p.js(`document.querySelector('.ebk.huge img, .ebk.huge svg')?.outerHTML.slice(0, 300)`)
+await p.tap('[aria-label="책 읽기"]'); await p.sleep(900); let bs = await B(); ok('표지를 누르면 표지 그림이 둘째 장 그림으로 바뀌고 책에 남는다 (' + bs[0]?.mark + ')', bs[0]?.mark === bs[0]?.pages[1] && !!mk); ok('읽기 시작하면 책꽂이에 꽂힌다 (파란 표지, 네 장)', bs.length === 1 && bs[0].cover === 'blue' && bs[0].pages.join() === 'cat,pink,three,jump'); ok('표지부터 읽어 준다 ' + (await cap()), (await cap()) === 'My book!')
 await p.tap('.efoot .btn'); await p.sleep(900); ok('첫 장을 읽어 준다 ' + (await cap()), (await cap()) === "It's a cat."); await p.shot(`en${W}_read`)
 for (let i = 0; i < 4; i++) { await p.tap('.efoot .btn'); await p.sleep(700) }
 ok('다 읽으면 마무리', await p.js("!!document.querySelector('.erow.end')"))
