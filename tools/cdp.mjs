@@ -1,17 +1,40 @@
 // 화면 확인 도구: 창 없는 Edge 를 띄우고 "진짜 터치 입력"으로 논다.
 // 쓰는 법: import { open } from './cdp.mjs'; const p = await open('http://localhost:5190/', { w: 844, h: 390 })
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { calm } from './calm.mjs'
 
 const EDGE = process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// ── PC 가 느려지지 않게 ──
+// 1. 시험과 시험이 띄운 Edge 는 코어 4개 안에서만, 보통보다 낮은 차례로 돈다 (tools/calm.mjs. CORES 로 바꾼다).
+calm()
+// 2. 그림은 그래픽카드로 그린다. 전에는 CPU 로 그려서(swiftshader) 시험 하나가 코어를 거의 다 썼다. 그래픽카드가 없는 곳에서는 SOFT=1 을 준다.
+const DRAW = process.env.SOFT ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
+// 3. 화면 시험은 PC 전체에서 한 번에 하나만 돈다. 다른 창(다른 Claude)이 돌리는 중이면 끝날 때까지 기다린다.
+const LOCK = join(tmpdir(), 'windypop-test.lock')
+const holder = () => { try { return +readFileSync(LOCK, 'utf8') || 0 } catch { return 0 } }
+const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
+async function turn() {
+  if (holder() === process.pid) return
+  for (let said = false; ;) {
+    try { writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); break } catch { /* 누가 잡고 있다 */ }
+    const pid = holder()
+    if (!pid || !alive(pid)) { try { rmSync(LOCK) } catch { /* 방금 다른 시험이 치웠다 */ } await sleep(200); continue } // 죽은 시험이 남긴 표시는 치운다
+    if (!said) { console.log('다른 화면 시험이 도는 중이라 기다린다 (한 번에 하나씩)'); said = true }
+    await sleep(3000)
+  }
+  process.on('exit', () => { try { if (holder() === process.pid) rmSync(LOCK) } catch { /* 이미 없음 */ } })
+}
+
 export async function open(url, { w = 1024, h = 700, out = '.', safe, args = [] } = {}) {
+  await turn()
   const dir = mkdtempSync(join(tmpdir(), 'lwh-')), port = 9400 + Math.floor(Math.random() * 500)
   mkdirSync(out, { recursive: true })
-  const proc = spawn(EDGE, ['--headless=new', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
+  const proc = spawn(EDGE, ['--headless=new', ...DRAW, '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
   // 도중에 멈춰도 내가 띄운 창은 꼭 닫는다
   process.on('exit', () => { try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } })
   let t
