@@ -42,6 +42,7 @@ node tools/test-english-scene.mjs <사진 폴더> [폭 높이]  # 영어 모험 
 node tools/test-english-days.mjs <사진 폴더> [폭 높이] [날: 2,6,13]  # 영어 모험 나머지 날의 장면 놀이
 node tools/test-english-help.mjs <사진 폴더> [폭 높이]  # 영어 모험: 가만히 있을 때의 도움을 기다려 본다 (1분쯤)
 node tools/test-english-l2.mjs <사진 폴더> [폭 높이] [날: 2,7,9]  # 영어 모험 2단계 14일 (다 돌리면 15분쯤)
+node tools/test-english-l3.mjs <사진 폴더> [폭 높이] [날: 2,9,12]  # 영어 모험 3단계 14일
 node tools/test-english-photo.mjs <사진 폴더> [폭 높이]  # 영어 모험: 공연 사진이 사진첩에 남고 열리고 지워지는지
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
@@ -58,7 +59,7 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 - `src/core/`: 공용. `store.ts`(하나뿐인 zustand 상태, `s`가 `Save`; 바뀌면 0.6초 뒤 IndexedDB `lwh`에 저장, 하루 하나씩 지난 판 7개, 지운 것은 `trash`에 30일), `db.ts`(IndexedDB; 사진·그림 겹·목소리 WAV는 따로 둔다), `types.ts`(`Save` 꼴), `voice.ts`(`say(ko, en?)` 안내 음성), `sfx.ts`/`audio.ts`(WebAudio), `ui.tsx`(`Btn`, 길게 누르는 `HoldBtn`, `RoomBar`, `DragCard`, 아이콘), `kit.tsx`/`still.tsx`(3D 부품; 안 움직이는 살림은 `still`이 한 덩어리로 합쳐 그린다), `stickers.tsx`(정해진 일에 주는 스티커, 무작위 없음).
 - `src/doll/`의 인형은 SVG로 그린 뒤 그림으로 구워 3D 방 안에 종이 인형으로 세운다 (`paper.ts`). 아이가 칠한 것이 어느 방에서든 그대로 나온다.
 - 동물: `pets/PetModel.tsx`의 `PetModel`이 모든 방의 입구다. `KINDS`에 `glb`가 있는 친구(쿠키·솜이·단풍·모카·밤이·몽이·별이)는 `GlbPet.tsx`의 `MODELS`가 받아 온 모델(`public/pets/*.glb`, `tools/pets-glb.mjs`로 줄여 만든다; 모델에 없는 자세는 뼈를 굽혀 만든다)로, 나머지는 둥근 조각으로 그린다. 둘 다 같은 `Act`(자세·쓰다듬기·고개·꼬리·폴짝·구르기)를 따르고, 마음은 `pets/brain.ts`. 받아 온 모델의 표정은 코드가 정하며 죽은 눈·슬픈 입은 쓰지 않는다.
-- 영어 모험(`src/english/`): 하루에 낱말 셋을 그림과 소리로 만나는 방. `curriculum.json`(10단계 초안) 가운데 `pics.tsx`에 그림이 다 있는 단계만 열린다(지금 1·2단계. 2단계는 `Days2.tsx`·`look3.tsx`. 아직 없는 그림은 낱말을 적은 동그라미(`pics.tsx`의 `ph`)로 나오고, `scene/l2-*.webp`·`word/낱말.webp`를 넣으면 저절로 바뀐다). 배울 영어는 `voice.ts`의 `sayEn`으로 들려준다. 틀림·잠긴 날·출석이 없다. `Mission.tsx`의 `SCENES`에 있는 날(1·3·12일)은 낱말 카드 대신 장면 놀이(`kit.tsx`의 `Thing`, 12일은 `Show.tsx`의 3D 동물)로 논다. 설명은 `docs/영어모험.md`. 영어 녹음은 `node tools/voice-pack.mjs <만든 폴더>`가 `public/voice/en`에 담고, 직접 그리기 어려운 낱말 그림은 `node tools/english-pics.mjs`가 Twemoji에서 `src/english/emoji/`로 받는다.
+- 영어 모험(`src/english/`): 하루에 낱말 셋을 그림과 소리로 만나는 방. `curriculum.json`(10단계 초안) 가운데 `pics.tsx`에 그림이 다 있는 단계만 열린다(지금 1·2·3단계. 2단계는 `Days2.tsx`·`look3.tsx`, 3단계는 `Days3.tsx`·`look4.tsx`. 아직 없는 그림은 낱말을 적은 동그라미(`pics.tsx`의 `ph`)로 나오고, `scene/l2-*.webp`·`word/낱말.webp`를 넣으면 저절로 바뀐다). 배울 영어는 `voice.ts`의 `sayEn`으로 들려준다. 틀림·잠긴 날·출석이 없다. `Mission.tsx`의 `SCENES`에 있는 날(1·3·12일)은 낱말 카드 대신 장면 놀이(`kit.tsx`의 `Thing`, 12일은 `Show.tsx`의 3D 동물)로 논다. 설명은 `docs/영어모험.md`. 영어 녹음은 `node tools/voice-pack.mjs <만든 폴더>`가 `public/voice/en`에 담고, 직접 그리기 어려운 낱말 그림은 `node tools/english-pics.mjs`가 Twemoji에서 `src/english/emoji/`로 받는다.
 - 빌드 때 `vite.config.ts`의 `offline` 플러그인이 `tools/sw.js`로 `dist/sw.js`(오프라인 일꾼)를 만든다. `public/salon/`의 그림도 모두 담긴다.
 
 ## 드레스 살롱 그림 흐름 (`src/salon/`)

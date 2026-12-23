@@ -246,3 +246,129 @@ Let's count more! Tap each one.
 Ball park! Put in that many balls, then ring the bell.
 The next path!
 The path before!
+Banana!
+Find the banana.
+It's a banana.
+Orange!
+Find the orange.
+It's an orange.
+Strawberry!
+Find the strawberry.
+It's a strawberry.
+Carrot!
+Find the carrot.
+It's a carrot.
+Tomato!
+Find the tomato.
+It's a tomato.
+Corn!
+Find the corn.
+It's corn.
+Milk!
+Find the milk.
+It's milk.
+Water!
+Find the water.
+It's water.
+Juice!
+Find the juice.
+It's juice.
+Bread!
+Find the bread.
+It's bread.
+Egg!
+Find the egg.
+It's an egg.
+Cheese!
+Find the cheese.
+It's cheese.
+Cake!
+Find the cake.
+It's a cake.
+Cookie!
+Find the cookie.
+It's a cookie.
+Ice cream!
+Find the ice cream.
+It's ice cream.
+Rice!
+Find the rice.
+It's rice.
+Soup!
+Find the soup.
+It's soup.
+Sandwich!
+Find the sandwich.
+It's a sandwich.
+Bowl!
+Find the bowl.
+It's a bowl.
+Plate!
+Find the plate.
+It's a plate.
+Spoon!
+Find the spoon.
+It's a spoon.
+Fork!
+Find the fork.
+It's a fork.
+Pan!
+Find the pan.
+It's a pan.
+Oven!
+Find the oven.
+It's an oven.
+Mix!
+Pour!
+Stir!
+Eat!
+Drink!
+Want!
+I want a banana.
+I see a carrot.
+I want some milk.
+I like cheese.
+I want a cake.
+I like soup.
+Put the egg in the bowl.
+This is a pan.
+Mix the eggs.
+I want to drink water.
+Pour the milk.
+Stir, stir, stir!
+Eat the cookie.
+Drink the water.
+Put the egg on the plate.
+Put the egg on the spoon.
+I want a cookie.
+I want ice cream.
+I want a sandwich.
+I want some juice.
+Let's make batter! Listen, and drag the milk to the bowl.
+Pick the tool you hear, then rub the bowl!
+All done! Pour and mix as you like. Tap the green button when you finish.
+Let's give our friend a snack! Listen, and drag it over.
+Our friend wants something. Listen, and bring it!
+All done! Feed our friend as you like. Tap the green button when you finish.
+It's a fruit shop! Tap each one.
+Listen, and put the fruit in the basket!
+What do you want? Tap the right one.
+It's a garden! Tap the leaves to find the vegetables.
+Listen, and find the vegetable!
+Three drinks! Tap each one.
+Listen, and put it on the table!
+What do you want to drink? Tap the right one.
+Let's play find-it in the shop! Listen and find.
+Things for a sandwich! Tap each one.
+Let's make a sandwich! Listen, and put it on the plate.
+What do you like? Tap the right one.
+It's a sweet shop! Tap each one.
+It's time to eat! Tap each one.
+Let's set the table! Listen, and put it on the table.
+Let's play find-it in the kitchen! Listen and find.
+It's a toy kitchen! Tap each one.
+Listen, and find it in the kitchen!
+Drag the egg, and put it where you hear!
+Where does the egg go? Tap the right one.
+It's your snack shop! Tap the pictures below to set the table.
+Yummy! Drag things to move them. Tap the green button when you finish.
