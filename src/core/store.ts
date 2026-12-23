@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 14 // 14: 영어 모험 그림책을 여러 권 둔다(ebooks). 14일째를 끝낸 저장은 고른 낱말을 첫 책으로 옮긴다. 13: 영어 모험 장면 놀이(english.made, at.m). 예전 낱말 놀이를 하다 만 자리는 비운다 (칸 번호가 서로 다르다). 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
+const VERSION = 15 // 15: 영어 그림책 표지 그림(ebooks[].mark, 없으면 첫 장 그림이라 옮길 것이 없다). 14: 영어 모험 그림책을 여러 권 둔다(ebooks). 14일째를 끝낸 저장은 고른 낱말을 첫 책으로 옮긴다. 13: 영어 모험 장면 놀이(english.made, at.m). 예전 낱말 놀이를 하다 만 자리는 비운다 (칸 번호가 서로 다르다). 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)

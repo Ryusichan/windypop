@@ -67,7 +67,7 @@ export interface Beads { id: string; list: string[]; at: number }
 export interface English { done: Record<string, number>; at?: { day: string; step: number; m?: 1 }; book: string[]; words: Record<string, { n: number; solo: number; help: number; at: number; use?: number }>; made?: Record<string, string[]> }
 
 /** 영어 모험에서 만든 그림책 한 권: 표지 색(낱말 이름)과 낱말 네 장까지 */
-export interface EBook { id: string; cover: string; pages: string[]; at: number }
+export interface EBook { id: string; cover: string; pages: string[]; at: number; mark?: string }
 
 export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party' | 'art' | 'garden' | 'salon'
 export interface Photo { id: string; kind: PhotoKind; at: number; of?: string }

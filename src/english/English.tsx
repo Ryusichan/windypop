@@ -134,7 +134,7 @@ function Pick({ w, zone, hide, glow, shake, onPick }: { w: string; zone?: RefObj
 /** 표지 색 (1단계에서 만난 색 낱말 여섯) */
 const COVER: Record<string, string> = { pink: '#ffb3c9', red: '#ff8f8f', yellow: '#ffd95e', green: '#9fe0ac', blue: '#8ccbf5', white: '#fffdf9' }
 /** 그림책 표지: 고른 색 바탕에 첫 장 그림 */
-const Cover = ({ b }: { b: { cover: string; pages: string[] } }) => <span className="ecover" style={{ background: COVER[b.cover] ?? COVER.pink }}>{PICS[b.pages[0]]}<b>My Book</b></span>
+const Cover = ({ b }: { b: { cover: string; pages: string[]; mark?: string } }) => <span className="ecover" style={{ background: COVER[b.cover] ?? COVER.pink }}>{PICS[b.mark && b.pages.includes(b.mark) ? b.mark : b.pages[0]]}<b>My Book</b></span>
 
 /** 내 영어 그림책: 좋아하는 그림을 네 장까지 고르고, 표지 색을 정해, 한 장씩 넘기며 듣는다. 무엇을 골라도 좋다.
  * 만든 책은 책꽂이에 남아 다시 읽을 수 있다. 치우려면 길게 누른다 (보호자 방에서 되살린다) */
@@ -143,11 +143,11 @@ const PAGES = 6
 function Book({ pool, done }: { pool: string[]; done: () => void }) {
   const saved = useGame((g) => g.s.english.book), books = useGame((g) => g.s.ebooks)
   const [view, setView] = useState<'shelf' | 'make' | 'cover' | 'read'>(books.length ? 'shelf' : 'make')
-  const [pages, setPages] = useState<string[]>(books.length ? [] : saved.filter((w) => PICS[w]).slice(0, PAGES)), [cover, setCover] = useState('pink'), [read, setRead] = useState(-1), [old, setOld] = useState(false)
+  const [pages, setPages] = useState<string[]>(books.length ? [] : saved.filter((w) => PICS[w]).slice(0, PAGES)), [cover, setCover] = useState('pink'), [read, setRead] = useState(-1), [old, setOld] = useState(false), [mark, setMark] = useState<string | undefined>()
   useEffect(() => {
     if (view === 'shelf') say('내가 만든 그림책이야! 읽고 싶은 책을 눌러 봐. 새 책도 만들 수 있어.', 'Here are your books! Tap one to read, or make a new one.')
     if (view === 'make') say('내 영어 그림책을 만들자! 좋아하는 그림을 골라 봐. 여섯 장까지 담을 수 있어.', "Let's make a book! Pick the pictures you like, up to six.")
-    if (view === 'cover') say('표지 색을 골라 줘!', 'Pick a colour for the cover!')
+    if (view === 'cover') say('표지 색을 골라 줘! 책을 누르면 표지 그림이 바뀌어.', 'Pick a colour for the cover! Tap the book to change the picture.')
   }, [view])
   const keep = (p: string[]) => { setPages(p); edit((g) => { g.english = { ...g.english, book: p } }) }
   const put = (w: string) => { if (pages.includes(w)) keep(pages.filter((x) => x !== w)); else if (pages.length < PAGES) { keep([...pages, w]); note(w, 'hear') } else return say('책이 꽉 찼어! 책 속 그림을 누르면 빼낼 수 있어.', 'The book is full!'); hear(w) }
@@ -160,16 +160,18 @@ function Book({ pool, done }: { pool: string[]; done: () => void }) {
   }
   const line = () => (read < 0 ? 'My book!' : phrase(pages[read]))
   useEffect(() => { if (view === 'read') sayEn(line()) }, [view, read])
-  const open = (b: { cover: string; pages: string[] }, was: boolean) => { setPages(b.pages); setCover(b.cover); setOld(was); setRead(-1); setView('read') }
+  const open = (b: { cover: string; pages: string[]; mark?: string }, was: boolean) => { setPages(b.pages); setCover(b.cover); setMark(b.mark); setOld(was); setRead(-1); setView('read') }
   // 새 책은 읽기 시작할 때 바로 책꽂이에 꽂는다 (읽다 나가도 남는다)
-  const bind = () => { edit((g) => { g.ebooks = [{ id: uid(), cover, pages, at: Date.now() }, ...g.ebooks] }); sfx.twinkle(); open({ cover, pages }, false) }
+  const bind = () => { edit((g) => { g.ebooks = [{ id: uid(), cover, pages, at: Date.now(), ...(mark ? { mark } : {}) }, ...g.ebooks] }); sfx.twinkle(); open({ cover, pages, mark }, false) }
+  // 표지를 누르면 표지 그림이 책 속 다음 그림으로 바뀐다
+  const turn = () => { const now = mark && pages.includes(mark) ? mark : pages[0], w = pages[(pages.indexOf(now) + 1) % pages.length]; sfx.pop(); setMark(w); hear(w) }
   if (view === 'shelf') return <><div className="eshelf ebooks">{books.map((b) => <div key={b.id} className="cell"><button className="ebk" aria-label="내 그림책 읽기" data-id={b.id} onClick={() => { sfx.tap(); open(b, true) }}><Cover b={b} /></button>
       <HoldBtn label="그림책 치우기" className="bin" onDone={() => { discard('ebook', b.id); say('휴지통에 넣었어. 보호자 방에서 되살릴 수 있어.') }}><TrashIcon /></HoldBtn></div>)}</div>
-    <div className="efoot"><Btn label="새 책 만들기" className="big" onTap={() => { keep([]); setView('make') }}><PlusIcon /></Btn><Btn label="다 했어요" className="go big call" onTap={done}><CheckIcon /></Btn></div></>
+    <div className="efoot"><Btn label="새 책 만들기" className="big" onTap={() => { keep([]); setMark(undefined); setView('make') }}><PlusIcon /></Btn><Btn label="다 했어요" className="go big call" onTap={done}><CheckIcon /></Btn></div></>
   if (view === 'read') { const last = read + 1 >= pages.length
-    return <><div className="epage" key={read}>{read < 0 ? <button className="ebk huge" aria-label="표지" onClick={() => sayEn(line())}><Cover b={{ cover, pages }} /></button> : <button className="card eword huge" aria-label={WORDS[pages[read]].text} onClick={() => sayEn(line())}>{PICS[pages[read]]}<b>{line()}</b></button>}</div>
+    return <><div className="epage" key={read}>{read < 0 ? <button className="ebk huge" aria-label="표지" onClick={() => sayEn(line())}><Cover b={{ cover, pages, mark }} /></button> : <button className="card eword huge" aria-label={WORDS[pages[read]].text} onClick={() => sayEn(line())}>{PICS[pages[read]]}<b>{line()}</b></button>}</div>
       <div className="efoot"><Btn label={last ? '다 읽었어요' : '다음 장'} className="go big call" onTap={() => (!last ? setRead(read + 1) : old ? setView('shelf') : done())}>{last ? <CheckIcon /> : <NextIcon />}</Btn></div></> }
-  if (view === 'cover') return <><div className="epage"><span className="ebk huge"><Cover b={{ cover, pages }} /></span></div>
+  if (view === 'cover') return <><div className="epage"><button className="ebk huge" aria-label="표지 그림 바꾸기" onClick={turn}><Cover b={{ cover, pages, mark }} /></button></div>
     <div className="ecolors">{Object.keys(COVER).map((c) => <button key={c} className={`edot ${c === cover ? 'on' : ''}`} aria-label={WORDS[c].text} data-w={c} style={{ background: COVER[c] }} onClick={() => { sfx.tap(); setCover(c); note(c, 'hear'); sayEn(shout(c)) }} />)}
       <Btn label="책 읽기" className="go big call" onTap={bind}><BookIcon star /></Btn></div></>
   return <><div className="etop ebook" ref={row}>{Array.from({ length: PAGES }, (_, k) => k).map((k) => <button key={pages[k] ?? k} className={`card eword page ${pages[k] ? '' : 'empty'} ${drag?.k === k && drag.far ? 'held' : ''}`} aria-label={pages[k] ? `${WORDS[pages[k]].text} 빼기` : '빈 장'} data-k={k} style={drag?.k === k && drag.far ? ({ transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.06)`, transition: 'none', zIndex: 5 } as CSSProperties) : undefined}
