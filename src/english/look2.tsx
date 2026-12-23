@@ -7,7 +7,7 @@ import { PICS } from './pics'
 import { PAINT, PICNIC, white } from './look'
 
 /** 찾기 놀이의 물건 하나. home: 처음 자리, dest: 영어를 듣고 고르면 옮겨 가는 자리, cover: 그 뒤에 숨어 있는 것(누르면 나온다) */
-export interface FThing { id: string; w: string; name: string; pic: ReactNode; /** dest 에 가 있을 때의 그림 (인형이 입은 모습). 3:4 틀로 그린다 */ worn?: ReactNode; /** dest 에 가 있을 때 바뀌는 그림 (정사각 틀. 침대에 누운 인형처럼) */ at?: ReactNode; /** 서 있는 사람 그림: 칸을 3:4 로 세워 옆 사람과 누르는 곳이 겹치지 않게 한다 */ tall?: boolean; size: number; home: [number, number]; dest?: [number, number]; destSize?: number; z?: number; cover?: { id: string; label: string; pic: ReactNode; x: number; y: number; w: number; wide?: boolean } }
+export interface FThing { id: string; w: string; name: string; pic: ReactNode; /** 아래 낱말 칸에 보일 그림 (없으면 pic. 장면에서는 고리만 보이는 자리에 쓴다) */ card?: ReactNode; /** dest 에 가 있을 때의 그림 (인형이 입은 모습). 3:4 틀로 그린다 */ worn?: ReactNode; /** dest 에 가 있을 때 바뀌는 그림 (정사각 틀. 침대에 누운 인형처럼) */ at?: ReactNode; /** 서 있는 사람 그림: 칸을 3:4 로 세워 옆 사람과 누르는 곳이 겹치지 않게 한다 */ tall?: boolean; size: number; home: [number, number]; dest?: [number, number]; destSize?: number; z?: number; cover?: { id: string; label: string; pic: ReactNode; x: number; y: number; w: number; wide?: boolean } }
 export interface Deco { x: number; y: number; w: number; z?: number; pic: ReactNode }
 export interface FindLook { cls: string; bg: ReactNode; things: FThing[]; deco?: Deco[]; /** 문장 칸을 비켜 놓을 쪽 ('l' 왼쪽, 'r' 오른쪽). 없으면 가운데 */ slot?: string }
 

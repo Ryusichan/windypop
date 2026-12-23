@@ -49,7 +49,9 @@ const PH_COL = ['#ffd9e2', '#ffe6bf', '#fff1b8', '#d5f0dc', '#d3e9fb', '#e6dcfb'
 export const ph = (t: string, k = 0) => S(<><circle cx="50" cy="50" r="42" fill={PH_COL[k % 6]} stroke="#fff" strokeWidth="4" /><text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 6 ? 17 : t.length > 4 ? 21 : 27} fontWeight="800" fill="#8a6a6a" fontFamily="'Baloo 2', system-ui, sans-serif">{t}</text></>)
 const face = (c: string, eyes: ReactNode, mouth: ReactNode, more?: ReactNode) => S(<><circle cx="50" cy="52" r="38" fill={c} />{cheek(26, 62)}{cheek(74, 62)}{eyes}{mouth}{more}</>)
 const line = (d: string) => <path d={d} fill="none" stroke="#5a3a2a" strokeWidth="3.5" strokeLinecap="round" />
-const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'paper', 'open', 'close', 'look', 'in', 'on', 'under', 'up', 'down', 'here', 'family', 'friend', 'teacher']
+const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'paper', 'open', 'close', 'look', 'in', 'on', 'under', 'up', 'down', 'here', 'family', 'friend', 'teacher',
+  // 4단계 (그림이 오면 word/낱말.webp 로 바뀐다)
+  'puppy', 'kitten', 'unicorn', 'fox', 'horse', 'duck', 'fish', 'turtle', 'butterfly', 'tail', 'paw', 'wing', 'ear', 'nose', 'mouth', 'head', 'eye', 'hand', 'feed', 'wash', 'brush', 'run', 'walk', 'hop', 'sleep', 'play', 'dance', 'hungry', 'thirsty', 'clean']
 const TEMP: Record<string, ReactNode> = {
   seven: num(7), eight: num(8), nine: num(9), ten: num(10),
   big: S(<><circle cx="50" cy="50" r="42" fill="#7fbde6" /><circle cx="34" cy="32" r="8" fill="#fff" opacity=".6" /></>),

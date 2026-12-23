@@ -16,14 +16,14 @@ const TABLE = pic('l2-table', ph('table', 1)), FRIEND = pic('l2-friend', ph('fri
 /* ── 물건은 허공에 흩어 두지 않는다 (보호자 요청, 2026-12-23): 먹을 것은 탁자·접시·선반 위에 줄 맞춰 놓는다 ──
  * 탁자 그림(l2-table, 가로 520 : 세로 296)을 꾸밈(deco)으로 { x, y, w } 에 놓으면 윗면 가운데 높이는 y − w×0.29 쯤이다 (TOP). 뒤 끝은 y − w×0.36, 앞 끝은 y − w×0.21.
  * on(낱말, 윗면 높이, 크기): 그 그림의 바닥이 윗면에 닿는 가운데 자리 y. 낱말 그림마다 아래 빈 곳이 달라 SIT 에 적어 둔다 (없으면 0.57) */
-const TOP = (y: number, w: number) => y - w * 0.29
+export const TOP = (y: number, w: number) => y - w * 0.29
 const SIT: Record<string, number> = { plate: 0.37, bowl: 0.47, bread: 0.49, cheese: 0.49, pan: 0.43, sandwich: 0.52 }
-const on = (w: string, top: number, size: number) => Math.round((top - (SIT[w] ?? 0.57) * size) * 10) / 10
+export const on = (w: string, top: number, size: number) => Math.round((top - (SIT[w] ?? 0.57) * size) * 10) / 10
 /** 두 칸 선반 (그림이 따로 없어 여기서 그린다). { x: 50, y: 51, w: 90 } 에 놓으면 칸 바닥이 세로 45.4 와 67.4 다 */
 const RACK = <svg viewBox="0 0 240 100" style={{ display: 'block', width: '100%' }}><rect x="5" y="4" width="230" height="84" fill="#fff8ec" opacity=".75" />
   {[0, 233].map((x) => <rect key={x} x={x} y="0" width="7" height="100" rx="3" fill="#e9c08e" />)}<rect x="0" y="0" width="240" height="7" rx="3.5" fill="#f08fae" />
   {[38.8, 82.8].map((y) => <g key={y}><rect x="3" y={y} width="234" height="6.5" rx="3" fill="#f6d9a8" /><rect x="3" y={y + 4.5} width="234" height="2.5" rx="1.2" fill="#e2b582" /></g>)}</svg>
-const RACK_AT: Deco = { x: 50, y: 51, w: 90, z: 3, pic: RACK }, ROW = [45.4, 67.4]
+export const RACK_AT: Deco = { x: 50, y: 51, w: 90, z: 3, pic: RACK }, ROW = [45.4, 67.4]
 const BASKET = pic('l3-basket', ph('basket', 1)), LEAF = (k: number) => pic('l3-leaf', ph('leaf', 3 + k))
 
 /* ── 1일째: 과일 가게. 듣고 고른 과일이 바구니(dest)로 간다 ── */

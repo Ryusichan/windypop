@@ -78,7 +78,7 @@ export function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }
     if (c) { setHid({ id: t.id, at: c.id }); setThere((x) => x.filter((k) => k !== t.id)); wiggle(c.id); sfx.pop(); return }
     setPos((p) => ({ ...p, [t.id]: [clamp(px, 6, 94), clamp(py, 16, 82)] })); sfx.pop()
   }
-  const sentPic = cfg.sentence && L.things.find((t) => t.w === cfg.sentence!.w)?.pic
+  const sentThing = cfg.sentence && L.things.find((t) => t.w === cfg.sentence!.w), sentPic = sentThing?.card ?? sentThing?.pic
   return <>
     <div className="slay2">{L.bg}
     {L.deco?.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
@@ -86,7 +86,7 @@ export function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }
     {things.filter((t) => (seen.includes(t.id) || !t.cover) && hid?.id !== t.id).map((t) => { const on = there.includes(t.id), [x, y] = pos[t.id] ?? (on ? t.dest! : t.home); return <Thing key={t.id} id={t.id} x={x} y={y} w={on && !pos[t.id] ? t.destSize ?? t.size : t.size} z={t.z} label={t.name} glide drag={free}
       cls={`${on && !pos[t.id] && t.worn ? 'tall worn' : ''} ${t.tall && !(on && !pos[t.id] && t.at) ? 'tall' : ''} ${ask.no === t.w ? 'no' : ''} ${ask.hint === t.w ? 'want' : ''} ${cfg.meet && i === 0 && !seen.includes(t.id) ? 'call' : ''}`} onTap={() => tap(t)} onDrop={(px, py) => drop(t, px, py)}><span key={hop[t.id] ?? 0} className={hop[t.id] ? 'shop' : ''}>{on && !pos[t.id] && (t.worn || t.at) ? t.worn ?? t.at : t.pic}</span></Thing> })}</div>
     {sent && <Slot s={cfg.sentence!.s} w={cfg.sentence!.w} pic={full ? sentPic : null} at={L.slot} />}
-    {cfg.tray && <div className="stray">{things.map((t) => <button key={t.id} type="button" className={`sword ${seen.includes(t.id) ? 'met' : ''}`} aria-label={`${WORDS[t.w].text} 듣기`} onClick={() => { sfx.tap(); if (!asking && !sent) sayEn(shout(t.w)) }}>{t.pic}<b>{WORDS[t.w].text}</b>{seen.includes(t.id) && <i><CheckIcon /></i>}</button>)}</div>}
+    {cfg.tray && <div className="stray">{things.map((t) => <button key={t.id} type="button" className={`sword ${seen.includes(t.id) ? 'met' : ''}`} aria-label={`${WORDS[t.w].text} 듣기`} onClick={() => { sfx.tap(); if (!asking && !sent) sayEn(shout(t.w)) }}>{t.card ?? t.pic}<b>{WORDS[t.w].text}</b>{seen.includes(t.id) && <i><CheckIcon /></i>}</button>)}</div>}
   </>
 }
 

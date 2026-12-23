@@ -70,29 +70,35 @@ function Cook({ i, next }: SceneProps) {
   </>
 }
 
-/* ───────── 먹여 주기 (13일째: eat · drink · want) ─────────
-   0 낱말 셋 눌러 보기 → 1 "Eat the cookie." 쿠키를 친구에게 → 2 "Drink the water." → 3 친구가 "I want a banana." (생각 풍선에 바나나) → 4 문장 "I want to drink water." → 5 마음대로
+/* ───────── 먹여 주기 (13일째: eat · drink · want. 4단계 13일째의 "배고파·목말라·깨끗해"도 이 틀을 쓴다) ─────────
+   0 낱말 셋 눌러 보기 → 1·2·3 들리는 것을 친구에게 주기 (생각 풍선이 뜨는 칸도 있다) → 4 문장 → 5 마음대로
    끌어다 주거나 눌러서 준다. 다른 것을 주어도 꾸중 없이 그 말을 들려주고 다시 묻는다 */
-const FEED_W = ['eat', 'drink', 'want'], FEED_LINE: Record<string, string> = { eat: 'Eat the cookie.', drink: 'Drink the water.', want: 'I want a banana.' }, FEED_S = 'I want to drink water.'
-function Feed({ i, next }: SceneProps) {
-  const L = FEED, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), { seen, meet } = useMeet(FEED_W, step, i === 0), { hop, bump } = useHop()
+export interface FeedCfg {
+  look: { bg: ReactNode; deco: { x: number; y: number; w: number; z?: number; pic: ReactNode }[]; friend: { x: number; y: number; w: number; pic: ReactNode; name?: string; tall?: boolean }; foods: { w: string; x: number; y: number; size: number; name: string; pic: ReactNode; /** 생각 풍선에 띄울 그림 (없으면 줄 것의 그림) */ think?: ReactNode }[] }
+  /** 낱말 셋 (1·2·3칸에서 이 차례로 묻는다)과 그때 들려줄 말 */ words: string[]; line: Record<string, string>; sentence: { s: string; w: string }
+  /** 주고 난 뒤 친구가 하는 말, 마음대로 칸에서 줄 때의 말 (없으면 낱말을 외친다) */ after?: Record<string, string>; free?: Record<string, string>
+  /** 그 칸에서 생각 풍선에 띄울 낱말 */ bubble: (i: number) => string | null
+  say: { ask: Line; /** 셋째 칸 앞에 따로 할 안내 */ wish?: Line; free: Line }
+}
+export function Feed({ i, next, cfg }: SceneProps & { cfg: FeedCfg }) {
+  const L = cfg.look, W = cfg.words, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), { seen, meet } = useMeet(W, step, i === 0), { hop, bump } = useHop()
   const [gone, setGone] = useState<string[]>([]), [full, setFull] = useState(false)
-  const stepWord = i >= 1 && i <= 3 ? FEED_W[i - 1] : '', want = stepWord || (i === 4 && !full ? 'drink' : null), line = i === 4 ? FEED_S : FEED_LINE[stepWord || 'eat']
+  const stepWord = i >= 1 && i <= 3 ? W[i - 1] : '', want = stepWord || (i === 4 && !full ? cfg.sentence.w : null), line = i === 4 ? cfg.sentence.s : cfg.line[stepWord || W[0]]
   const ask = useAsk(busy ? null : want, () => sayEn(line))
   useEffect(() => {
     setGone([])
     if (i === 0) tell(...MEET)
-    if (i === 1) tell('친구에게 간식을 주자! 잘 듣고, 끌어다 줘.', "Let's give our friend a snack! Listen, and drag it over.", line)
-    if (i === 2) later(() => sayEn(line), 500)
-    if (i === 3) tell('친구가 먹고 싶은 것을 말해. 잘 듣고 가져다줘!', 'Our friend wants something. Listen, and bring it!', line)
+    if (i === 1) tell(cfg.say.ask[0], cfg.say.ask[1], line)
+    if (i === 2 || (i === 3 && !cfg.say.wish)) later(() => sayEn(line), 500)
+    if (i === 3 && cfg.say.wish) tell(cfg.say.wish[0], cfg.say.wish[1], line)
     if (i === 4) tell('빈자리에 맞는 말을 눌러 줘!', 'Tap the right word.', line)
-    if (i === 5) tell('다 했어! 마음대로 먹여 줘. 다 놀면 초록 단추를 눌러.', 'All done! Feed our friend as you like. Tap the green button when you finish.')
+    if (i === 5) tell(...cfg.say.free)
   }, [i])
   const give = (w: string) => {
     if (busy || i === 0 || i === 4) return void sfx.tap()
-    if (stepWord) { if (ask.pick(w)) { setGone((g) => [...g, w]); bump('friend'); sayEn(w === 'want' ? 'Thank you!' : shout(w)); step(2400) } return }
-    // 마음대로: 주면 친구가 먹고, 조금 뒤 다시 생긴다
-    setGone((g) => [...g, w]); bump('friend'); sfx.pop(); sayEn(w === 'drink' ? 'Drink!' : 'Eat!'); later(() => setGone((g) => g.filter((x) => x !== w)), 1800)
+    if (stepWord) { if (ask.pick(w)) { setGone((g) => [...g, w]); bump('friend'); sayEn(cfg.after?.[w] ?? shout(w)); step(2400) } return }
+    // 마음대로: 주면 친구가 받고, 조금 뒤 다시 생긴다
+    setGone((g) => [...g, w]); bump('friend'); sfx.pop(); sayEn(cfg.free?.[w] ?? shout(w)); later(() => setGone((g) => g.filter((x) => x !== w)), 1800)
   }
   const chip = (w: string) => {
     if (i === 0) return meet(w)
@@ -101,16 +107,21 @@ function Feed({ i, next }: SceneProps) {
     sfx.tap(); sayEn(shout(w))
   }
   const near = (px: number, py: number) => Math.abs(px - L.friend.x) < L.friend.w * 0.8 && Math.abs(py - L.friend.y) < L.friend.w * 1.2
-  const wish = L.foods.find((f) => f.w === 'want')!
+  const b = cfg.bubble(i), wish = b && !gone.includes(b) ? L.foods.find((f) => f.w === b) : null
   return <>
     <div className="slay2">{L.bg}
     {L.deco.map((d, k) => <div key={k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
-    <Thing id="friend" x={L.friend.x} y={L.friend.y} w={L.friend.w} z={10} label="친구" cls="tall" onTap={() => { bump('friend'); sfx.tap() }}><span key={hop.friend ?? 0} className={hop.friend ? 'shop' : ''}>{L.friend.pic}</span></Thing>
-    {i === 3 && !gone.includes('want') && <div className="sdeco swish" style={{ left: `${L.friend.x - 13}%`, top: `${L.friend.y - 20}%`, width: '11%', zIndex: 12 }}>{wish.pic}</div>}
+    <Thing id="friend" x={L.friend.x} y={L.friend.y} w={L.friend.w} z={10} label={L.friend.name ?? '친구'} cls={L.friend.tall === false ? '' : 'tall'} onTap={() => { bump('friend'); sfx.tap() }}><span key={hop.friend ?? 0} className={hop.friend ? 'shop' : ''}>{L.friend.pic}</span></Thing>
+    {wish && <div className="sdeco swish" style={{ left: `${L.friend.x - 13}%`, top: `${L.friend.y - 20}%`, width: '11%', zIndex: 12 }}>{wish.think ?? wish.pic}</div>}
     {L.foods.filter((f) => !gone.includes(f.w)).map((f) => <Thing key={f.w} id={f.w} x={f.x} y={f.y} w={f.size} z={40} label={f.name} drag={i >= 1 && i !== 4} cls={`${ask.no === f.w ? 'no' : ''} ${stepWord && ask.hint === f.w ? 'want' : ''}`} onTap={() => give(f.w)} onDrop={(px, py) => { if (near(px, py)) give(f.w); else sfx.pop() }}>{f.pic}</Thing>)}</div>
-    {i === 4 && <Slot s={FEED_S} w="drink" pic={full ? PICS.drink : null} />}
-    <Chips words={FEED_W} cls={(w) => `${i === 4 && ask.no === w ? 'no' : ''} ${i === 4 && ask.hint === w ? 'want' : ''} ${i === 0 && !seen.includes(w) ? 'hid2' : ''}`} onTap={chip} />
+    {i === 4 && <Slot s={cfg.sentence.s} w={cfg.sentence.w} pic={full ? PICS[cfg.sentence.w] : null} />}
+    <Chips words={W} cls={(w) => `${i === 4 && ask.no === w ? 'no' : ''} ${i === 4 && ask.hint === w ? 'want' : ''} ${i === 0 && !seen.includes(w) ? 'hid2' : ''}`} onTap={chip} />
   </>
+}
+const SNACK: FeedCfg = {
+  look: FEED, words: ['eat', 'drink', 'want'], line: { eat: 'Eat the cookie.', drink: 'Drink the water.', want: 'I want a banana.' }, sentence: { s: 'I want to drink water.', w: 'drink' },
+  after: { want: 'Thank you!' }, free: { eat: 'Eat!', drink: 'Drink!', want: 'Eat!' }, bubble: (i) => (i === 3 ? 'want' : null),
+  say: { ask: ['친구에게 간식을 주자! 잘 듣고, 끌어다 줘.', "Let's give our friend a snack! Listen, and drag it over."], wish: ['친구가 먹고 싶은 것을 말해. 잘 듣고 가져다줘!', 'Our friend wants something. Listen, and bring it!'], free: ['다 했어! 마음대로 먹여 줘. 다 놀면 초록 단추를 눌러.', 'All done! Feed our friend as you like. Tap the green button when you finish.'] },
 }
 
 /* ───────── 날마다의 차림 ───────── */
@@ -137,5 +148,5 @@ const scene = (n: number, cls: string, C: (p: SceneProps) => ReactNode) => ({ n,
 export const MORE3: Record<string, { n: number; cls: string; C: (p: SceneProps) => ReactNode }> = {
   ...Object.fromEntries(Object.entries(FIND).map(([d, cfg]) => [d, scene(findN(cfg), cfg.look.cls, (p) => <Find {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(PLACE).map(([d, cfg]) => [d, scene(placeN(cfg), 'room', (p) => <Place {...p} cfg={cfg} />)])),
-  L03D12: scene(6, 'room', Cook), L03D13: scene(6, 'room', Feed), L03D14: scene(2, 'room', (p) => <MyHome {...p} cfg={SHOP} />),
+  L03D12: scene(6, 'room', Cook), L03D13: scene(6, 'room', (p) => <Feed {...p} cfg={SNACK} />), L03D14: scene(2, 'room', (p) => <MyHome {...p} cfg={SHOP} />),
 }
