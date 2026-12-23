@@ -138,17 +138,19 @@ const Cover = ({ b }: { b: { cover: string; pages: string[] } }) => <span classN
 
 /** 내 영어 그림책: 좋아하는 그림을 네 장까지 고르고, 표지 색을 정해, 한 장씩 넘기며 듣는다. 무엇을 골라도 좋다.
  * 만든 책은 책꽂이에 남아 다시 읽을 수 있다. 치우려면 길게 누른다 (보호자 방에서 되살린다) */
+/** 그림책 한 권에 담을 수 있는 장 수 */
+const PAGES = 6
 function Book({ pool, done }: { pool: string[]; done: () => void }) {
   const saved = useGame((g) => g.s.english.book), books = useGame((g) => g.s.ebooks)
   const [view, setView] = useState<'shelf' | 'make' | 'cover' | 'read'>(books.length ? 'shelf' : 'make')
-  const [pages, setPages] = useState<string[]>(books.length ? [] : saved.filter((w) => PICS[w]).slice(0, 4)), [cover, setCover] = useState('pink'), [read, setRead] = useState(-1), [old, setOld] = useState(false)
+  const [pages, setPages] = useState<string[]>(books.length ? [] : saved.filter((w) => PICS[w]).slice(0, PAGES)), [cover, setCover] = useState('pink'), [read, setRead] = useState(-1), [old, setOld] = useState(false)
   useEffect(() => {
     if (view === 'shelf') say('내가 만든 그림책이야! 읽고 싶은 책을 눌러 봐. 새 책도 만들 수 있어.', 'Here are your books! Tap one to read, or make a new one.')
-    if (view === 'make') say('내 영어 그림책을 만들자! 좋아하는 그림을 네 개 골라 봐.', "Let's make a book! Pick four pictures.")
+    if (view === 'make') say('내 영어 그림책을 만들자! 좋아하는 그림을 골라 봐. 여섯 장까지 담을 수 있어.', "Let's make a book! Pick the pictures you like, up to six.")
     if (view === 'cover') say('표지 색을 골라 줘!', 'Pick a colour for the cover!')
   }, [view])
   const keep = (p: string[]) => { setPages(p); edit((g) => { g.english = { ...g.english, book: p } }) }
-  const put = (w: string) => { if (pages.includes(w)) keep(pages.filter((x) => x !== w)); else if (pages.length < 4) { keep([...pages, w]); note(w, 'hear') } else return say('책이 꽉 찼어! 책 속 그림을 누르면 빼낼 수 있어.', 'The book is full!'); hear(w) }
+  const put = (w: string) => { if (pages.includes(w)) keep(pages.filter((x) => x !== w)); else if (pages.length < PAGES) { keep([...pages, w]); note(w, 'hear') } else return say('책이 꽉 찼어! 책 속 그림을 누르면 빼낼 수 있어.', 'The book is full!'); hear(w) }
   // 책 속 그림을 끌어 다른 장 위에 놓으면 두 장의 차례가 바뀐다. 짧게 누르면 빼낸다
   const row = useRef<HTMLDivElement>(null), [drag, setDrag] = useState<{ k: number; x: number; y: number; dx: number; dy: number; far: boolean } | null>(null)
   const swap = (k: number, x: number, y: number) => {
@@ -170,7 +172,7 @@ function Book({ pool, done }: { pool: string[]; done: () => void }) {
   if (view === 'cover') return <><div className="epage"><span className="ebk huge"><Cover b={{ cover, pages }} /></span></div>
     <div className="ecolors">{Object.keys(COVER).map((c) => <button key={c} className={`edot ${c === cover ? 'on' : ''}`} aria-label={WORDS[c].text} data-w={c} style={{ background: COVER[c] }} onClick={() => { sfx.tap(); setCover(c); note(c, 'hear'); sayEn(shout(c)) }} />)}
       <Btn label="책 읽기" className="go big call" onTap={bind}><BookIcon star /></Btn></div></>
-  return <><div className="etop ebook" ref={row}>{[0, 1, 2, 3].map((k) => <button key={pages[k] ?? k} className={`card eword page ${pages[k] ? '' : 'empty'} ${drag?.k === k && drag.far ? 'held' : ''}`} aria-label={pages[k] ? `${WORDS[pages[k]].text} 빼기` : '빈 장'} data-k={k} style={drag?.k === k && drag.far ? ({ transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.06)`, transition: 'none', zIndex: 5 } as CSSProperties) : undefined}
+  return <><div className="etop ebook" ref={row}>{Array.from({ length: PAGES }, (_, k) => k).map((k) => <button key={pages[k] ?? k} className={`card eword page ${pages[k] ? '' : 'empty'} ${drag?.k === k && drag.far ? 'held' : ''}`} aria-label={pages[k] ? `${WORDS[pages[k]].text} 빼기` : '빈 장'} data-k={k} style={drag?.k === k && drag.far ? ({ transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.06)`, transition: 'none', zIndex: 5 } as CSSProperties) : undefined}
         onPointerDown={(e) => { if (pages[k]) { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ k, x: e.clientX, y: e.clientY, dx: 0, dy: 0, far: false }) } }}
         onPointerMove={(e) => { if (drag?.k === k) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; setDrag({ ...drag, dx, dy, far: drag.far || Math.hypot(dx, dy) > 12 }) } }}
         onPointerUp={(e) => { if (drag?.k === k) { setDrag(null); if (drag.far) swap(k, e.clientX, e.clientY); else put(pages[k]) } }} onPointerCancel={() => setDrag(null)}>{pages[k] && <Card w={pages[k]} word={false} />}</button>)}
