@@ -21,6 +21,11 @@ await p.tap('[aria-label="뒤로"]'); await p.sleep(500)
 await p.tap('.enode[data-day="L01D14"]'); await p.until("document.querySelectorAll('.eshelf .eword').length===30"); await p.sleep(500)
 for (const w of ['cat', 'pink', 'three', 'jump']) { await p.js(`document.querySelector('.eshelf [data-w="${w}"]').scrollIntoView({block:'center'})`); await p.sleep(250); await p.tap(`.eshelf [data-w="${w}"]`); await p.sleep(350) }
 await p.shot(`en${W}_book`); ok('그림책에 네 장', (await E()).book.join() === 'cat,pink,three,jump')
+// 여섯 장까지 담긴다. 일곱째는 담기지 않고(꾸중 없이 알려 준다), 책 속 그림을 누르면 빠진다
+for (const w of ['dog', 'red', 'ball']) { await p.js(`document.querySelector('.eshelf [data-w="${w}"]').scrollIntoView({block:'center'})`); await p.sleep(250); await p.tap(`.eshelf [data-w="${w}"]`); await p.sleep(350) }
+ok('여섯 장까지 담기고 일곱째는 담기지 않는다 ' + (await E()).book.join(), (await E()).book.join() === 'cat,pink,three,jump,dog,red'); ok('여섯 장이 한 줄에 다 보인다', await p.js("(()=>{const r=[...document.querySelectorAll('.ebook .page')].map(e=>e.getBoundingClientRect());return r.length===6&&r.every(b=>b.left>=0&&b.right<=innerWidth&&b.width>=56)&&new Set(r.map(b=>Math.round(b.top))).size===1})()")); await p.shot(`en${W}_book6`)
+await p.js("scrollTo(0,0)"); for (const k of [5, 4]) { await p.tap(`.ebook .page[data-k="${k}"]`); await p.sleep(400) }
+ok('책 속 그림을 누르면 빠진다', (await E()).book.join() === 'cat,pink,three,jump')
 // 책 속 그림을 끌어 다른 장 위에 놓으면 차례가 바뀐다 (다시 끌어 제자리로)
 await p.drag('.ebook .page[data-k="0"]', '.ebook .page[data-k="2"]'); await p.sleep(500); ok('첫 장을 셋째 장 위로 끌면 둘의 차례가 바뀐다 ' + (await E()).book.join(), (await E()).book.join() === 'three,pink,cat,jump')
 await p.drag('.ebook .page[data-k="2"]', '.ebook .page[data-k="0"]'); await p.sleep(500); ok('다시 끌어 제자리로', (await E()).book.join() === 'cat,pink,three,jump')
@@ -38,7 +43,7 @@ ok('다 읽으면 책꽂이로 돌아온다', await p.js("document.querySelector
 await p.tap('.ebooks .bin', 300); await p.sleep(400); ok('짧게 누르면 치워지지 않는다', (await B()).length === 1)
 await p.tap('.ebooks .bin', 1600); await p.sleep(600); ok('길게 누르면 휴지통으로 간다', (await B()).length === 0 && await p.js("game.getState().s.trash.some(t=>t.kind==='ebook')"))
 await p.tap('.undo .btn'); await p.sleep(600); ok('되돌리기를 누르면 책이 돌아온다', (await B()).length === 1)
-await p.tap('[aria-label="새 책 만들기"]'); await p.sleep(600); ok('새 책은 빈 장에서 시작한다', await p.js("document.querySelectorAll('.ebook .page.empty').length===4")); await p.tap('[aria-label="뒤로"]'); await p.sleep(600)
+await p.tap('[aria-label="새 책 만들기"]'); await p.sleep(600); ok('새 책은 빈 장에서 시작한다', await p.js("document.querySelectorAll('.ebook .page.empty').length===6")); await p.tap('[aria-label="뒤로"]'); await p.sleep(600)
 await p.tap('.enode[data-day="L01D14"]'); await p.until("!!document.querySelector('.ebooks')"); await p.sleep(500); await p.tap('[aria-label="다 했어요"]'); await p.sleep(600)
 await p.tap('[aria-label="다 했어요"]'); await p.sleep(500); await p.tap('[aria-label="내 낱말 카드"]'); await p.sleep(700); ok('내 낱말 카드에 만난 낱말이 있다', await p.js("document.querySelectorAll('.edex .eword').length>=3")); await p.shot(`en${W}_dex`)
 console.log(JSON.stringify(p.errors ?? [])); await p.close(); process.exit(0)
