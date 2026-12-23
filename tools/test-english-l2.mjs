@@ -13,6 +13,7 @@ const chips = async (ws) => { for (const w of ws) { await p.tap(C(w)); await p.s
 const find = async (n, meet, asks, sent) => {
   const id = await day(n); for (const w of meet) { await p.tap(T(w)); await p.sleep(600) }
   for (let k = 0; k < asks.length; k++) { await phase(1 + k); await p.sleep(k ? 1300 : 1800); await p.tap(T(asks[k])); await p.sleep(300) }
+  if (n === 12) { await p.sleep(900); ok('12일째: 집 안으로 들어온 사람은 손을 흔드는 그림으로 바뀐다', await p.js(`['friend','teacher','family'].every(w=>/wave/.test(document.querySelector('.sthing[data-id="'+w+'"] img')?.src||''))`)) }
   await phase(1 + asks.length); await p.sleep(1700); await p.shot(`l2_${W}_${n}_sent`); await p.tap(T(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has'))
   await phase(2 + asks.length); const e = await E(); ok(`${n}일째: 혼자 찾은 낱말로 적힌다`, asks.every((w) => e.words[w]?.use >= 1)); await end(n, id)
 }
@@ -74,6 +75,7 @@ const place = async (n, ws, asks, sent) => {
     await phase(1 + k); await p.sleep(k ? 1300 : 1900)
     if (k === 1) { const no = asks.find((w) => w !== asks[1] && w !== asks[0]); await p.tap(T('at-' + no)); await p.sleep(2600); await p.tap(T('at-' + asks[0])); await p.sleep(900); ok(`${n}일째: 다른 자리에 두 번 놓으면 들린 자리가 반짝인다`, await has(T('at-' + asks[1]) + '.want')) }
     await p.drag(T('mover'), T('at-' + asks[k])); await p.sleep(400); if (!k) { ok(`${n}일째: 끌어다 놓으면 그 자리에 달라붙는다`, await has(T('at-' + asks[0]) + '.on')); await p.shot(`l2_${W}_${n}_put`) }
+    if (n === 9 && asks[k] === 'in') { await p.sleep(700); ok('9일째: 상자에 넣은 공은 상자 앞면 뒤로 들어간다', await p.js(`(()=>{const f=[...document.querySelectorAll('.sdeco')].find(d=>/box-front/.test(d.querySelector('img')?.src||''));return !!f&&+getComputedStyle(f).zIndex>+getComputedStyle(document.querySelector('.sthing[data-id="mover"]')).zIndex})()`)); await p.shot(`l2_${W}_9_in`) }
   }
   await phase(1 + asks.length); await p.sleep(1800); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(2 + asks.length)
   e = await E(); ok(`${n}일째: 첫 자리는 혼자, 둘째 자리는 함께 한 것으로 적힌다`, e.words[asks[0]].use >= 1 && e.words[asks[1]].help >= 1); await end(n, id)
@@ -89,6 +91,11 @@ if (go(14)) { // 내 인형의 집
   const [bx, by] = await p.at(T('bed')); await p.drag(T('bed'), [bx - W * 0.2, by - H * 0.1]); await p.sleep(500); e = await E()
   ok('14일째: 끌어서 옮긴 자리가 저장된다 ' + e.made[id].join(' '), e.made[id].length === 3 && e.made[id].some((s) => s.startsWith('bed:')) && Math.abs((await p.at(T('bed')))[0] - (bx - W * 0.2)) < 30); await p.shot(`l2_${W}_14_home`)
   await p.tap(C("chair")); await p.sleep(600); const [lx] = await p.at(T("chair")); await p.drag(T("chair"), [lx, H - 20]); await p.sleep(500); ok('14일째: 아래로 끌어내리면 치워진다 (다시 놓을 수 있다)', !(await has(T("chair"))))
+  // 내 집 사진: 사진첩에 남고, 비어 있지 않다
+  const n0 = await p.js('game.getState().s.photos.length'); await p.tap('[aria-label="사진 찍기"]'); ok('14일째: 사진을 찍으면 찍은 사진을 보여 준다', await p.until("!!document.querySelector('.shot img')", 6000)); await p.sleep(900); await p.shot(`l2_${W}_14_photo`)
+  const px = await p.js(`(async()=>{const el=document.querySelector('.shot img');if(!el.complete)await new Promise(r=>el.onload=r);const c=document.createElement('canvas');c.width=60;c.height=45;const g=c.getContext('2d');g.drawImage(el,0,0,60,45);const d=g.getImageData(0,0,60,45).data;let sum=0;const set=new Set();for(let i=0;i<d.length;i+=4){sum+=d[i]+d[i+1]+d[i+2];set.add((d[i]>>4)+','+(d[i+1]>>4)+','+(d[i+2]>>4))}return [Math.round(sum/(d.length/4*3)),set.size,el.naturalWidth]})()`)
+  ok(`14일째: 사진이 비어 있지 않다 (밝기 ${px[0]}, 색 ${px[1]}가지, 너비 ${px[2]})`, px[0] > 60 && px[1] > 12 && px[2] >= 600)
+  ok('14일째: 사진이 사진첩에 한 장 남는다', await p.js(`game.getState().s.photos.length===${n0}+1 && game.getState().s.photos[0].kind==='doll'`)); await p.tap('[aria-label="좋아요"]'); await p.sleep(500)
   await p.sleep(600); e = await E(); ok('14일째: 해 본 날로 저장', !!e.done[id] && !e.at); await p.tap('[aria-label="다 놀았어요"]'); await p.sleep(800); ok('14일째: 마무리에 내가 놓은 가구 카드 셋이 나온다', await p.js("document.querySelectorAll('.erow.end .eword').length===3")); await p.shot(`l2_${W}_14_end`); await p.tap('[aria-label="다 했어요"]'); await p.sleep(700)
 }
 if (!only.length) { e = await E(); ok('2단계 14일을 모두 해 본 날로 적었다', Array.from({ length: 14 }, (_, k) => ID(k + 1)).every((d) => e.done[d])); ok('1단계 날은 건드리지 않았다', !Object.keys(e.done).some((d) => d.startsWith('L01'))); await p.shot(`l2_${W}_map_done`) }

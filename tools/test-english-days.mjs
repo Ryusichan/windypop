@@ -21,7 +21,7 @@ if (go(2)) { // 숲속 동물 찾기
   e = await E(); ok('2일째: 함께 찾은 것과 혼자 찾은 것이 따로 적힌다', e.words.rabbit.help === 1 && e.words.bird.use === 1 && e.words.dog.use === 1)
   await p.tap(T('dog')); await p.sleep(600); ok('2일째: "I see a dog." 빈자리가 찬다', await has('.sslot.has')); await p.shot(`d${W}_2_sent`); await phase(5); await p.sleep(3500)
   // 마음대로 칸: 숨는 곳에 끌어다 놓으면 숨고, 그곳을 누르면 다시 나온다 (한 번에 한 친구만)
-  await p.drag(T('dog'), T('hut')); await p.sleep(600); ok('2일째: 강아지를 집에 끌어다 놓으면 숨는다', !(await has(T('dog'))) && await has(T('hut') + '.sway')); await p.shot(`d${W}_2_hide`)
+  await p.drag(T('dog'), T('hut')); await p.sleep(600); ok('2일째: 강아지를 집에 끌어다 놓으면 숨는다', !(await has(T('dog'))) && await has(T('hut') + '.swob')); await p.shot(`d${W}_2_hide`)
   await p.drag(T('rabbit'), T('bush')); await p.sleep(600); ok('2일째: 토끼를 숨기면 강아지는 돌아온다', !(await has(T('rabbit'))) && await has(T('dog')))
   await p.tap(T('bush')); await p.sleep(700); ok('2일째: 풀숲을 누르면 토끼가 다시 나온다', await has(T('rabbit'))); await end(2, id)
 }
