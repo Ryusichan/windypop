@@ -53,9 +53,31 @@ const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', '
   // 4단계 (그림이 오면 word/낱말.webp 로 바뀐다)
   'puppy', 'kitten', 'unicorn', 'fox', 'horse', 'duck', 'fish', 'turtle', 'butterfly', 'tail', 'paw', 'wing', 'ear', 'nose', 'mouth', 'head', 'eye', 'hand', 'feed', 'wash', 'brush', 'run', 'walk', 'hop', 'sleep', 'play', 'dance', 'hungry', 'thirsty', 'clean',
   // 5단계 (색·모양·길이는 아래 TEMP 에 직접 그렸다)
-  'shirt', 'skirt', 'pants', 'socks', 'boots', 'coat', 'crown', 'necklace', 'earrings', 'lipstick', 'comb', 'ribbon', 'paint', 'draw', 'color', 'soft']
+  'shirt', 'skirt', 'pants', 'socks', 'boots', 'coat', 'crown', 'necklace', 'earrings', 'lipstick', 'comb', 'ribbon', 'paint', 'draw', 'color', 'soft',
+  // 6단계 (건물·나무·화살표·크기는 아래 TEMP 에 직접 그렸다)
+  'playground', 'slide', 'swing', 'park', 'garden', 'beside', 'behind', 'between', 'near', 'far', 'over']
 const TEMP: Record<string, ReactNode> = {
   seven: num(7), eight: num(8), nine: num(9), ten: num(10),
+  // 6단계: 건물과 그 조각, 나무·풀·잎, 길, 화살표, 높고 넓고 좁은 것
+  house: S(<><rect x="22" y="46" width="56" height="42" rx="4" fill="#ffe2a8" /><path d="M12 50 50 16 88 50z" fill="#f08fae" stroke="#f08fae" strokeWidth="5" strokeLinejoin="round" /><rect x="43" y="62" width="14" height="26" rx="3" fill="#c98a5c" /><rect x="27" y="56" width="11" height="11" rx="2" fill="#bfe3f8" /><rect x="62" y="56" width="11" height="11" rx="2" fill="#bfe3f8" /></>),
+  castle: S(<><path d="M50 34V10" stroke="#c98a5c" strokeWidth="3" strokeLinecap="round" /><path d="M50 10l14 5-14 6z" fill="#ff8fa3" />{[18, 44, 70].map((x) => <rect key={x} x={x} y="32" width="12" height="14" rx="2" fill="#d6c8f5" />)}<rect x="18" y="42" width="64" height="46" rx="4" fill="#e6dcfb" /><path d="M41 88V68a9 9 0 0 1 18 0v20z" fill="#b79cf0" /><rect x="26" y="52" width="8" height="10" rx="4" fill="#b79cf0" /><rect x="66" y="52" width="8" height="10" rx="4" fill="#b79cf0" /></>),
+  tower: S(<><rect x="36" y="32" width="28" height="56" rx="4" fill="#d3e9fb" /><path d="M30 34 50 8 70 34z" fill="#7fbde6" stroke="#7fbde6" strokeWidth="4" strokeLinejoin="round" /><rect x="45" y="44" width="10" height="14" rx="5" fill="#7fbde6" /><rect x="45" y="66" width="10" height="14" rx="5" fill="#7fbde6" /></>),
+  wall: S(<><rect x="8" y="34" width="84" height="46" rx="5" fill="#f3b48f" /><path d="M8 49.5h84M8 64.5h84M36 34v15M64 34v15M22 50v14M50 50v14M78 50v14M36 65v15M64 65v15" stroke="#fff" strokeWidth="2.5" opacity=".8" /></>),
+  roof: S(<><path d="M10 72 50 26 90 72z" fill="#f08fae" stroke="#f08fae" strokeWidth="7" strokeLinejoin="round" /><path d="M30 60h40M38 48h24" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" /></>),
+  gate: S(<><path d="M20 88V46a30 30 0 0 1 60 0v42z" fill="#c98a5c" /><path d="M50 17v71" stroke="#a8744f" strokeWidth="3" /><circle cx="43" cy="58" r="3.5" fill="#ffd166" /><circle cx="57" cy="58" r="3.5" fill="#ffd166" /></>),
+  block: S(<><rect x="28" y="16" width="16" height="14" rx="4" fill="#5fbf80" /><rect x="56" y="16" width="16" height="14" rx="4" fill="#5fbf80" /><rect x="16" y="26" width="68" height="62" rx="10" fill="#7fcf9a" /><rect x="24" y="34" width="52" height="8" rx="4" fill="#fff" opacity=".4" /></>),
+  bridge: S(<><path d="M6 66c0-44 88-44 88 0H78c0-24-56-24-56 0z" fill="#e9c08e" /><path d="M6 84q11-8 22 0t22 0 22 0 22 0" fill="none" stroke="#7fbde6" strokeWidth="5" strokeLinecap="round" /></>),
+  stairs: S(<path d="M12 88V70h19V52h19V34h19V16h19v72z" fill="#ffd166" stroke="#ffd166" strokeWidth="4" strokeLinejoin="round" />),
+  tree: S(<><rect x="44" y="54" width="12" height="36" rx="4" fill="#b98562" /><circle cx="32" cy="48" r="17" fill="#6cc48a" /><circle cx="68" cy="48" r="17" fill="#6cc48a" /><circle cx="50" cy="34" r="26" fill="#7fcf9a" /><circle cx="40" cy="26" r="7" fill="#fff" opacity=".35" /></>),
+  grass: S(<>{[16, 32, 48, 64, 80].map((x, k) => <path key={x} d={`M${x - 9} 88q7-${k % 2 ? 50 : 36} 9-${k % 2 ? 62 : 48}q5 ${k % 2 ? 28 : 20} 9 ${k % 2 ? 62 : 48}z`} fill={k % 2 ? '#7fcf9a' : '#6cc48a'} />)}</>),
+  leaf: S(<><path d="M50 10c28 12 34 44 12 74-5 4-19 4-24 0C16 54 22 22 50 10z" fill="#7fcf9a" /><path d="M50 22v58M50 40l12-8M50 54l-12-8M50 66l10-7" stroke="#57b96a" strokeWidth="3" strokeLinecap="round" fill="none" /></>),
+  path: S(<><path d="M36 94c-12-22 34-30 16-50S40 16 52 6" fill="none" stroke="#e9c08e" strokeWidth="20" strokeLinecap="round" /><path d="M36 94c-12-22 34-30 16-50S40 16 52 6" fill="none" stroke="#fff" strokeWidth="2.5" strokeDasharray="6 7" strokeLinecap="round" /></>),
+  left: S(<path d="M12 50 46 20v18h40v24H46v18z" fill="#7fbde6" stroke="#7fbde6" strokeWidth="5" strokeLinejoin="round" />),
+  right: S(<path d="M12 50 46 20v18h40v24H46v18z" fill="#ffb86b" stroke="#ffb86b" strokeWidth="5" strokeLinejoin="round" transform="rotate(180 50 50)" />),
+  straight: S(<path d="M12 50 46 20v18h40v24H46v18z" fill="#7fcf9a" stroke="#7fcf9a" strokeWidth="5" strokeLinejoin="round" transform="rotate(90 50 50)" />),
+  tall: S(<><rect x="38" y="20" width="24" height="70" rx="4" fill="#d6c8f5" /><path d="M32 22 50 4 68 22z" fill="#b79cf0" stroke="#b79cf0" strokeWidth="4" strokeLinejoin="round" />{[30, 48, 66].map((y) => <rect key={y} x="46" y={y} width="8" height="10" rx="4" fill="#b79cf0" />)}</>),
+  wide: S(<><rect x="6" y="52" width="88" height="30" rx="8" fill="#f1dcb8" /><path d="M14 67h72" stroke="#fff" strokeWidth="3" strokeDasharray="7 7" strokeLinecap="round" /><path d="M12 36h76M12 36l9-7M12 36l9 7M88 36l-9-7M88 36l-9 7" fill="none" stroke="#c9a57a" strokeWidth="4" strokeLinecap="round" /></>),
+  narrow: S(<><rect x="40" y="52" width="20" height="30" rx="6" fill="#f1dcb8" /><path d="M50 58v18" stroke="#fff" strokeWidth="3" strokeDasharray="5 5" strokeLinecap="round" /><path d="M40 36h20M40 36l7-6M40 36l7 6M60 36l-7-6M60 36l-7 6" fill="none" stroke="#c9a57a" strokeWidth="4" strokeLinecap="round" /></>),
   // 5단계: 색은 물감 얼룩, 모양은 그 모양 그대로, 길이는 긴 리본과 짧은 리본
   purple: blob('#a779e0'), black: blob('#4a4047'), brown: blob('#a8744f'), gray: blob('#b3b1b6'), gold: blob('#f2c230'), silver: blob('#dfe5ec', '#b9c3cf'),
   circle: S(<><circle cx="50" cy="50" r="38" fill="#7fbde6" /><circle cx="36" cy="34" r="7" fill="#fff" opacity=".5" /></>),
