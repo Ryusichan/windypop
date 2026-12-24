@@ -46,7 +46,7 @@ const DRAWN: Record<string, ReactNode> = {
 /* ── 2단계 낱말의 임시 그림 ── 진짜 그림이 오기 전까지 쓰는 자리 표시다. word/낱말.webp 를 넣으면 저절로 그 그림으로 바뀐다.
    수는 점, 크기는 큰 공·작은 공, 기분은 인형 얼굴로 그렸고, 나머지는 낱말을 적은 동그라미다. */
 const PH_COL = ['#ffd9e2', '#ffe6bf', '#fff1b8', '#d5f0dc', '#d3e9fb', '#e6dcfb']
-export const ph = (t: string, k = 0) => S(<><circle cx="50" cy="50" r="42" fill={PH_COL[k % 6]} stroke="#fff" strokeWidth="4" /><text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 9 ? 13 : t.length > 6 ? 17 : t.length > 4 ? 21 : 27} fontWeight="800" fill="#8a6a6a" fontFamily="'Baloo 2', system-ui, sans-serif">{t.replace(/_/g, ' ')}</text></>)
+export const ph = (t: string, k = 0) => S(<><circle cx="50" cy="50" r="42" fill={PH_COL[k % 6]} stroke="#fff" strokeWidth="4" /><text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 11 ? 10.5 : t.length > 9 ? 13 : t.length > 6 ? 17 : t.length > 4 ? 21 : 27} fontWeight="800" fill="#8a6a6a" fontFamily="'Baloo 2', system-ui, sans-serif">{t.replace('you_re', "you're").replace(/_/g, ' ')}</text></>)
 const face = (c: string, eyes: ReactNode, mouth: ReactNode, more?: ReactNode) => S(<><circle cx="50" cy="52" r="38" fill={c} />{cheek(26, 62)}{cheek(74, 62)}{eyes}{mouth}{more}</>)
 const line = (d: string) => <path d={d} fill="none" stroke="#5a3a2a" strokeWidth="3.5" strokeLinecap="round" />
 const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'paper', 'open', 'close', 'look', 'in', 'on', 'under', 'up', 'down', 'here', 'family', 'friend', 'teacher',
@@ -57,7 +57,9 @@ const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', '
   // 6단계 (건물·나무·화살표·크기는 아래 TEMP 에 직접 그렸다)
   'playground', 'slide', 'swing', 'park', 'garden', 'beside', 'behind', 'between', 'near', 'far', 'over',
   // 7단계 (하늘·날씨·온도·식물·하루 때는 아래 TEMP 에 직접 그렸다)
-  'plant', 'grow', 'pick', 'wake_up', 'get_dressed', 'go_to_bed', 'breakfast', 'lunch', 'dinner', 'today', 'tomorrow', 'yesterday']
+  'plant', 'grow', 'pick', 'wake_up', 'get_dressed', 'go_to_bed', 'breakfast', 'lunch', 'dinner', 'today', 'tomorrow', 'yesterday',
+  // 8단계 (잔치 물건·음악·기분 얼굴은 아래 TEMP 에 직접 그렸다)
+  'aunt', 'uncle', 'cousin', 'song', 'sing', 'clap', 'laugh', 'like', 'need', 'help', 'share', 'wait', 'sorry', 'excuse_me', 'you_re_welcome', 'good_morning', 'good_afternoon', 'good_night']
 /** 7단계 그림 조각: 구름, 해, 그림 카드, 온도계 */
 const puff = (x: number, y: number, k = 1, c = '#fff') => <path transform={`translate(${x} ${y}) scale(${k})`} d="M-22 9a12 12 0 0 1 1-24 17 17 0 0 1 31-4 13 13 0 0 1 11 28z" fill={c} />
 const sunny = (x: number, y: number, r: number) => <g transform={`translate(${x} ${y})`}>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d={`M0 ${-r - 4}V${-r - 11}`} transform={`rotate(${a})`} stroke="#ffc24d" strokeWidth={r > 12 ? 5 : 3.5} strokeLinecap="round" />)}<circle r={r} fill="#ffd166" /></g>
@@ -66,6 +68,19 @@ const card = (bg: string, kids: ReactNode) => S(<><rect x="8" y="14" width="84" 
 const thermo = (c: string, h: number, more: ReactNode) => S(<><rect x="30" y="10" width="18" height="64" rx="9" fill="#fff" stroke="#ecdcd2" strokeWidth="3" /><rect x="35" y={70 - h} width="8" height={h} rx="4" fill={c} /><circle cx="39" cy="78" r="13" fill={c} />{more}</>)
 const flake = (x: number, y: number, r: number, c = '#8fcdf0') => <g transform={`translate(${x} ${y})`}>{[0, 60, 120].map((a) => <path key={a} d={`M0 ${-r}V${r}`} transform={`rotate(${a})`} stroke={c} strokeWidth="3.5" strokeLinecap="round" />)}</g>
 const TEMP: Record<string, ReactNode> = {
+  // 8단계: 생일 케이크, 고깔, 선물, 초, 풍선, 초대장, 음표, 북, 하트, 기분 얼굴 셋
+  birthday: S(<>{[36, 50, 64].map((x, k) => <g key={x}><rect x={x - 2.5} y="26" width="5" height="18" rx="2" fill={['#7fbde6', '#ffd166', '#7fcf9a'][k]} /><path d={`M${x} 14c4 5 4 9 0 11-4-2-4-6 0-11z`} fill="#ffb86b" /></g>)}<rect x="18" y="42" width="64" height="44" rx="10" fill="#ffe2d0" /><path d="M18 54c8 8 14 8 21 0 8 8 14 8 22 0 7 8 13 8 21 0V52a10 10 0 0 0-10-10H28a10 10 0 0 0-10 10z" fill="#ff9db5" /><ellipse cx="50" cy="88" rx="40" ry="5" fill="#f3dccf" /></>),
+  party: S(<><path d="M50 16 76 82H24z" fill="#b79cf0" stroke="#b79cf0" strokeWidth="6" strokeLinejoin="round" /><path d="M39 46l22 10M32 64l36 14" stroke="#ffd166" strokeWidth="6" strokeLinecap="round" /><circle cx="50" cy="13" r="8" fill="#ff8fa3" /><rect x="18" y="80" width="64" height="9" rx="4.5" fill="#ff8fa3" /></>),
+  gift: S(<><rect x="16" y="42" width="68" height="46" rx="7" fill="#ff9db5" /><rect x="12" y="32" width="76" height="16" rx="6" fill="#ffb3c7" /><rect x="44" y="32" width="12" height="56" fill="#ffd166" /><path d="M50 32C40 14 24 18 28 28c2 6 14 5 22 4zM50 32c10-18 26-14 22-4-2 6-14 5-22 4z" fill="#ffd166" /></>),
+  candle: S(<><path d="M50 8c9 11 9 20 0 26-9-6-9-15 0-26z" fill="#ffb86b" /><path d="M50 18c4 6 4 10 0 14-4-4-4-8 0-14z" fill="#ffe08a" /><rect x="40" y="36" width="20" height="52" rx="6" fill="#bfe3f8" /><path d="M40 52l20-8M40 68l20-8M40 84l20-8" stroke="#7fbde6" strokeWidth="5" /><rect x="40" y="36" width="20" height="52" rx="6" fill="none" stroke="#bfe3f8" strokeWidth="2" /></>),
+  balloon: S(<><path d="M50 68c2 8-4 12 0 22" fill="none" stroke="#c9b8ae" strokeWidth="2.5" strokeLinecap="round" /><ellipse cx="50" cy="38" rx="26" ry="30" fill="#ff8fa3" /><path d="M45 66h10l-5 7z" fill="#ff8fa3" /><ellipse cx="40" cy="26" rx="6" ry="9" fill="#fff" opacity=".5" transform="rotate(-20 40 26)" /></>),
+  invitation: S(<><rect x="10" y="24" width="80" height="56" rx="8" fill="#fff" stroke="#f3dccf" strokeWidth="3" /><path d="M12 28l38 28 38-28" fill="none" stroke="#f3dccf" strokeWidth="3" strokeLinejoin="round" /><path d="M50 66c-12-9-16-15-11-21 4-4 9-2 11 2 2-4 7-6 11-2 5 6 1 12-11 21z" fill="#ff8fa3" /></>),
+  music: S(<><path d="M36 70V26l38-9v44" fill="none" stroke="#b79cf0" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><ellipse cx="27" cy="72" rx="12" ry="9" fill="#b79cf0" /><ellipse cx="65" cy="63" rx="12" ry="9" fill="#b79cf0" /></>),
+  drum: S(<><path d="M30 10l16 22M70 10 54 32" stroke="#c98a5c" strokeWidth="5" strokeLinecap="round" /><path d="M14 44v32c0 8 16 14 36 14s36-6 36-14V44z" fill="#ff8fa3" /><path d="M14 50l12 30 12-28 12 34 12-34 12 28 12-30" fill="none" stroke="#ffd166" strokeWidth="3.5" strokeLinejoin="round" /><ellipse cx="50" cy="44" rx="36" ry="13" fill="#fff4e6" stroke="#ffd166" strokeWidth="4" /></>),
+  love: S(<><path d="M46 84C18 62 8 46 20 32c9-10 21-5 26 5 5-10 17-15 26-5 12 14 2 30-26 52z" fill="#ff8fa3" /><path d="M80 30c-8-6-10-10-7-14 2-3 6-1 7 1 1-2 5-4 7-1 3 4 1 8-7 14z" fill="#ffb3c7" /><ellipse cx="32" cy="42" rx="5" ry="8" fill="#fff" opacity=".5" transform="rotate(-25 32 42)" /></>),
+  tired: face('#ffe2a8', <>{line('M30 50q6 4 12 0')}{line('M58 50q6 4 12 0')}</>, <ellipse cx="50" cy="68" rx="5" ry="6.500" fill="#5a3a2a" />, <text x="74" y="26" fontSize="17" fontWeight="800" fill="#7fbde6" fontFamily="'Baloo 2', system-ui, sans-serif">z</text>),
+  excited: face('#ffe2a8', <>{line('M30 50q6-8 12 0')}{line('M58 50q6-8 12 0')}</>, <path d="M36 60q14 20 28 0z" fill="#5a3a2a" stroke="#5a3a2a" strokeWidth="3" strokeLinejoin="round" />, <><path d="M14 16l2.500 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z" fill="#ffd166" /><path d="M88 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd166" /></>),
+  surprised: face('#ffe2a8', <>{eye(36, 48, 5)}{eye(64, 48, 5)}</>, <ellipse cx="50" cy="69" rx="6" ry="7.500" fill="#5a3a2a" />, <>{line('M29 36q7-5 14 0')}{line('M57 36q7-5 14 0')}</>),
   // 7단계: 하늘과 날씨, 덥고 춥고 따뜻한 것, 식물의 조각, 아침·낮·밤
   sun: S(<>{sunny(50, 50, 24)}{eye(42, 47)}{eye(58, 47)}{smile(50, 54, 6)}</>),
   moon: S(<><path d="M62 12a40 40 0 1 0 22 60A34 34 0 0 1 62 12z" fill="#ffe08a" /><circle cx="44" cy="44" r="4" fill="#ffd166" /><circle cx="54" cy="66" r="5" fill="#ffd166" /></>),
