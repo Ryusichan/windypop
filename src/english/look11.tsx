@@ -10,6 +10,7 @@ import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
+import { orderLook } from './Order'
 
 const YARD = wall(artSrc('l10-yard-bg') ? 'l10-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l10-room-bg') ? 'l10-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l10-' + w, PICS[w])
@@ -35,8 +36,6 @@ export const OUTING = row(['picnic', 'basket', 'blanket'], 18, 62)
 /* ── 7일째: 고르고, 만들고, 준다 ── */
 export const ACTS = shelf(['choose', 'make', 'give'], THREE, 16)
 export const REVIEW2 = shelf(['lemon', 'grape', 'peach', 'picnic', 'basket', 'blanket', 'choose', 'make', 'give'], FIVE, 13)
-/* ── 9일째: 나르고, 싸고, 찾아간다 ── */
-export const READY = row(['carry', 'pack', 'visit'])
 /* ── 10일째: 빨라·느려·조용해 ── */
 export const SPEED = shelf(['fast', 'slow', 'quiet'], THREE, 16)
 export const REVIEW3 = shelf(['carry', 'pack', 'visit', 'fast', 'slow', 'quiet'], [20, 50, 80], 14)
@@ -66,3 +65,7 @@ export const MYPICNIC = {
   bg: YARD, deco: [{ x: 52, y: 70, w: 62, z: 2, pic: item('blanket') }] as Deco[],
   items: AT.map(([w, x, y, size]) => ({ w, x, y, size, pic: item(w) })),
 }
+
+/* ── 9일째: 이야기판에 소풍 준비 차례대로 카드를 끌어다 놓는다 (순서 맞추기 틀) ── */
+const READYW = ['pack', 'carry', 'visit']
+export const READYORDER = orderLook(ROOM, READYW, READYW.map(item))

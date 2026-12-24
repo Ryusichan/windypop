@@ -10,6 +10,7 @@ import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
+import { orderLook } from './Order'
 
 const YARD = wall(artSrc('l7-yard-bg') ? 'l7-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l7-room-bg') ? 'l7-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l7-' + w, PICS[w])
@@ -73,11 +74,7 @@ export const GARDEN = {
 export const REVIEW2 = shelf(['hot', 'cold', 'warm', 'seed', 'root', 'stem', 'plant', 'grow', 'pick'], FIVE, 13)
 /* ── 9일째: 아침·낮·밤 카드를 골라 창문을 문지르면 하늘이 바뀐다 (문질러 하기 틀) ── */
 export const TIME = { ...WEATHER, tools: cards(['morning', 'afternoon', 'night']) }
-/* ── 10일째: 일어나고, 옷 입고, 자러 간다 ── */
-export const ROUTINE = shelf(['wake_up', 'get_dressed', 'go_to_bed'], THREE, 16)
 export const REVIEW3 = shelf(['morning', 'afternoon', 'night', 'wake_up', 'get_dressed', 'go_to_bed'], [20, 50, 80], 14)
-/* ── 12일째: 아침밥·점심밥·저녁밥 ── */
-export const MEALS = shelf(['breakfast', 'lunch', 'dinner'], THREE, 16)
 /* ── 13일째: 어제·오늘·내일 카드 ── */
 export const DATES = shelf(['yesterday', 'today', 'tomorrow'], THREE, 16)
 /* ── 14일째: 내 하루 그림. 하늘에는 해·구름·비·달을, 풀밭에는 씨앗과 줄기를 놓는다 (집 꾸미기 틀) ── */
@@ -86,3 +83,8 @@ export const MYDAY = {
   bg: YARD, deco: [] as Deco[],
   items: AT.map(([w, x, y, size]) => ({ w, x, y, size, pic: item(w) })),
 }
+
+/* ── 10·12일째: 이야기판에 하루 차례대로 카드를 끌어다 놓는다 (순서 맞추기 틀) ── */
+const DAYW = ['wake_up', 'get_dressed', 'go_to_bed'], MEALW = ['breakfast', 'lunch', 'dinner']
+export const DAYORDER = orderLook(ROOM, DAYW, DAYW.map(item))
+export const MEALORDER = orderLook(ROOM, MEALW, MEALW.map(item))

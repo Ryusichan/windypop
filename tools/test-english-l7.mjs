@@ -40,6 +40,18 @@ const rubDay = async (n, words, asks, sent) => {
   await p.shot(`l7_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
+/** 순서 맞추기 날: 다른 카드를 칸에 놓아 보고(돌아온다), 차례대로 끌어다 놓고, 문장을 채우고, 마음대로 칸에서 자리를 바꿔 본다 */
+const near = async (a, b) => { const [x, y] = await p.at(a), [u, v] = await p.at(b); return Math.hypot(x - u, y - v) < W * 0.03 }
+const orderDay = async (n, words, sent) => {
+  const id = await day(n); await chips(words); await phase(1); await p.sleep(1900)
+  await p.drag(T(words[1]), await p.at(T('slot-0'))); await p.sleep(2600)
+  ok(`${n}일째: 다른 카드를 놓으면 넘어가지 않고 탁자로 돌아간다`, await p.js("document.querySelector('.sbox').dataset.phase==='1'") && !(await near(T(words[1]), T('slot-0'))))
+  for (let k = 0; k < 3; k++) { await p.drag(T(words[k]), await p.at(T('slot-' + k))); await phase(2 + k); await p.sleep(700); ok(`${n}일째: ${words[k]} 카드가 ${k + 1}번째 칸에 들어간다`, await near(T(words[k]), T('slot-' + k))); if (!k) await p.shot(`l7_${W}_${n}_order`); await p.sleep(1200) }
+  await p.shot(`l7_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5); await p.sleep(1500)
+  await p.drag(T(words[2]), await p.at(T('slot-0'))); await p.sleep(900)
+  ok(`${n}일째: 마음대로 칸에서는 카드 자리를 서로 바꿀 수 있다`, await near(T(words[2]), T('slot-0')) && await near(T(words[0]), T('slot-2')))
+  e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) await find(1, ['sun', 'cloud', 'moon'], ['cloud', 'moon', 'sun'], 'sun')
 if (go(2)) await rubDay(2, ['rain', 'snow', 'wind'], ['rain', 'snow', 'wind'], 'snow')
 if (go(3)) await find(3, ['sunny', 'rainy', 'cloudy'], ['rainy', 'cloudy', 'sunny'], 'sunny')
@@ -49,9 +61,9 @@ if (go(6)) await find(6, ['seed', 'root', 'stem'], ['stem', 'seed', 'root'], 'se
 if (go(7)) await rubDay(7, ['plant', 'grow', 'pick'], ['plant', 'grow', 'pick'], 'plant')
 if (go(8)) await review(8)
 if (go(9)) await rubDay(9, ['morning', 'afternoon', 'night'], ['morning', 'afternoon', 'night'], 'night')
-if (go(10)) await find(10, ['wake_up', 'get_dressed', 'go_to_bed'], ['get_dressed', 'go_to_bed', 'wake_up'], 'wake_up')
+if (go(10)) await orderDay(10, ['wake_up', 'get_dressed', 'go_to_bed'], 'wake_up')
 if (go(11)) await review(11)
-if (go(12)) await find(12, ['breakfast', 'lunch', 'dinner'], ['lunch', 'dinner', 'breakfast'], 'breakfast')
+if (go(12)) await orderDay(12, ['breakfast', 'lunch', 'dinner'], 'breakfast')
 if (go(13)) await find(13, ['yesterday', 'today', 'tomorrow'], ['today', 'yesterday', 'tomorrow'], 'tomorrow')
 if (go(14)) { // 내 하루 그림
   const id = await day(14); await p.sleep(1500); for (const w of ['sun', 'cloud', 'seed']) { await p.tap(C(w)); await p.sleep(700) }

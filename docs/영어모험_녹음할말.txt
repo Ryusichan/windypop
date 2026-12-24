@@ -1058,3 +1058,14 @@ Put it next.
 Put it last.
 Let's play with the puppy! Pick the one you hear, then rub the puppy.
 The puppy is loud.
+Let's put the story in order! Listen, and drag the card to the shining box.
+All done! Move the cards as you like. Tap the green button when you finish.
+First, I wake up.
+Next, I get dressed.
+Last, I go to bed.
+First, I eat breakfast.
+Next, I eat lunch.
+Last, I eat dinner.
+First, pack the basket.
+Next, carry the basket.
+Last, visit a friend.
