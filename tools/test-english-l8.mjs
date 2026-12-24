@@ -28,15 +28,27 @@ await p.tap('[aria-label="영어 모험"]'); await p.until("document.querySelect
 for (let k = 0; k < 7; k++) { await p.tap('[aria-label="다음 단계"]'); await p.sleep(600) }
 ok('다음 단계 화살표를 일곱 번 누르면 8단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L08"]') && await p.js("document.querySelectorAll('.enode').length===14")); await p.shot(`l8_${W}_map`)
 let e
+/** 문질러 주기: 그 물건 위에서 동그랗게 세 바퀴 */
+const rub = async (id) => { const [x, y] = await p.at(T(id)), r = W * 0.06; for (let n = 0; n < 3; n++) await p.path(Array.from({ length: 17 }, (_, k) => [x + Math.cos(k / 16 * Math.PI * 2) * r, y + Math.sin(k / 16 * Math.PI * 2) * r])) }
+/** 문질러 하는 날: 다른 것을 눌러 보고, 고르기 전에 문질러 보고, 차례대로 고르고 문지른 뒤 문장을 채운다 */
+const rubDay = async (n, words, asks, sent) => {
+  const id = await day(n); await chips(words); await phase(1); await p.sleep(1900)
+  await p.tap(T(asks[1])); await p.sleep(2600); ok(`${n}일째: 다른 것을 눌러도 넘어가지 않는다 (꾸중 없이 다시 묻는다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'"))
+  await rub('target'); await p.sleep(400); ok(`${n}일째: 고르기 전에는 문질러도 넘어가지 않는다`, await p.js("document.querySelector('.sbox').dataset.phase==='1'"))
+  const before = await p.js(`document.querySelector('${T('target')}').innerHTML`)
+  for (let k = 0; k < 3; k++) { await p.tap(T(asks[k])); await p.sleep(700); if (!k) ok(`${n}일째: 고르면 고른 표시가 난다`, await has(T(asks[0]) + '.pick')); await rub('target'); await phase(2 + k); if (!k) { ok(`${n}일째: 문지르면 그림이 바뀐다`, before !== await p.js(`document.querySelector('${T('target')}').innerHTML`)); await p.shot(`l8_${W}_${n}_rub`) } await p.sleep(1800) }
+  await p.shot(`l8_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
+  e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) await find(1, ['aunt', 'uncle', 'cousin'], ['uncle', 'aunt', 'cousin'], 'cousin')
 if (go(2)) await find(2, ['birthday', 'party', 'gift'], ['gift', 'birthday', 'party'], 'party')
 if (go(3)) await find(3, ['candle', 'balloon', 'invitation'], ['invitation', 'candle', 'balloon'], 'balloon')
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['music', 'song', 'drum'], ['drum', 'song', 'music'], 'music')
-if (go(6)) await find(6, ['sing', 'clap', 'laugh'], ['clap', 'laugh', 'sing'], 'sing')
+if (go(6)) await rubDay(6, ['sing', 'clap', 'laugh'], ['sing', 'clap', 'laugh'], 'sing')
 if (go(7)) await find(7, ['love', 'like', 'need'], ['need', 'love', 'like'], 'like')
 if (go(8)) await review(8)
-if (go(9)) await find(9, ['tired', 'excited', 'surprised'], ['surprised', 'tired', 'excited'], 'excited')
+if (go(9)) await rubDay(9, ['tired', 'excited', 'surprised'], ['excited', 'tired', 'surprised'], 'excited')
 if (go(10)) await find(10, ['help', 'share', 'wait'], ['share', 'wait', 'help'], 'help')
 if (go(11)) await review(11)
 if (go(12)) await find(12, ['sorry', 'excuse_me', 'you_re_welcome'], ['excuse_me', 'you_re_welcome', 'sorry'], 'sorry')
