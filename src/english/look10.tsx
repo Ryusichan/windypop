@@ -39,8 +39,12 @@ export const TRAIL: PlaceLook = {
   spots: [{ w: 'follow', x: 80, y: 66 }, { w: 'stop', x: 50, y: 67 }, { w: 'find', x: 22, y: 66 }],
   deco: [{ x: 50, y: 56, w: 100, z: 2, pic: PATH }, { x: 89, y: 58, w: 18, z: 4, pic: item('town') }, { x: 58, y: 60, w: 9, z: 4, pic: item('stop') }, { x: 30, y: 62, w: 13, z: 4, pic: pic('l9-bush', PICS.grass) }, { x: 22, y: 67, w: 6, z: 6, pic: pic('l9-ball', PICS.ball) }],
 }
-/* ── 7일째: 가고, 오고, 가져온다 ── */
-export const MOVES = row(['go', 'come', 'bring'])
+/* ── 7일째: 강아지를 끌어 친구에게 오고(come), 공에 가서 가져오고(bring), 제 집으로 간다(go) (자리에 놓기 틀). 모두 풀밭(높이 64 아래)에 있다 ── */
+export const MOVES: PlaceLook = {
+  bg: YARD, mover: { name: '강아지', pic: pic('l9-dog', PICS.dog), w: 10, home: [65, 69] },
+  spots: [{ w: 'come', x: 18, y: 67 }, { w: 'bring', x: 46, y: 67 }, { w: 'go', x: 82, y: 67 }],
+  deco: [{ x: 8, y: 60, w: 13, z: 4, pic: pic('l9-friend', PICS.friend) }, { x: 47, y: 62, w: 13, z: 3, pic: pic('l9-bush', PICS.grass) }, { x: 51, y: 68, w: 5.5, z: 6, pic: pic('l9-ball', PICS.ball) }, { x: 92, y: 60, w: 15, z: 4, pic: pic('l9-doghouse', PICS.house) }],
+}
 export const REVIEW2 = shelf(['map', 'road', 'town', 'find', 'follow', 'stop', 'go', 'come', 'bring'], FIVE, 13)
 /* ── 9일째: 이야기 카드를 긴 탁자 위 첫째·다음·마지막 자리에 끌어다 놓는다 (자리에 놓기 틀) ── */
 const LONG = pic('l2-table', ph('table', 1)), TOPY = TOP(78, 92)

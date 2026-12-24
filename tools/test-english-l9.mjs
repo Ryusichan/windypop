@@ -41,7 +41,7 @@ if (go(3)) await find(3, ['boat', 'train', 'bus'], ['train', 'boat', 'bus'], 'bu
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['map', 'road', 'town'], ['road', 'town', 'map'], 'map')
 if (go(6)) await place(6, ['find', 'follow', 'stop'], ['follow', 'stop', 'find'], 'follow')
-if (go(7)) await find(7, ['go', 'come', 'bring'], ['come', 'go', 'bring'], 'bring')
+if (go(7)) await place(7, ['go', 'come', 'bring'], ['come', 'bring', 'go'], 'come')
 if (go(8)) await review(8)
 if (go(9)) await place(9, ['first', 'next', 'last'], ['last', 'first', 'next'], 'first')
 if (go(10)) await find(10, ['lost', 'safe', 'ready'], ['safe', 'lost', 'ready'], 'ready')
