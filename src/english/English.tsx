@@ -16,6 +16,8 @@ import './english.css'
 /** 낱말 카드: 그림 + 큰 영어 글자 */
 const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{word && <b>{WORDS[w].text}</b>}</>
 
+/** 복습 날의 그림: 그날 다시 만나는 낱말 하나 (날마다 다르게). 복습 날이 모두 같은 바구니라 가려볼 수 없었다 */
+const again = (d: Day) => { const pool = [...d.wordIds, ...(d.reviewWordIds ?? [])].filter((w) => PICS[w]); return pool.length ? PICS[pool[(d.day * 5) % pool.length]] : null }
 export default function English() {
   const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play'>('map'), [day, setDay] = useState<Day | null>(null)
   const next = nextDay(e)
@@ -34,7 +36,7 @@ export default function English() {
       {lv < LEVELS.length - 1 && <Btn label="다음 단계" className="elv" onTap={() => turn(1)}><NextIcon /></Btn>}
     </RoomBar>
     <div className="emap" data-level={level.id}>{level.days.map((d) => {
-      const done = !!e.done[d.id], now = (e.at ? e.at.day : next?.id) === d.id, pic = d.kind === 'learn' ? PICS[d.wordIds[0]] : d.kind === 'review' ? <Basket /> : SCENES[d.id] ? <Door /> : <BookIcon star />
+      const done = !!e.done[d.id], now = (e.at ? e.at.day : next?.id) === d.id, pic = d.kind === 'learn' ? PICS[d.wordIds[0]] : d.kind === 'review' ? (again(d) ? <>{again(d)}<span className="ebask"><Basket /></span></> : <Basket />) : SCENES[d.id] ? <Door /> : <BookIcon star />
       return <button key={d.id} className={`enode ${d.kind} ${done ? 'done' : ''} ${now ? 'now' : ''}`} aria-label={`${d.day}일째 ${d.topicKo}`} data-day={d.id} onClick={() => { sfx.pop(); open(d) }}>{pic}<i>{d.day}</i>{done && <span className="eflower"><CheckIcon /></span>}</button>
     })}</div>
   </div>
