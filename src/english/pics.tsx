@@ -51,9 +51,21 @@ const face = (c: string, eyes: ReactNode, mouth: ReactNode, more?: ReactNode) =>
 const line = (d: string) => <path d={d} fill="none" stroke="#5a3a2a" strokeWidth="3.5" strokeLinecap="round" />
 const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'paper', 'open', 'close', 'look', 'in', 'on', 'under', 'up', 'down', 'here', 'family', 'friend', 'teacher',
   // 4단계 (그림이 오면 word/낱말.webp 로 바뀐다)
-  'puppy', 'kitten', 'unicorn', 'fox', 'horse', 'duck', 'fish', 'turtle', 'butterfly', 'tail', 'paw', 'wing', 'ear', 'nose', 'mouth', 'head', 'eye', 'hand', 'feed', 'wash', 'brush', 'run', 'walk', 'hop', 'sleep', 'play', 'dance', 'hungry', 'thirsty', 'clean']
+  'puppy', 'kitten', 'unicorn', 'fox', 'horse', 'duck', 'fish', 'turtle', 'butterfly', 'tail', 'paw', 'wing', 'ear', 'nose', 'mouth', 'head', 'eye', 'hand', 'feed', 'wash', 'brush', 'run', 'walk', 'hop', 'sleep', 'play', 'dance', 'hungry', 'thirsty', 'clean',
+  // 5단계 (색·모양·길이는 아래 TEMP 에 직접 그렸다)
+  'shirt', 'skirt', 'pants', 'socks', 'boots', 'coat', 'crown', 'necklace', 'earrings', 'lipstick', 'comb', 'ribbon', 'paint', 'draw', 'color', 'soft']
 const TEMP: Record<string, ReactNode> = {
   seven: num(7), eight: num(8), nine: num(9), ten: num(10),
+  // 5단계: 색은 물감 얼룩, 모양은 그 모양 그대로, 길이는 긴 리본과 짧은 리본
+  purple: blob('#a779e0'), black: blob('#4a4047'), brown: blob('#a8744f'), gray: blob('#b3b1b6'), gold: blob('#f2c230'), silver: blob('#dfe5ec', '#b9c3cf'),
+  circle: S(<><circle cx="50" cy="50" r="38" fill="#7fbde6" /><circle cx="36" cy="34" r="7" fill="#fff" opacity=".5" /></>),
+  square: S(<rect x="14" y="14" width="72" height="72" rx="9" fill="#ffb86b" />),
+  triangle: S(<path d="M50 16 86 80H14z" fill="#7fcf9a" stroke="#7fcf9a" strokeWidth="8" strokeLinejoin="round" />),
+  star: S(<path d="M50 10l12 25 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4z" fill="#ffd166" stroke="#ffd166" strokeWidth="5" strokeLinejoin="round" />),
+  heart: S(<path d="M50 86C20 64 8 46 8 32a20 20 0 0 1 42-6 20 20 0 0 1 42 6c0 14-12 32-42 54z" fill="#ff8fa3" />),
+  flower: S(<>{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="50" cy="26" rx="14" ry="18" fill="#ff9db5" transform={`rotate(${a} 50 50)`} />)}<circle cx="50" cy="50" r="12" fill="#ffd166" /></>),
+  long: S(<path d="M8 50c10-18 18-18 28 0s18 18 28 0 18-18 28 0" fill="none" stroke="#ff8fc0" strokeWidth="11" strokeLinecap="round" />),
+  short: S(<path d="M36 50c5-10 9-10 14 0s9 10 14 0" fill="none" stroke="#7fbde6" strokeWidth="11" strokeLinecap="round" />),
   big: S(<><circle cx="50" cy="50" r="42" fill="#7fbde6" /><circle cx="34" cy="32" r="8" fill="#fff" opacity=".6" /></>),
   small: S(<><circle cx="50" cy="62" r="17" fill="#ffb86b" /><circle cx="44" cy="55" r="4" fill="#fff" opacity=".6" /></>),
   happy: face('#ffe2a8', <>{eye(37, 48)}{eye(63, 48)}</>, smile(50, 60, 11)),
