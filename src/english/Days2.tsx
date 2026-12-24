@@ -181,7 +181,8 @@ export function Place({ i, next, made, keep, cfg }: SceneProps & { cfg: PlaceCfg
   const line = asking ? cfg.line[plan[a]] : cfg.sentence?.s ?? '', ask = useAsk(busy ? null : asking ? plan[a] : sent && !full ? cfg.sentence!.w : null, () => sayEn(line), asking && asks[a].endsWith('*'))
   useEffect(() => {
     if (m && i === 0) tell(...MEET)
-    else if (asking) { if (a === 0) tell(cfg.say.ask[0], cfg.say.ask[1], line); else later(() => sayEn(line), 500) }
+    // 첫 물음: 낱말을 만나며 가 있던 자리에서 처음 자리로 돌아온다 (그 자리를 바로 물으면 끌어다 놓을 수가 없다)
+    else if (asking) { if (a === 0) { setAt(''); setXy(null); tell(cfg.say.ask[0], cfg.say.ask[1], line) } else later(() => sayEn(line), 500) }
     else if (sent) tell(cfg.say.sent![0], cfg.say.sent![1], line)
     else if (free) tell('다 했어! 마음대로 놓아 봐. 다 놀면 초록 단추를 눌러.', 'All done! Put it where you like. Tap the green button when you finish.')
   }, [i])
