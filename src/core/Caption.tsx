@@ -7,23 +7,37 @@ import './caption.css'
  *  화면은 폭마다 한 번만 재고(가운데·옆), 나머지는 셈으로 한다 (말이 나올 때마다 불리므로 가벼워야 한다) */
 function place(el: HTMLElement) {
   const H = innerHeight, W = innerWidth
-  // 위쪽 띠의 단추(뒤로·다시 듣기)와 문장 칸은 꼭 보여야 하니 훨씬 무겁게 센다. 놀이 그림은 조금 가려도 된다
-  const spots = [...document.querySelectorAll<HTMLElement>('button, [role=button], .ssay, .sstrip')].map((b) => ({ r: b.getBoundingClientRect(), k: b.closest('.bar') ? 40 : b.matches('.ssay, .sstrip') ? 6 : 1 })).filter(({ r }) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H)
+  // 위쪽 띠의 단추(뒤로·다시 듣기)와 문장 칸은 꼭 보여야 하니 훨씬 무겁게 센다. 놀이 그림은 조금 가려도 된다.
+  // 다른 것에 덮여 안 보이는 단추(덮개 뒤의 것)는 세지 않는다. 받은 스티커(.got)는 자막보다 먼저다
+  const seen = (b: HTMLElement, r: DOMRect) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, r.left + r.width / 2)), Math.min(H - 1, Math.max(0, r.top + r.height / 2))); return !t || b.contains(t) || t.contains(b) || t === el }
+  const spots = [...document.querySelectorAll<HTMLElement>('button, [role=button], .ssay, .sstrip, .got')].map((b) => ({ b, r: b.getBoundingClientRect(), k: b.closest('.bar') ? 40 : b.matches('.ssay, .sstrip, .got') ? 6 : 1 })).filter(({ b, r }) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H && (b.matches('.got') || seen(b, r)))
   const hits = (l: number, t: number, w: number, h: number) => spots.reduce((n, { r, k }) => n + k * Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top)), 0)
-  let best: { x: number; t: number; w: string; n: number } | null = null
-  // 가운데 → 왼쪽 → 오른쪽 (옆에 놓을 때는 폭을 줄인다), 위에서 아래로
-  for (const [x, w] of [[50, '']] as const) { // 늘 가운데에 둔다 (보호자 요청, 2026-12-23: 휴대폰 가로에서 왼쪽에 놓인 자막이 화면 밖으로 넘어갔다). 가리는 것이 있으면 아래로만 내린다
-    el.style.maxWidth = w
-    const cw = el.offsetWidth, ch = el.offsetHeight, l = (W * x) / 100 - cw / 2
-    if (l < 4 || l + cw > W - 4) continue
-    for (let t = 12; t < H * 0.6 && t + ch < H - 4; t += 28) {
-      const n = hits(l, t, cw, ch)
-      if (!best || n < best.n) best = { x, t, w, n }
-      if (n === 0) break
-    }
-    if (best?.n === 0) break
+  const put = (x: number, t: number, w: string) => { el.style.left = x + 'px'; el.style.maxWidth = w; el.style.top = `calc(env(safe-area-inset-top, 0px) + ${t}px)` }
+  // 1) 늘 위 가운데가 먼저다 (보호자 요청, 2026-12-23: 휴대폰 가로에서 왼쪽에 놓인 자막이 화면 밖으로 넘어갔다)
+  el.style.maxWidth = ''
+  let cw = el.offsetWidth, ch = el.offsetHeight
+  if (cw <= W - 8 && hits(W / 2 - cw / 2, 12, cw, ch) === 0) return put(W / 2, 12, '')
+  // 2) 위 가운데가 막혔으면(옆에 고르는 판이 있는 방) 맨 위 줄의 가장 넓은 빈칸에 넣는다. 좁으면 줄을 바꿔 넣는다.
+  //    아래로 내리면 인형 얼굴이나 놀이 한가운데를 덮는다 (2026-12-24 아이 눈으로 돌아보기)
+  for (let band = ch, turn = 0; turn < 3; turn++) {
+    // 이 높이의 띠에 걸리는 것들을 빼고 남는 가장 넓은 칸
+    const cut = spots.filter(({ r }) => r.top < 12 + band && r.bottom > 12).map(({ r }) => [r.left - 8, r.right + 8]).sort((p, q) => p[0] - q[0])
+    let at = 8, gap = [0, 0]
+    for (const [l, r] of [...cut, [W - 8, W]]) { if (l - at > gap[1] - gap[0]) gap = [at, l]; at = Math.max(at, r) }
+    const room = Math.floor(gap[1] - gap[0])
+    if (room < 220) break
+    el.style.maxWidth = room + 'px'; cw = el.offsetWidth; const h = el.offsetHeight
+    if (h > band + 2) { band = h; continue } // 줄이 늘었다: 그 높이의 띠로 다시 잰다
+    const mid = Math.min(Math.max(W / 2, gap[0] + cw / 2), gap[1] - cw / 2) // 빈칸 안에서 화면 가운데에 가장 가까운 자리
+    if (hits(mid - cw / 2, 12, cw, h) === 0) return put(mid, 12, room + 'px')
+    break
   }
-  if (best) { el.style.left = best.x + '%'; el.style.maxWidth = best.w; el.style.top = `calc(env(safe-area-inset-top, 0px) + ${best.t}px)` } else el.style.maxWidth = ''
+  // 3) 그래도 자리가 없으면 가운데에서 아래로 내리며 가장 덜 가리는 곳
+  el.style.maxWidth = ''; cw = el.offsetWidth; ch = el.offsetHeight
+  const l = W / 2 - cw / 2
+  let best = { t: 12, n: Infinity }
+  for (let t = 12; t < H * 0.82 && t + ch < H - 4; t += 28) /* 고르는 카드가 위를 다 채운 화면(블록 고르기)은 카드 아래 빈 곳까지 내려간다 */ { const n = hits(l, t, cw, ch); if (n < best.n) best = { t, n }; if (n === 0) break }
+  put(W / 2, best.t, '')
 }
 
 export function Caption() {
