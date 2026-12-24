@@ -24,6 +24,7 @@ const TABLE = pic('l2-table', ph('table', 1)), FRIEND = pic('l2-friend', ph('fri
 const svg = (vb: string, kids: ReactNode) => <svg viewBox={vb} style={{ display: 'block', width: '100%' }}>{kids}</svg>
 const POND = svg('0 0 200 80', <><ellipse cx="100" cy="40" rx="98" ry="38" fill="#a9dcf2" /><ellipse cx="100" cy="37" rx="86" ry="29" fill="#cdeefb" /><ellipse cx="66" cy="28" rx="20" ry="5" fill="#fff" opacity=".6" /></>)
 const ROCK = svg('0 0 100 50', <><ellipse cx="50" cy="30" rx="48" ry="20" fill="#d9cfc4" /><ellipse cx="42" cy="22" rx="26" ry="9" fill="#ebe3da" /></>)
+const HILL = svg('0 0 200 40', <><ellipse cx="100" cy="44" rx="104" ry="32" fill="#8ed65a" /><ellipse cx="100" cy="46" rx="100" ry="30" fill="#a4e06c" /></>)
 const RUG = svg('0 0 200 60', <><ellipse cx="100" cy="30" rx="98" ry="28" fill="#ffc9d8" /><ellipse cx="100" cy="30" rx="80" ry="20" fill="#ffe1ea" /></>)
 const FLOOR = svg('0 0 240 26', <><rect x="2" y="6" width="236" height="18" rx="9" fill="#f3b7c9" /><rect x="2" y="2" width="236" height="16" rx="8" fill="#ffd9e3" /></>)
 /** 몸을 짚는 자리: 큰 그림이 있으면 반짝이는 고리로, 아직 동그라미뿐이면 낱말을 적은 동그라미로 보인다 */
@@ -46,7 +47,8 @@ export const POOL: FindLook = {
 }
 /* ── 4일째 복습: 동물 아홉이 두 줄로 풀밭에 서 있다 (물어볼 다섯만 보인다). 물고기는 작은 연못에, 나비는 꽃 위에 ── */
 export const REVIEW1: FindLook = {
-  cls: 'room', bg: YARD, deco: [{ x: 58, y: 71, w: 24, z: 3, pic: POND }, { x: 85, y: 70, w: 13, z: 3, pic: art('paint-flower') }],
+  // 뒷줄 동물은 언덕 위에 서 있다 (하늘에 떠 보이지 않게)
+  cls: 'room', bg: YARD, deco: [{ x: 50, y: 56, w: 104, z: 1, pic: HILL }, { x: 58, y: 71, w: 24, z: 3, pic: POND }, { x: 85, y: 70, w: 13, z: 3, pic: art('paint-flower') }],
   things: [...['puppy', 'kitten', 'unicorn', 'fox', 'horse'].map((w, k) => thing(w, grid([14, 32, 50, 68, 86], [46])[k], 13)), thing('duck', [14, 68], 13), thing('turtle', [34, 68], 13), thing('fish', [58, 68], 12), thing('butterfly', [85, 56], 12)],
 }
 /* ── 5일째: 강아지의 꼬리와 발, 오리의 날개를 짚어 본다. 큰 그림(l4-puppy-big·l4-duck-big)이 오면 자리를 그림에 맞춰 고친다 ── */
