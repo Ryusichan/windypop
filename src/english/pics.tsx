@@ -46,7 +46,7 @@ const DRAWN: Record<string, ReactNode> = {
 /* ── 2단계 낱말의 임시 그림 ── 진짜 그림이 오기 전까지 쓰는 자리 표시다. word/낱말.webp 를 넣으면 저절로 그 그림으로 바뀐다.
    수는 점, 크기는 큰 공·작은 공, 기분은 인형 얼굴로 그렸고, 나머지는 낱말을 적은 동그라미다. */
 const PH_COL = ['#ffd9e2', '#ffe6bf', '#fff1b8', '#d5f0dc', '#d3e9fb', '#e6dcfb']
-export const ph = (t: string, k = 0) => S(<><circle cx="50" cy="50" r="42" fill={PH_COL[k % 6]} stroke="#fff" strokeWidth="4" /><text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 6 ? 17 : t.length > 4 ? 21 : 27} fontWeight="800" fill="#8a6a6a" fontFamily="'Baloo 2', system-ui, sans-serif">{t}</text></>)
+export const ph = (t: string, k = 0) => S(<><circle cx="50" cy="50" r="42" fill={PH_COL[k % 6]} stroke="#fff" strokeWidth="4" /><text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 9 ? 13 : t.length > 6 ? 17 : t.length > 4 ? 21 : 27} fontWeight="800" fill="#8a6a6a" fontFamily="'Baloo 2', system-ui, sans-serif">{t.replace(/_/g, ' ')}</text></>)
 const face = (c: string, eyes: ReactNode, mouth: ReactNode, more?: ReactNode) => S(<><circle cx="50" cy="52" r="38" fill={c} />{cheek(26, 62)}{cheek(74, 62)}{eyes}{mouth}{more}</>)
 const line = (d: string) => <path d={d} fill="none" stroke="#5a3a2a" strokeWidth="3.5" strokeLinecap="round" />
 const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', 'crayon', 'paper', 'open', 'close', 'look', 'in', 'on', 'under', 'up', 'down', 'here', 'family', 'friend', 'teacher',
@@ -55,8 +55,36 @@ const PH_WORDS = ['door', 'window', 'bed', 'table', 'chair', 'lamp', 'pencil', '
   // 5단계 (색·모양·길이는 아래 TEMP 에 직접 그렸다)
   'shirt', 'skirt', 'pants', 'socks', 'boots', 'coat', 'crown', 'necklace', 'earrings', 'lipstick', 'comb', 'ribbon', 'paint', 'draw', 'color', 'soft',
   // 6단계 (건물·나무·화살표·크기는 아래 TEMP 에 직접 그렸다)
-  'playground', 'slide', 'swing', 'park', 'garden', 'beside', 'behind', 'between', 'near', 'far', 'over']
+  'playground', 'slide', 'swing', 'park', 'garden', 'beside', 'behind', 'between', 'near', 'far', 'over',
+  // 7단계 (하늘·날씨·온도·식물·하루 때는 아래 TEMP 에 직접 그렸다)
+  'plant', 'grow', 'pick', 'wake_up', 'get_dressed', 'go_to_bed', 'breakfast', 'lunch', 'dinner', 'today', 'tomorrow', 'yesterday']
+/** 7단계 그림 조각: 구름, 해, 그림 카드, 온도계 */
+const puff = (x: number, y: number, k = 1, c = '#fff') => <path transform={`translate(${x} ${y}) scale(${k})`} d="M-22 9a12 12 0 0 1 1-24 17 17 0 0 1 31-4 13 13 0 0 1 11 28z" fill={c} />
+const sunny = (x: number, y: number, r: number) => <g transform={`translate(${x} ${y})`}>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d={`M0 ${-r - 4}V${-r - 11}`} transform={`rotate(${a})`} stroke="#ffc24d" strokeWidth={r > 12 ? 5 : 3.5} strokeLinecap="round" />)}<circle r={r} fill="#ffd166" /></g>
+const drops = (c: string, xs: number[], y: number) => xs.map((x) => <path key={x} d={`M${x} ${y}l-3 9`} stroke={c} strokeWidth="4" strokeLinecap="round" />)
+const card = (bg: string, kids: ReactNode) => S(<><rect x="8" y="14" width="84" height="72" rx="13" fill={bg} stroke="#fff" strokeWidth="5" />{kids}</>)
+const thermo = (c: string, h: number, more: ReactNode) => S(<><rect x="30" y="10" width="18" height="64" rx="9" fill="#fff" stroke="#ecdcd2" strokeWidth="3" /><rect x="35" y={70 - h} width="8" height={h} rx="4" fill={c} /><circle cx="39" cy="78" r="13" fill={c} />{more}</>)
+const flake = (x: number, y: number, r: number, c = '#8fcdf0') => <g transform={`translate(${x} ${y})`}>{[0, 60, 120].map((a) => <path key={a} d={`M0 ${-r}V${r}`} transform={`rotate(${a})`} stroke={c} strokeWidth="3.5" strokeLinecap="round" />)}</g>
 const TEMP: Record<string, ReactNode> = {
+  // 7단계: 하늘과 날씨, 덥고 춥고 따뜻한 것, 식물의 조각, 아침·낮·밤
+  sun: S(<>{sunny(50, 50, 24)}{eye(42, 47)}{eye(58, 47)}{smile(50, 54, 6)}</>),
+  moon: S(<><path d="M62 12a40 40 0 1 0 22 60A34 34 0 0 1 62 12z" fill="#ffe08a" /><circle cx="44" cy="44" r="4" fill="#ffd166" /><circle cx="54" cy="66" r="5" fill="#ffd166" /></>),
+  cloud: S(<>{puff(51, 56, 1.35)}{puff(50, 60, 1, '#eaf5fd')}</>),
+  rain: S(<>{puff(52, 40, 1.4, '#b9cfe3')}{drops('#4f9fe0', [32, 46, 60, 74], 66)}</>),
+  snow: S(<>{puff(52, 40, 1.4, '#f4f9fd')}{flake(32, 74, 7, '#5aa9e6')}{flake(52, 80, 7, '#5aa9e6')}{flake(72, 74, 7, '#5aa9e6')}</>),
+  wind: S(<path d="M12 36h46a10 10 0 1 0-10-10M12 54h66a9 9 0 1 1-9 9M12 72h34a8 8 0 1 1-8 8" fill="none" stroke="#4f9fe0" strokeWidth="6" strokeLinecap="round" />),
+  sunny: card('#bfe6fb', <>{sunny(50, 48, 14)}<path d="M11 74q39-14 78 0v2a10 10 0 0 1-10 10H21a10 10 0 0 1-10-10z" fill="#bfe5a8" /></>),
+  rainy: card('#c5d3e2', <>{puff(52, 42, 1.05, '#f3f7fb')}{drops('#5fa8e0', [36, 48, 60, 72], 62)}</>),
+  cloudy: card('#d5e3ee', <>{puff(42, 44, .95, '#fff')}{puff(62, 62, .95, '#f1f6fa')}</>),
+  hot: thermo('#ff7a6b', 50, sunny(72, 34, 10)),
+  cold: thermo('#7fbde6', 14, flake(72, 36, 12)),
+  warm: thermo('#ffb86b', 32, <path d="M72 46c-12-9-16-16-11-22 4-4 9-2 11 2 2-4 7-6 11-2 5 6 1 13-11 22z" fill="#ff9db5" />),
+  seed: S(<><ellipse cx="50" cy="80" rx="34" ry="9" fill="#d9b48c" /><path d="M50 26c16 12 20 30 10 42-5 6-15 6-20 0-10-12-6-30 10-42z" fill="#b98352" /><path d="M46 40c-5 8-6 16-3 22" fill="none" stroke="#e3bd92" strokeWidth="4" strokeLinecap="round" /></>),
+  root: S(<><rect x="8" y="30" width="84" height="60" rx="12" fill="#e4c39c" /><path d="M8 42a12 12 0 0 1 12-12h60a12 12 0 0 1 12 12z" fill="#9ad08a" /><path d="M50 12v24" stroke="#7fcf9a" strokeWidth="7" strokeLinecap="round" /><path d="M50 36v22c0 10-4 16-12 24M50 50c-8 4-14 6-22 6M50 46c8 6 14 8 22 10M50 58c2 10 8 16 14 22" fill="none" stroke="#a9744a" strokeWidth="5" strokeLinecap="round" /></>),
+  stem: S(<><ellipse cx="50" cy="86" rx="30" ry="7" fill="#d9b48c" /><path d="M50 86V16" stroke="#63b97f" strokeWidth="8" strokeLinecap="round" /><path d="M50 58C36 58 26 50 24 38c14 0 24 6 26 20zM50 42c14 0 24-8 26-20-14 0-24 6-26 20z" fill="#8fd6a2" /></>),
+  morning: card('#ffe3c2', <><circle cx="50" cy="68" r="16" fill="#ffd166" /><path d="M50 44v-9M30 52l-6-6M70 52l6-6" stroke="#ffc24d" strokeWidth="4" strokeLinecap="round" /><path d="M11 70h78v6a10 10 0 0 1-10 10H21a10 10 0 0 1-10-10z" fill="#bfe5a8" /></>),
+  afternoon: card('#a9dcf8', <>{sunny(50, 40, 12)}<path d="M11 70q39-10 78 0v6a10 10 0 0 1-10 10H21a10 10 0 0 1-10-10z" fill="#bfe5a8" /></>),
+  night: card('#5d6aa8', <><path d="M58 28a18 18 0 1 0 12 28A15 15 0 0 1 58 28z" fill="#ffe08a" />{[[26, 32], [34, 58], [76, 30], [70, 70], [24, 72]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r="2.6" fill="#fff" />)}</>),
   seven: num(7), eight: num(8), nine: num(9), ten: num(10),
   // 6단계: 건물과 그 조각, 나무·풀·잎, 길, 화살표, 높고 넓고 좁은 것
   house: S(<><rect x="22" y="46" width="56" height="42" rx="4" fill="#ffe2a8" /><path d="M12 50 50 16 88 50z" fill="#f08fae" stroke="#f08fae" strokeWidth="5" strokeLinejoin="round" /><rect x="43" y="62" width="14" height="26" rx="3" fill="#c98a5c" /><rect x="27" y="56" width="11" height="11" rx="2" fill="#bfe3f8" /><rect x="62" y="56" width="11" height="11" rx="2" fill="#bfe3f8" /></>),
