@@ -60,7 +60,7 @@ function Diary() {
   useEffect(() => { say('스티커를 끌어다 붙여 봐!', 'Stick the stickers!') }, [])
   const set = (list: Placed[]) => edit((g) => { g.diary = g.diary.map((p, i) => (i === n ? list : p)) })
   const stick = (k: string, c: string | undefined, e?: { clientX: number; clientY: number }) => {
-    const q = e && svg.current ? svgPoint(svg.current, e) : new DOMPoint(PW / 2 + ((page.length * 97) % 260) - 130, PH / 2 + ((page.length * 61) % 160) - 80)
+    const q = e && svg.current ? svgPoint(svg.current, e) : new DOMPoint(PW * (0.16 + 0.68 * ((page.length * 0.618 + 0.5) % 1)), PH * (0.22 + 0.56 * ((page.length * 0.382 + 0.5) % 1))) /* 톡 눌러 붙일 때: 한가운데에 겹쳐 쌓이지 않게 종이 여기저기에 고루 */
     if (q.x < -20 || q.y < -20 || q.x > PW + 20 || q.y > PH + 20) return
     set([...page, { k, c, x: q.x, y: q.y, s: 1, r: ((page.length * 17) % 24) - 12 }]); setSel(page.length); sfx.put(); sfx.twinkle()
   }

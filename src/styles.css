@@ -203,9 +203,12 @@ g.plop[transform] { animation: none; }
 .mini { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: max-content; max-width: calc(100% - 20px - var(--sl) - var(--sr)); border-radius: 34px 34px 0 0; padding: 8px 12px calc(8px + var(--sb)); box-shadow: 0 -6px 24px #a8604018; }
 .mini .cards { display: flex; max-width: 100%; overflow-x: auto; overflow-y: hidden; gap: 10px; padding: 6px; }
 .mini .card { flex: none; width: 76px; height: 76px; min-height: 0; padding: 9px; }
+/* 태블릿: 쟁반의 그림이 작아 무엇인지 알아보기 어려웠다 (2026-12-24 아이 눈으로 돌아보기). 칸을 키우고 안쪽 여백을 줄여 그림을 크게 */
+@media (min-height: 600px) { .mini .card { width: 92px; height: 92px; padding: 5px; } }
 .mini .dots { max-width: 100%; }
 .washbar { display: flex; gap: 12px; padding: 8px 14px; border-radius: 99px; background: #fffdf8e6; }
 .washbar i { width: 52px; height: 52px; padding: 6px; border-radius: 50%; background: #f6ece4; opacity: .5; transition: .3s; }
+@media (min-height: 600px) { .washbar i { width: 72px; height: 72px; padding: 7px; opacity: .65; } }
 .washbar i.ok { background: #d4f0dd; opacity: 1; } .washbar i.now { background: #ffe1e9; opacity: 1; box-shadow: 0 0 0 4px var(--pink); transform: scale(1.14); }
 .tip { position: fixed; z-index: 18; width: 96px; height: 96px; margin: -58px 0 0 -48px; pointer-events: none; filter: drop-shadow(0 6px 8px #a8604044); }
 .eyes { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; background: #ffe9ee; animation: rise .35s ease-out both; }
@@ -216,6 +219,8 @@ g.plop[transform] { animation: none; }
 
 /* ---- 첫 화면 ---- */
 .gear { opacity: .8; }
+/* 집 화면의 영어 모험 단추: 보호자 톱니 옆에 작게 있어 아이가 못 찾았다. 크게, 톱니와 떨어뜨리고, 천천히 숨 쉬듯 움직인다 */
+.home .btn.abc { width: calc(var(--b) * 1.5); height: calc(var(--b) * 1.5); padding: 10px; margin-left: 18px; animation: call 2.6s ease-in-out infinite; }
 .homehand { position: absolute; z-index: 12; left: 50%; top: 46%; width: 110px; pointer-events: none; }
 .into { position: fixed; inset: 0; z-index: 40; background: #ffe9ee; animation: into .85s ease-in both; pointer-events: none; }
 @keyframes into { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
@@ -263,7 +268,7 @@ g.plop[transform] { animation: none; }
 .garden .side.low { gap: 12px; align-items: center; }
 .tip.can { margin: -86px 0 0 -8px; }
 .tip.can svg { transform: rotate(-24deg); }
-.garden .mini .card { width: 84px; height: 84px; background: #fffdf8; }
+.garden .mini .card { width: 84px; height: 84px; padding: 3px; background: #fffdf8; }
 .many { position: absolute; right: -2px; bottom: -2px; min-width: 40px; height: 40px; padding: 0 8px; display: grid; place-items: center; border-radius: 99px; background: #ff9db5; color: #fff; font-weight: 400; font-size: 24px; }
 .faces.items { max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: 12px; }
 .faces.items .card { width: min(26vmin, 140px); height: min(26vmin, 140px); overflow: visible; }

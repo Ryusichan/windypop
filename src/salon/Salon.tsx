@@ -285,11 +285,11 @@ function Book({ open }: { open: (ev: string) => void }) {
     <div className="invites">
       {EVENTS.map((e) => { const l = s.salon.looks[e.id] ?? fresh(e.g), star = s.salon.stars.includes(e.id)
         return <button key={e.id} className={`card invite ${star ? 'done' : ''}`} aria-label={e.name[0]} onClick={() => { sfx.pop(); say(`${e.name[0]} 초대장이야!`, e.name[1]); open(e.id) }}>
-          <svg viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid slice"><Scene k={e.id} /><g transform="translate(500 1262) scale(.86) translate(-500 -1262)"><Figure look={l} /></g></svg>
+          <svg viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid slice"><Scene k={e.id} /><g transform="translate(500 1262) scale(1.2) translate(-500 -1262)"><Figure look={l} /></g></svg>
           {star && <span className="stamp"><svg viewBox="-20 -20 40 40"><path d="M0-16 4.700-6.500 15-5 7.500 2.300 9.300 12.700 0 7.800-9.300 12.700-7.500 2.300-15-5-4.700-6.500Z" fill="#ffd56b" stroke="#fff" strokeWidth="2.500" strokeLinejoin="round" /></svg></span>}
         </button> })}
       <button className="card invite free" aria-label="내 마음대로" onClick={() => { sfx.pop(); say('내 마음대로 꾸며 보자!', "Let's dress up!"); open('') }}>
-        <svg viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid slice"><Scene k="salon" /><g transform="translate(500 1262) scale(.86) translate(-500 -1262)"><Figure look={s.salon.looks.free ?? fresh(1)} /></g></svg>
+        <svg viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMid slice"><Scene k="salon" /><g transform="translate(500 1262) scale(1.2) translate(-500 -1262)"><Figure look={s.salon.looks.free ?? fresh(1)} /></g></svg>
       </button>
     </div>
   </div>

@@ -19,7 +19,7 @@ export type KidFace = 'calm' | 'smile' | 'joy' | 'wow'
 type Clip = 'idle' | 'walk' | 'run' | 'wave' | 'jump'
 const CLIPS: Clip[] = ['idle', 'walk', 'run', 'wave', 'jump']
 /** 자세마다 저절로 짓는 얼굴 (face 를 따로 주지 않았을 때) */
-const MOOD: Record<KidPose, KidFace> = { idle: 'calm', walk: 'smile', run: 'smile', wave: 'smile', jump: 'joy', cheer: 'joy', clap: 'joy', sit: 'smile', bow: 'smile', dance: 'joy', squat: 'smile', spin: 'joy', hug: 'smile' }
+const MOOD: Record<KidPose, KidFace> = { idle: 'smile' /* 가만히 있을 때도 살짝 웃는다: 모델 그대로의 입은 시무룩해 보였다 */, walk: 'smile', run: 'smile', wave: 'smile', jump: 'joy', cheer: 'joy', clap: 'joy', sit: 'smile', bow: 'smile', dance: 'joy', squat: 'smile', spin: 'joy', hug: 'smile' }
 /** 모델의 재질 이름 → 색 이름 (store 의 KID) */
 const PART: Record<string, keyof typeof KID> = { skin: 'skin', hair: 'hair', eyes: 'eyes', fix_blush: 'blush', hair_accent: 'tie', top_primary: 'top', body_secondary: 'trim', skirt: 'pants', bottom_primary: 'legs', bottom_secondary: 'legs', shoes_primary: 'shoes' }
 const URL = import.meta.env.BASE_URL + 'pets/kid.glb', LEG = 1.65, HIP = 0.244, LIFT = HIP * (LEG - 1), TALL = 1.18 + LIFT, ONCE: KidPose[] = ['wave', 'jump']
