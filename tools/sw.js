@@ -3,7 +3,7 @@ const V = '__VERSION__', FILES = __FILES__
 // 서버가 Vary 를 붙이면 미리 담아 둔 것을 못 찾는다. 파일 이름에 판이 들어 있으니 무시해도 안전하다
 const ANY = { ignoreVary: true }
 // 녹음을 다시 만들면 이 이름의 숫자를 올린다 (옛 녹음 묶음은 지워진다)
-const VOICE = 'wp-voice-2'
+const VOICE = 'wp-voice-3' // 녹음을 더하면 숫자를 올린다: 예전 녹음 목록(index.json)을 붙들고 있지 않게 (2026-12-24 새 녹음 885개)
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('lwh-') && k !== V) || (k.startsWith('wp-voice-') && k !== VOICE)).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
