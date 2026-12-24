@@ -4,11 +4,12 @@
 //  l10-yard-bg · l10-room-bg (배경. 없으면 2단계의 마당·집), l10-낱말 (장면에서만 다르게 보일 낱말 그림)
 // 자리 x·y 는 4:3 판(.slay2) 안의 퍼센트, 크기는 판 가로의 퍼센트. 휴대폰 가로에서는 누르는 것을 세로 24~72% 안에 둔다.
 // 물건은 허공에 흩어 두지 않는다: 가게와 사람은 풀밭에 서 있고, 나머지는 선반 위에, 소풍 음식은 담요 위에 놓는다.
+import type { ReactNode } from 'react'
 import { artSrc } from './kit'
-import { PICS } from './pics'
+import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall } from './look3'
-import { RACK_AT, ROW, on } from './look4'
+import { RACK_AT, ROW, TOP, on } from './look4'
 
 const YARD = wall(artSrc('l10-yard-bg') ? 'l10-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l10-room-bg') ? 'l10-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l10-' + w, PICS[w])
@@ -39,8 +40,24 @@ export const READY = row(['carry', 'pack', 'visit'])
 /* ── 10일째: 빨라·느려·조용해 ── */
 export const SPEED = shelf(['fast', 'slow', 'quiet'], THREE, 16)
 export const REVIEW3 = shelf(['carry', 'pack', 'visit', 'fast', 'slow', 'quiet'], [20, 50, 80], 14)
-/* ── 12일째: 시끄러워·살살·조심조심 ── */
-export const CARE = shelf(['loud', 'gentle', 'careful'], THREE, 16)
+/* ── 12일째: 카드를 골라 강아지를 문지르면 시끄럽게 짖거나(loud), 살살 쓰다듬어 하트가 나거나(gentle), 조심조심 반짝인다(careful) (문질러 하기 틀) ── */
+const SMALL = pic('l2-table', ph('table', 1))
+const cards = (ws: string[]) => ws.map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) }))
+/** 그림 위에 무늬를 얹는다. 그림은 칸 크기에 맞춘다 (span > img 가 칸을 꽉 채운다) */
+const over = (base: ReactNode, more: ReactNode) => <div style={{ position: 'relative', width: '100%', height: '100%' }}><span>{base}</span><svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>{more}</svg></div>
+const PUP = pic('l10-puppy', PICS.puppy)
+const heart = (x: number, y: number) => <path key={x} d={`M${x} ${y + 6}c-7-5-9-9-6-12 2-2 5-1 6 1 1-2 4-3 6-1 3 3 1 7-6 12z`} fill="#ff8fa3" />
+const spark = (x: number, y: number, r: number) => <path key={x} d={`M${x} ${y - r}l${r * .3} ${r * .7} ${r * .7} ${r * .3}-${r * .7} ${r * .3}-${r * .3} ${r * .7}-${r * .3}-${r * .7}-${r * .7}-${r * .3} ${r * .7}-${r * .3}z`} fill="#ffd166" />
+const PUPS: Record<string, ReactNode> = {
+  loud: over(PUP, <path d="M78 24q8 8 0 16M86 18q12 14 0 28M22 24q-8 8 0 16M14 18q-12 14 0 28" fill="none" stroke="#ff8fa3" strokeWidth="3.500" strokeLinecap="round" />),
+  gentle: over(PUP, <>{heart(16, 22)}{heart(82, 16)}{heart(88, 44)}</>),
+  careful: over(PUP, <>{spark(14, 40, 6)}{spark(86, 30, 7)}{spark(50, 8, 5)}</>),
+}
+export const CARE = {
+  bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: SMALL }, { x: 70, y: 80, w: 44, z: 2, pic: SMALL }] as Deco[],
+  target: { x: 70, y: on('puppy', TOP(80, 44), 24), w: 24, name: '강아지', draw: (did: string[]) => PUPS[did[did.length - 1]] ?? PUP },
+  tools: cards(['loud', 'gentle', 'careful']),
+}
 /* ── 13일째: 제일 좋아하는 것·달라·같아 ── */
 export const PICK = shelf(['favorite', 'different', 'same'], THREE, 16)
 /* ── 14일째: 내 소풍. 풀밭에 깔린 담요 위에 바구니와 과일, 케이크를 차린다 (집 꾸미기 틀) ── */

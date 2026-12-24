@@ -1,9 +1,11 @@
 // 10단계 "내 영어 세상"(L10, 127~140일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
-// 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 찾기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look11.tsx.
+// 12일은 문질러 하기(Rub): 카드를 고른 다음 강아지를 문지르면 바뀐다.
+// 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look11.tsx.
 import type { ReactNode } from 'react'
 import type { SceneProps } from './kit'
 import { Find, findN, type FindCfg } from './Days'
 import { MyHome, WHAT, type HomeCfg } from './Days2'
+import { Rub, type RubCfg } from './Days5'
 import { ACTS, CARE, FRUIT, JOBS1, JOBS2, MYPICNIC, OUTING, PICK, READY, REVIEW1, REVIEW2, REVIEW3, SHOPS, SPEED } from './look11'
 
 type Line = [string, string]
@@ -29,13 +31,16 @@ const FIND: Record<string, FindCfg> = {
   L10D09: { look: READY, meet: true, tray: true, line: DO, asks: ['visit', 'carry', 'pack'], sentence: { s: 'Pack the basket.', w: 'pack' }, say: { meet: MEET('소풍 갈 준비를 하자!', "Let's get ready for the picnic!"), ask: LISTEN, sent: ['바구니를 어떻게 할까? 맞는 것을 눌러 줘!', 'What do we do with the basket? Tap the right one.'] } },
   L10D10: { look: SPEED, meet: true, tray: true, line: HOW, asks: ['slow', 'quiet', 'fast'], sentence: { s: 'The rabbit is fast.', w: 'fast' }, say: { meet: MEET('빠르고, 느리고, 조용해!', 'Fast, slow and quiet!'), ask: LISTEN, sent: ['토끼는 어떨까? 맞는 것을 눌러 줘!', 'How is the rabbit? Tap the right one.'] } },
   L10D11: { look: REVIEW3, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
-  L10D12: { look: CARE, meet: true, tray: true, line: HOW, asks: ['loud', 'careful', 'gentle'], sentence: { s: 'Be gentle with the puppy.', w: 'gentle' }, say: { meet: MEET('살살, 조심조심!', 'Gently and carefully!'), ask: LISTEN, sent: ['강아지와 어떻게 놀까? 맞는 것을 눌러 줘!', 'How do we play with the puppy? Tap the right one.'] } },
   L10D13: { look: PICK, meet: true, tray: true, line: HOW, asks: ['same', 'different', 'favorite'], sentence: { s: 'My favorite color is pink.', w: 'favorite' }, say: { meet: MEET('내가 고르는 말이야!', 'Words for my choice!'), ask: LISTEN, sent: WHAT } },
+}
+const RUB: Record<string, RubCfg> = {
+  L10D12: { look: CARE, words: ['loud', 'gentle', 'careful'], asks: ['gentle', 'loud', 'careful'], line: { loud: 'The puppy is loud.', gentle: 'Be gentle with the puppy.', careful: 'Be careful.' }, sentence: { s: 'Be gentle with the puppy.', w: 'gentle' }, say: { ask: ['강아지와 놀자! 들리는 것을 고른 다음, 강아지를 쓱쓱 문질러 봐.', "Let's play with the puppy! Pick the one you hear, then rub the puppy."], free: ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.'] } },
 }
 const MINE: HomeCfg = { look: MYPICNIC, line: (w) => WANT[w], say: [['소풍을 차리자! 아래 그림을 눌러서 담요 위에 놓아 봐.', "Let's set up a picnic! Tap the pictures below to put them on the blanket."], ['멋진 소풍이야! 끌어서 옮겨 봐. 다 놀면 초록 단추를 눌러.', 'What a lovely picnic! Drag things to move them. Tap the green button when you finish.']] }
 const scene = (n: number, cls: string, C: (p: SceneProps) => ReactNode) => ({ n, cls, C })
 /** 10단계의 장면들 (Mission.tsx 의 SCENES 에 더해진다) */
 export const MORE10: Record<string, { n: number; cls: string; C: (p: SceneProps) => ReactNode }> = {
   ...Object.fromEntries(Object.entries(FIND).map(([d, cfg]) => [d, scene(findN(cfg), cfg.look.cls, (p) => <Find {...p} cfg={cfg} />)])),
+  ...Object.fromEntries(Object.entries(RUB).map(([d, cfg]) => [d, scene(6, 'room', (p) => <Rub {...p} cfg={cfg} />)])),
   L10D14: scene(2, 'room', (p) => <MyHome {...p} cfg={MINE} />),
 }

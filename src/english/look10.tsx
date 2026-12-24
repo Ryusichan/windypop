@@ -4,11 +4,12 @@
 //  l9-yard-bg · l9-room-bg (배경. 없으면 2단계의 마당·집), l9-낱말 (장면에서만 다르게 보일 낱말 그림)
 // 자리 x·y 는 4:3 판(.slay2) 안의 퍼센트, 크기는 판 가로의 퍼센트. 휴대폰 가로에서는 누르는 것을 세로 24~72% 안에 둔다.
 // 물건은 허공에 흩어 두지 않는다: 숲·산·바다 같은 곳과 움직임은 풀밭에, 나머지는 선반 위에 놓는다.
+import type { ReactNode } from 'react'
 import { artSrc } from './kit'
-import { PICS } from './pics'
+import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
-import { grid, pic, wall } from './look3'
-import { RACK_AT, ROW, on } from './look4'
+import { grid, pic, wall, type PlaceLook } from './look3'
+import { RACK_AT, ROW, TOP, on } from './look4'
 
 const YARD = wall(artSrc('l9-yard-bg') ? 'l9-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l9-room-bg') ? 'l9-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l9-' + w, PICS[w])
@@ -29,13 +30,25 @@ export const RIDES = shelf(['boat', 'train', 'bus'], THREE, 16)
 export const REVIEW1 = shelf(['forest', 'river', 'mountain', 'beach', 'sea', 'island', 'boat', 'train', 'bus'], FIVE, 13)
 /* ── 5일째: 지도·길·마을 ── */
 export const WAYS = shelf(['map', 'road', 'town'], THREE, 16)
-/* ── 6일째: 찾고, 따라가고, 멈춘다 ── */
-export const TRAIL = shelf(['find', 'follow', 'stop'], THREE, 16)
+/* ── 6일째: 강아지를 끌어 길을 따라 집까지 가고(follow), 표지판에서 멈추고(stop), 덤불 옆 공을 찾는다(find) (자리에 놓기 틀) ── */
+const svg = (vb: string, kids: ReactNode) => <svg viewBox={vb} style={{ display: 'block', width: '100%' }}>{kids}</svg>
+const PATH = svg('0 0 100 75', <path d="M6 54C24 50 30 62 46 58s26-10 40-6" fill="none" stroke="#f1dcb8" strokeWidth="9" strokeLinecap="round" />)
+export const TRAIL: PlaceLook = {
+  bg: YARD, mover: { name: '강아지', pic: pic('l9-dog', PICS.dog), w: 10, home: [10, 66] },
+  // 모두 풀밭(높이 64 아래)에 놓인다: 길 끝의 마을, 길가의 멈춤 표지판, 덤불 옆의 공
+  spots: [{ w: 'follow', x: 80, y: 66 }, { w: 'stop', x: 50, y: 67 }, { w: 'find', x: 22, y: 66 }],
+  deco: [{ x: 50, y: 56, w: 100, z: 2, pic: PATH }, { x: 89, y: 58, w: 18, z: 4, pic: item('town') }, { x: 58, y: 60, w: 9, z: 4, pic: item('stop') }, { x: 30, y: 62, w: 13, z: 4, pic: pic('l9-bush', PICS.grass) }, { x: 22, y: 67, w: 6, z: 6, pic: pic('l9-ball', PICS.ball) }],
+}
 /* ── 7일째: 가고, 오고, 가져온다 ── */
 export const MOVES = row(['go', 'come', 'bring'])
 export const REVIEW2 = shelf(['map', 'road', 'town', 'find', 'follow', 'stop', 'go', 'come', 'bring'], FIVE, 13)
-/* ── 9일째: 첫째·다음·마지막 ── */
-export const ORDER = shelf(['first', 'next', 'last'], THREE, 16)
+/* ── 9일째: 이야기 카드를 긴 탁자 위 첫째·다음·마지막 자리에 끌어다 놓는다 (자리에 놓기 틀) ── */
+const LONG = pic('l2-table', ph('table', 1)), TOPY = TOP(78, 92)
+export const ORDER: PlaceLook = {
+  bg: ROOM, mover: { name: '이야기 카드', pic: pic('l9-story', PICS.door), w: 10, home: [86, on('door', TOPY, 10)] },
+  spots: [{ w: 'first', x: 18, y: on('first', TOPY, 13) - 1, z: 8 }, { w: 'next', x: 40, y: on('next', TOPY, 13) - 1, z: 8 }, { w: 'last', x: 62, y: on('last', TOPY, 13) - 1, z: 8 }],
+  deco: [{ x: 50, y: 78, w: 92, z: 2, pic: LONG }, ...(['first', 'next', 'last'] as const).map((w, k) => ({ x: 18 + k * 22, y: on(w, TOPY, 13), w: 13, z: 4, pic: item(w) }))],
+}
 /* ── 10일째: 모험하는 마음. 무섭거나 불안한 그림은 쓰지 않는다 ── */
 export const STATE = shelf(['lost', 'safe', 'ready'], THREE, 16)
 export const REVIEW3 = shelf(['first', 'next', 'last', 'lost', 'safe', 'ready'], [20, 50, 80], 14)
