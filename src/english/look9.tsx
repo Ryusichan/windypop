@@ -49,8 +49,6 @@ export const JOIN = {
   target: { x: 70, y: 53.5, w: 24, name: '친구', draw: (did: string[]) => JOINS[did[did.length - 1]] ?? FRIEND },
   tools: cards(['sing', 'clap', 'laugh']),
 }
-/* ── 7일째: 사랑해·좋아해·필요해 ── */
-export const HEART = shelf(['love', 'like', 'need'], THREE, 16)
 export const REVIEW2 = shelf(['music', 'song', 'drum', 'sing', 'clap', 'laugh', 'love', 'like', 'need'], FIVE, 13)
 /* ── 9일째: 기분 카드를 골라 인형 얼굴을 문지르면 그 얼굴이 된다 (문질러 하기 틀) ── */
 export const MOOD = {
@@ -102,4 +100,8 @@ export const SHARE: TalkLook = {
 export const MANNERS: TalkLook = {
   bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }],
   items: { gift: { ...onSide('gift', 16), name: '선물', pic: item('gift') }, ball: { ...onSide('ball', 30), name: '공', pic: pic('l8-ball', PICS.ball) } },
+}
+export const HEARTS: TalkLook = {
+  bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }],
+  items: { cake: { ...onSide('cake', 16, 10), name: '케이크', pic: pic('l8-cake', PICS.cake) }, water: { ...onSide('water', 30), name: '물', pic: pic('l8-water', PICS.water) } },
 }
