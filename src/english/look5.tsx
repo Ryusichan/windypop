@@ -42,8 +42,9 @@ export const HIDE: FindLook = {
 }
 /* ── 3일째: 연못의 물고기, 바위 위의 거북이, 꽃 위의 나비 ── */
 export const POOL: FindLook = {
-  cls: 'room', bg: YARD, deco: [{ x: 26, y: 68, w: 42, z: 3, pic: POND }, { x: 58, y: 70, w: 20, z: 3, pic: ROCK }, { x: 83, y: 64, w: 15, z: 3, pic: art('paint-flower') }],
-  things: [thing('fish', [26, 65], 13), thing('turtle', [58, 61], 13), thing('butterfly', [83, 47], 12)],
+  cls: 'room', bg: YARD, deco: [{ x: 26, y: 68, w: 42, z: 3, pic: POND }, { x: 58, y: 70, w: 20, z: 3, pic: ROCK }, { x: 83, y: 72, w: 15, z: 3, pic: art('paint-flower') }],
+  // 꽃과 나비는 집 문을 가리지 않게 풀밭 쪽으로 내려 둔다
+  things: [thing('fish', [26, 65], 13), thing('turtle', [58, 61], 13), thing('butterfly', [83, 55], 12)],
 }
 /* ── 4일째 복습: 동물 아홉이 두 줄로 풀밭에 서 있다 (물어볼 다섯만 보인다). 물고기는 작은 연못에, 나비는 꽃 위에 ── */
 export const REVIEW1: FindLook = {
@@ -54,12 +55,13 @@ export const REVIEW1: FindLook = {
 /* ── 5일째: 강아지의 꼬리와 발, 오리의 날개를 짚어 본다. 큰 그림(l4-puppy-big·l4-duck-big)이 오면 자리를 그림에 맞춰 고친다 ── */
 export const BODY: FindLook = {
   cls: 'room', bg: YARD, deco: [{ x: 30, y: 52, w: 36, z: 3, pic: PUP }, { x: 74, y: 54, w: 28, z: 3, pic: DUCK }],
-  things: [part('tail', 'l4-puppy-big', [45, 58]), part('paw', 'l4-puppy-big', [22, 70]), part('wing', 'l4-duck-big', [82, 60])],
+  things: [part('tail', 'l4-puppy-big', [43.5, 42]), part('paw', 'l4-puppy-big', [22, 70]), part('wing', 'l4-duck-big', [82, 60])],
 }
 /* ── 6일째: 아기 고양이 얼굴에서 귀·코·입을 짚어 본다 ── */
 export const FACE: FindLook = {
-  cls: 'room', bg: HOME, slot: 'r', deco: [{ x: 36, y: 48, w: 44, z: 3, pic: KIT }],
-  things: [part('ear', 'l4-kitten-face', [22, 28]), part('nose', 'l4-kitten-face', [36, 46]), part('mouth', 'l4-kitten-face', [36, 63])],
+  cls: 'room', bg: HOME, slot: 'r', deco: [{ x: 36, y: 53, w: 50, z: 3, pic: KIT }],
+  // 얼굴을 크게 그려 코와 입 고리가 휴대폰에서도 겹치지 않게 한다
+  things: [part('ear', 'l4-kitten-face', [19, 32]), part('nose', 'l4-kitten-face', [35.5, 60]), part('mouth', 'l4-kitten-face', [35.2, 73])],
 }
 /* ── 7일째: 친구의 머리·눈·손을 짚어 본다 (친구 그림 l2-friend 에 맞춘 자리) ── */
 export const KID: FindLook = {
@@ -70,7 +72,7 @@ export const KID: FindLook = {
 /* ── 8일째 복습: 강아지·오리·친구에게서 여섯 군데 가운데 다섯을 짚는다 (코·입·눈은 서로 붙어 있어 이날은 뺐다) ── */
 export const REVIEW2: FindLook = {
   cls: 'room', bg: HOME, deco: [{ x: 20, y: 52, w: 30, z: 3, pic: PUP }, { x: 52, y: 58, w: 22, z: 3, pic: DUCK }, { x: 83, y: 52, w: 26, z: 3, pic: FRIEND }],
-  things: [part('ear', 'l4-puppy-big', [13, 37]), part('tail', 'l4-puppy-big', [32, 56]), part('paw', 'l4-puppy-big', [15, 69]), part('wing', 'l4-duck-big', [52, 58]), part('head', 'l2-friend', [83, 31]), part('hand', 'l2-friend', [83, 57])],
+  things: [part('ear', 'l4-puppy-big', [21, 44.5]), part('tail', 'l4-puppy-big', [32, 43.5]), part('paw', 'l4-puppy-big', [15, 69]), part('wing', 'l4-duck-big', [56.5, 59]), part('head', 'l2-friend', [83, 31]), part('hand', 'l2-friend', [83, 57])],
 }
 /* ── 9일째: 강아지 돌보기. 밥을 끌어다 주고(feed), 스펀지로 문질러 씻기고(wash), 빗으로 문질러 빗긴다(brush) ── */
 export const CARE = {
@@ -108,6 +110,6 @@ export const STATE = {
 }
 /* ── 14일째: 동물 친구의 재주 쇼. 무대 바닥에 동물을 세운다 (집 꾸미기 틀) ── */
 export const SHOW = {
-  bg: STAGE, deco: [{ x: 47, y: 67, w: 88, z: 3, pic: FLOOR }] as Deco[],
+  bg: STAGE, deco: (artSrc('l4-stage-bg') ? [] : [{ x: 47, y: 67, w: 88, z: 3, pic: FLOOR }]) as Deco[], // 무대 그림이 있으면 임시 바닥 띠는 뺀다
   items: ['puppy', 'kitten', 'unicorn', 'fox', 'horse', 'duck'].map((w, k) => ({ w, x: 10 + k * 14.6, y: 56, size: 13, pic: ani(w) })),
 }
