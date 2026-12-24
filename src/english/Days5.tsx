@@ -14,7 +14,7 @@ import { ART, BEAUTY, DYE2, FEEL, JEWEL, REVIEW1, REVIEW2, REVIEW3, SHAPES, SHIN
 
 type Line = [string, string]
 
-/* ───────── 문질러 하기 (6일째 색 입히기, 7일째 왕관 색, 12일째 그리기) ─────────
+/* ───────── 문질러 하기 (6일째 색 입히기, 7일째 왕관 색, 12일째 그리기. 7단계 날씨·정원·하루 때도 이 틀을 쓴다) ─────────
    0 낱말 셋 눌러 보기 → 1·2·3 들리는 것을 고른 다음 문지르기 → 4 문장 → 5 마음대로
    다른 것을 골라도 꾸중 없이 그 이름을 들려주고 다시 묻는다. 문지른 것은 did 에 차례대로 쌓이고, 생김새(look.target.draw)가 그것을 보고 그린다 */
 export interface RubCfg {
@@ -22,7 +22,7 @@ export interface RubCfg {
   /** 낱말 셋, 물어볼 차례, 그때 들려줄 말 */ words: string[]; asks: string[]; line: Record<string, string>; sentence: { s: string; w: string }
   say: { ask: Line; free: Line }
 }
-function Rub({ i, next, cfg }: SceneProps & { cfg: RubCfg }) {
+export function Rub({ i, next, cfg }: SceneProps & { cfg: RubCfg }) {
   const L = cfg.look, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), { seen, meet } = useMeet(cfg.words, step, i === 0), { hop, bump } = useHop()
   // 하다 나갔다 와도 앞 칸에서 한 것은 남아 있다
   const [tool, setTool] = useState(''), [did, setDid] = useState<string[]>(() => cfg.asks.slice(0, Math.max(0, Math.min(i - 1, 3)))), [full, setFull] = useState(false), len = useRef(0)

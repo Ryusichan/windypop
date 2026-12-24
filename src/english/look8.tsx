@@ -4,11 +4,12 @@
 //  l7-yard-bg · l7-room-bg (배경. 없으면 2단계의 마당·집), l7-낱말 (장면에서만 다르게 보일 낱말 그림)
 // 자리 x·y 는 4:3 판(.slay2) 안의 퍼센트, 크기는 판 가로의 퍼센트. 휴대폰 가로에서는 누르는 것을 세로 24~72% 안에 둔다.
 // 물건은 허공에 흩어 두지 않는다: 해·달·구름·비·눈·바람만 하늘에 떠 있고, 식물은 풀밭에, 나머지는 선반 위에 놓는다.
+import type { ReactNode } from 'react'
 import { artSrc } from './kit'
-import { PICS } from './pics'
+import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall } from './look3'
-import { RACK_AT, ROW, on } from './look4'
+import { RACK_AT, ROW, TOP, on } from './look4'
 
 const YARD = wall(artSrc('l7-yard-bg') ? 'l7-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l7-room-bg') ? 'l7-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l7-' + w, PICS[w])
@@ -24,8 +25,30 @@ const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
 /* ── 1일째: 하늘의 해·구름·달 ── */
 export const SKY = sky(['sun', 'cloud', 'moon'])
-/* ── 2일째: 비·눈·바람 ── */
-export const WEATHER = sky(['rain', 'snow', 'wind'])
+/* ── 문질러 하는 날(2·7·9일)의 탁자와 창문. 낱말 카드는 왼쪽 탁자 위에 놓이고, 오른쪽 창문(화분)을 문지르면 바뀐다 ── */
+const TABLE = pic('l2-table', ph('table', 1))
+const cards = (ws: string[]) => ws.map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) }))
+const svg = (vb: string, kids: ReactNode) => <svg viewBox={vb} style={{ display: 'block', width: '100%' }}>{kids}</svg>
+/** 창문 너머 작은 마을. sky 는 하늘빛, more 는 하늘과 땅 위에 얹을 것 */
+const WINDOW = (sky: string, more: ReactNode, ground = '#bfe5a8') => svg('0 0 100 80', <><rect x="4" y="4" width="92" height="72" rx="8" fill="#fff" /><g clipPath="url(#lwh-win)"><defs><clipPath id="lwh-win"><rect x="10" y="10" width="80" height="60" rx="4" /></clipPath></defs><rect x="10" y="10" width="80" height="60" fill={sky} /><path d="M10 54q40-10 80 0v16H10z" fill={ground} /><rect x="22" y="44" width="16" height="13" rx="2" fill="#ffe2a8" /><path d="M19 46l11-9 11 9z" fill="#f08fae" /><rect x="58" y="40" width="14" height="17" rx="2" fill="#d3e9fb" /><path d="M55 42l10-10 10 10z" fill="#7fbde6" />{more}</g><path d="M50 10v60M10 40h80" stroke="#fff" strokeWidth="4" /><rect x="10" y="10" width="80" height="60" rx="4" fill="none" stroke="#f3dccf" strokeWidth="3" /></>)
+const rain = [18, 30, 42, 54, 66, 78].flatMap((x) => [[x, 16], [x + 6, 30]]).map(([x, y]) => <path key={x + '.' + y} d={`M${x} ${y}l-2 6`} stroke="#5fa8e0" strokeWidth="2.4" strokeLinecap="round" />)
+const flakes = [[20, 18], [36, 26], [52, 16], [68, 28], [82, 18], [28, 36], [74, 38]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.4" fill="#fff" />)
+const gust = <path d="M14 22h40a6 6 0 1 0-6-6M14 32h56a6 6 0 1 1-6 6" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".9" />
+const SKYS: Record<string, ReactNode> = {
+  rain: WINDOW('#c5d3e2', <><path d="M30 14a8 8 0 0 1 14-4 7 7 0 0 1 12 6H28z" fill="#eef3f8" />{rain}</>),
+  snow: WINDOW('#d8e6f2', flakes, '#fff'),
+  wind: WINDOW('#bfe6fb', <>{gust}<path d="M80 50c4-2 6 0 8-2M84 44c3-2 5 0 7-2" stroke="#7fcf9a" strokeWidth="3" strokeLinecap="round" /></>),
+  morning: WINDOW('#ffe3c2', <circle cx="50" cy="52" r="9" fill="#ffd166" />),
+  afternoon: WINDOW('#a9dcf8', <circle cx="50" cy="22" r="8" fill="#ffd166" />),
+  night: WINDOW('#5d6aa8', <><path d="M56 16a8 8 0 1 0 6 12A7 7 0 0 1 56 16z" fill="#ffe08a" />{[[22, 18], [34, 28], [74, 20], [82, 32]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.6" fill="#fff" />)}</>, '#7c8bb8'),
+}
+/* ── 2일째: 날씨 카드를 골라 창문을 문지르면 마을 날씨가 바뀐다 (문질러 하기 틀) ── */
+export const WEATHER = {
+  // 창문 그림은 오른쪽 탁자 위에 세워 둔다 (탁자 윗면 높이 67 쯤)
+  bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: TABLE }, { x: 70, y: 80, w: 44, z: 2, pic: TABLE }] as Deco[],
+  target: { x: 70, y: 46, w: 40, name: '창문', draw: (did: string[]) => SKYS[did[did.length - 1]] ?? WINDOW('#bfe6fb', null) },
+  tools: cards(['rain', 'snow', 'wind']),
+}
 /* ── 3일째: 날씨 그림 석 장 ── */
 export const DAYSKY = shelf(['sunny', 'rainy', 'cloudy'], THREE, 16)
 export const REVIEW1 = shelf(['sun', 'moon', 'cloud', 'rain', 'snow', 'wind', 'sunny', 'rainy', 'cloudy'], FIVE, 13)
@@ -33,11 +56,23 @@ export const REVIEW1 = shelf(['sun', 'moon', 'cloud', 'rain', 'snow', 'wind', 's
 export const TEMP = shelf(['hot', 'cold', 'warm'], THREE, 16)
 /* ── 6일째: 정원의 씨앗·뿌리·줄기 ── */
 export const PLANT = row(['seed', 'root', 'stem'])
-/* ── 7일째: 심고, 자라고, 딴다 ── */
-export const GARDEN = row(['plant', 'grow', 'pick'])
+/* ── 7일째: 화분에 씨앗을 심고(plant), 물을 주어 키우고(grow), 꽃을 딴다(pick) (문질러 하기 틀) ── */
+const POT = (kids: ReactNode) => svg('0 0 100 100', <>{kids}<path d="M26 66h48l-6 28H32z" fill="#f3b48f" /><rect x="22" y="60" width="56" height="10" rx="5" fill="#e89f78" /><ellipse cx="50" cy="61" rx="24" ry="4" fill="#a9744a" /></>)
+const BLOOM = <><circle cx="50" cy="16" r="7" fill="#ffd166" />{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="50" cy="5" rx="6" ry="8" fill="#ff9db5" transform={`rotate(${a} 50 16)`} />)}<circle cx="50" cy="16" r="6" fill="#ffd166" /></>
+const STEM = <><path d="M50 60V22" stroke="#63b97f" strokeWidth="5" strokeLinecap="round" /><path d="M50 46c-10 0-16-6-17-14 10 0 16 5 17 14zM50 38c10 0 16-6 17-14-10 0-16 5-17 14z" fill="#8fd6a2" /></>
+const POTS: Record<string, ReactNode> = {
+  plant: POT(<><path d="M50 60v-8" stroke="#63b97f" strokeWidth="4" strokeLinecap="round" /><path d="M50 53c-6 0-9-3-10-7 6 0 9 3 10 7zM50 53c6 0 9-3 10-7-6 0-9 3-10 7z" fill="#8fd6a2" /></>),
+  grow: POT(<>{STEM}{BLOOM}</>),
+  pick: POT(<>{STEM}<circle cx="50" cy="21" r="3" fill="#8fd6a2" /><g transform="translate(30 50) rotate(-30) scale(.7)">{BLOOM}</g></>),
+}
+export const GARDEN = {
+  bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: TABLE }, { x: 70, y: 80, w: 44, z: 2, pic: TABLE }] as Deco[],
+  target: { x: 70, y: 52, w: 30, name: '화분', draw: (did: string[]) => POTS[did[did.length - 1]] ?? POT(null) },
+  tools: cards(['plant', 'grow', 'pick']),
+}
 export const REVIEW2 = shelf(['hot', 'cold', 'warm', 'seed', 'root', 'stem', 'plant', 'grow', 'pick'], FIVE, 13)
-/* ── 9일째: 아침·낮·밤 그림 ── */
-export const TIME = shelf(['morning', 'afternoon', 'night'], THREE, 16)
+/* ── 9일째: 아침·낮·밤 카드를 골라 창문을 문지르면 하늘이 바뀐다 (문질러 하기 틀) ── */
+export const TIME = { ...WEATHER, tools: cards(['morning', 'afternoon', 'night']) }
 /* ── 10일째: 일어나고, 옷 입고, 자러 간다 ── */
 export const ROUTINE = shelf(['wake_up', 'get_dressed', 'go_to_bed'], THREE, 16)
 export const REVIEW3 = shelf(['morning', 'afternoon', 'night', 'wake_up', 'get_dressed', 'go_to_bed'], [20, 50, 80], 14)
