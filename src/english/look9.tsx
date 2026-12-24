@@ -7,7 +7,8 @@
 import type { ReactNode } from 'react'
 import { artSrc } from './kit'
 import { PICS, ph } from './pics'
-import type { Deco, FThing, FindLook } from './look2'
+import type { TalkLook } from './Talk'
+import { BELL, type CountLook, type Deco, type FThing, type FindLook } from './look2'
 import { grid, pic, wall } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
 
@@ -25,8 +26,6 @@ const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 export const KIN = row(['aunt', 'uncle', 'cousin'])
 /* ── 2일째: 생일 케이크·잔치 고깔·선물 ── */
 export const BDAY = shelf(['birthday', 'party', 'gift'], THREE, 16)
-/* ── 3일째: 초·풍선·초대장 ── */
-export const STUFF = shelf(['candle', 'balloon', 'invitation'], THREE, 16)
 export const REVIEW1 = shelf(['aunt', 'uncle', 'cousin', 'birthday', 'party', 'gift', 'candle', 'balloon', 'invitation'], FIVE, 13)
 /* ── 5일째: 음악·노래·북 ── */
 export const MUSIC = shelf(['music', 'song', 'drum'], THREE, 16)
@@ -59,11 +58,7 @@ export const MOOD = {
   target: { x: 70, y: 50, w: 26, name: '인형 얼굴', draw: (did: string[]) => PICS[did[did.length - 1]] ?? PICS.happy },
   tools: cards(['tired', 'excited', 'surprised']),
 }
-/* ── 10일째: 돕고, 나누고, 기다린다 ── */
-export const KIND = row(['help', 'share', 'wait'])
 export const REVIEW3 = shelf(['tired', 'excited', 'surprised', 'help', 'share', 'wait'], [20, 50, 80], 14)
-/* ── 12일째: 미안해·실례합니다·천만에요 ── */
-export const MANNER = shelf(['sorry', 'excuse_me', 'you_re_welcome'], THREE, 16)
 /* ── 13일째: 아침·낮·밤 인사 ── */
 export const GREET = shelf(['good_morning', 'good_afternoon', 'good_night'], THREE, 16)
 /* ── 14일째: 생일 잔칫상. 상 위에 케이크·초·선물을 올리고, 풍선을 띄우고, 바닥에 북을 놓는다 (집 꾸미기 틀) ── */
@@ -72,4 +67,39 @@ const AT: [string, number, number, number][] = [['candle', 32, 44, 10], ['birthd
 export const FEAST = {
   bg: ROOM, deco: [{ x: 50, y: 66, w: 64, z: 3, pic: TABLE }] as Deco[],
   items: AT.map(([w, x, y, size]) => ({ w, x, y, size, pic: item(w) })),
+}
+
+/* ── 3일째: 탁자 위 케이크에 들리는 수만큼 초를 꽂고 종을 친다 (세어 담기 틀) ──
+   초·종·초대장은 탁자 위에 서 있고, 풍선은 탁자 끝에 끈으로 묶여 있다. 휴대폰 가로에서도 보이게 케이크 위 초(높이 32쯤)까지 24 아래로 내렸다 */
+const TT = TOP(80, 90), CANDLE = 7
+const CAKE = <svg viewBox="0 0 100 45" style={{ display: 'block', width: '100%' }}>
+  <ellipse cx="50" cy="41" rx="48" ry="4" fill="#fff" /><rect x="8" y="12" width="84" height="27" rx="8" fill="#f7c6d4" /><rect x="8" y="24" width="84" height="5" fill="#fbe3ea" />
+  <path d="M8 18c0-5 4-8 9-8h66c5 0 9 3 9 8 0 4-4 6-7 3-3 4-7 4-10 0-3 4-7 4-10 0-3 4-7 4-10 0-3 4-7 4-10 0-3 4-7 4-10 0-3 4-7 4-10 0-3 4-7 4-10 0-3 3-7 1-7-3z" fill="#fff6ee" />
+  {[20, 38, 56, 74].map((x) => <circle key={x} cx={x + 6} cy="33" r="2.4" fill="#ff8fa3" />)}
+</svg>
+const STRING = <svg viewBox="0 0 20 60" style={{ display: 'block', width: '100%' }}><path d="M10 0c-6 15 6 30 0 45s4 12 0 15" fill="none" stroke="#c9a27a" strokeWidth="1.6" /></svg>
+const CAKE_X = 73, CAKE_W = 38, CAKE_H = CAKE_W * 0.45 * 4 / 3, CAKE_Y = Math.round((TT + 1 - CAKE_H / 2) * 10) / 10, CAKE_TOP = CAKE_Y - CAKE_H / 2 + CAKE_H * 0.24
+export const CANDLES: CountLook = {
+  cls: 'count', bg: ROOM, itemW: CANDLE, item: () => item('candle'),
+  pool: [20, 26, 32, 38, 44].map((x) => [x, on('candle', TT, CANDLE)]),
+  plate: [61, 67, 73, 79, 85].map((x) => [x, on('candle', CAKE_TOP + 1.5, CANDLE)]),
+  bell: { ...BELL, x: 50.5, y: on('bell', TT, 7), w: 7 },
+  deco: [
+    { x: 50, y: 80, w: 90, z: 2, pic: TABLE },
+    { x: CAKE_X, y: CAKE_Y, w: CAKE_W, z: 4, pic: CAKE },
+    { x: 13, y: on('invitation', TT, 7), w: 7, z: 3, pic: item('invitation') },
+    { x: 95, y: 37, w: 8, z: 3, pic: item('balloon') }, { x: 95, y: 49, w: 2.4, z: 3, pic: STRING },
+  ],
+}
+
+/* ── 10·12일째: 친구와 말 주고받기 (역할놀이 틀). 친구는 바닥에 서 있고, 건넬 것은 왼쪽 작은 탁자 위나 바닥에 놓여 있다 ── */
+const SIDE = TOP(74, 36), BUDDY = { x: 70, y: 57, w: 20, pic: FRIEND }
+const onSide = (w: string, x: number, size = 9) => ({ x, y: on(w, SIDE, size), w: size, name: NAME[w] ?? w, pic: item(w) })
+export const SHARE: TalkLook = {
+  bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }],
+  items: { cookie: { ...onSide('cookie', 16), name: '과자', pic: pic('l8-cookie', PICS.cookie) }, ball: { ...onSide('ball', 30), name: '공', pic: pic('l8-ball', PICS.ball) }, book: { x: 52, y: on('book', 71, 8), w: 8, name: '떨어진 책', pic: pic('l8-book', PICS.book) } },
+}
+export const MANNERS: TalkLook = {
+  bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }],
+  items: { gift: { ...onSide('gift', 16), name: '선물', pic: item('gift') }, ball: { ...onSide('ball', 30), name: '공', pic: pic('l8-ball', PICS.ball) } },
 }

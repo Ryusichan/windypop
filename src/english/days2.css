@@ -16,3 +16,7 @@
 @media (prefers-reduced-motion: reduce) { .sthing.sdoor > span { transition: none; } .schips .card.eword.callme { animation: none; } }
 /* 14일째 집 꾸미기: 사진기 단추는 오른쪽 가운데 (아래 낱말 단추와 겹치지 않게) */
 .btn.shomecam { position: absolute; right: 3%; top: 46%; z-index: 82; } .shot.shome { z-index: 90; background: #ffe9eef2; } /* 찍은 사진은 방에 놓인 가구보다 위에 */
+/* 역할놀이(Talk): 친구가 하는 말. 소리와 함께 잠깐 보인다 (누르는 곳이 아니다) */
+.stalk { position: absolute; transform: translate(-50%, -100%); z-index: 85; pointer-events: none; padding: .35em .8em; border-radius: 1em; background: #fff; color: #5a3a4a; font-size: clamp(15px, 2.6vmin, 26px); white-space: nowrap; box-shadow: 0 4px 10px #6a3a2a26; animation: spop .3s ease-out both; }
+.stalk::after { content: ''; position: absolute; left: 50%; bottom: -.45em; width: .9em; height: .9em; background: #fff; transform: translateX(-50%) rotate(45deg); border-radius: .15em; }
+@keyframes spop { from { transform: translate(-50%, -100%) scale(.6); opacity: 0; } }

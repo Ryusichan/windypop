@@ -5,7 +5,7 @@ const p = await open('http://localhost:5190/', { w: W, h: H, out })
 const E = () => p.js("JSON.stringify(game.getState().s.english)").then(JSON.parse)
 const phase = (n, ms) => p.until(`document.querySelector('.sbox')?.dataset.phase==='${n}'`, ms), has = (s) => p.js(`!!document.querySelector(${JSON.stringify(s)})`), T = (id) => `.sthing[data-id="${id}"]`, C = (w) => `.schips [data-w="${w}"]`
 const ID = (n) => 'L08D' + String(n).padStart(2, '0')
-const day = async (n) => { const id = ID(n); await p.tap(`.enode[data-day="${id}"]`); ok(`${n}일째가 장면 놀이로 열린다`, await p.until("!!document.querySelector('.sbox.room')")); await p.sleep(1000); await p.shot(`l8_${W}_${n}_0`); return id }
+const day = async (n) => { const id = ID(n); await p.tap(`.enode[data-day="${id}"]`); ok(`${n}일째가 장면 놀이로 열린다`, await p.until("!!document.querySelector('.sbox.room, .sbox.count')")); await p.sleep(1000); await p.shot(`l8_${W}_${n}_0`); return id }
 const end = async (n, id) => { await p.sleep(900); const e = await E(); ok(`${n}일째: 해 본 날로 저장`, !!e.done[id] && !e.at); await p.shot(`l8_${W}_${n}_free`); await p.tap('[aria-label="다 놀았어요"]'); ok(`${n}일째: 마무리 화면이 나온다`, await p.until("!!document.querySelector('[aria-label=\"다 했어요\"]')", 6000)); await p.sleep(500); await p.tap('[aria-label="다 했어요"]'); await p.sleep(700) }
 const go = (n) => !only.length || only.includes(n)
 const chips = async (ws) => { for (const w of ws) { await p.tap(C(w)); await p.sleep(600) } }
@@ -40,18 +40,50 @@ const rubDay = async (n, words, asks, sent) => {
   await p.shot(`l8_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
+/** 세어 담기 날 (3일째 케이크 초): 낱말 셋을 만나고, 하나 모자라게 꽂고 종을 쳐 보고(넘어가지 않는다), 초를 끌어다 케이크에 꽂고 종을 친다 */
+const countDay = async (n, words, orders, sent) => {
+  const id = await day(n); await chips(words); await phase(1); await p.sleep(2200)
+  await p.tap(T('i0')); await p.sleep(450); await p.tap(T('bell')); await p.sleep(1500)
+  ok(`${n}일째: 모자라게 꽂고 종을 쳐도 넘어가지 않는다 (꾸중 없이 다시 들려준다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'"))
+  await p.tap(T('i0')); await p.sleep(450)
+  for (let k = 0; k < orders.length; k++) {
+    if (k) { await phase(1 + k); await p.sleep(1800) }
+    for (let q = 0; q < orders[k]; q++) { const [cx, cy] = await p.js("(() => { const r = document.querySelector('.slay2').getBoundingClientRect(); return [r.left + r.width * 0.72, r.top + r.height * 0.4] })()"); await p.drag(T('i' + q), [cx, cy]); await p.sleep(500) }
+    ok(`${n}일째: 끌어다 놓은 초 ${orders[k]}개가 케이크에 꽂힌다`, await p.js(`document.querySelectorAll('.sthing.on').length===${orders[k]}`))
+    if (!k) await p.shot(`l8_${W}_${n}_cake`)
+    ok(`${n}일째: 딱 맞으면 종이 반짝인다`, await has(T('bell') + '.call')); await p.tap(T('bell')); await p.sleep(600)
+  }
+  await phase(1 + orders.length, 9000); await p.sleep(1700); await p.shot(`l8_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has'))
+  await phase(2 + orders.length); e = await E(); ok(`${n}일째: 세 수를 해 본 것으로 적힌다`, ['three', 'four', 'five'].every((w) => e.words[w]?.n >= 1)); await end(n, id)
+}
+/** 역할놀이 날: 차례마다 (친구 톡·물건 건네기) → 맞는 말 고르기 → (물건 건네기). 첫 차례에는 다른 말을 먼저 골라 본다 */
+const talkDay = async (n, words, turns, sent) => {
+  const id = await day(n); await chips(words); await phase(1)
+  for (let k = 0; k < turns.length; k++) {
+    const t = turns[k]; await phase(1 + k); await p.sleep(2400)
+    if (t.pre === 'friend') await p.tap(T('friend')); else if (t.pre) { ok(`${n}일째: 건넬 ${t.pre} 가 반짝인다`, await has(T(t.pre) + '.call')); await p.drag(T(t.pre), await p.at(T('friend'))) }
+    await p.sleep(1600)
+    if (!k) { const other = words.find((w) => w !== t.w); await p.tap(C(other)); await p.sleep(2400); ok(`${n}일째: 다른 말을 골라도 넘어가지 않는다 (꾸중 없이 다시 묻는다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'")) }
+    await p.tap(C(t.w)); await p.sleep(1900); ok(`${n}일째: ${t.w} 를 고르면 친구가 대답한다`, await has('.stalk')); if (!k) await p.shot(`l8_${W}_${n}_talk`)
+    if (t.post) { await p.sleep(1200); ok(`${n}일째: 이제 ${t.post} 를 건넬 차례다 (반짝인다)`, await has(T(t.post) + '.call')); await p.drag(T(t.post), await p.at(T('friend'))) }
+    await phase(2 + k, 9000); await p.sleep(400)
+  }
+  await p.sleep(1500); await p.shot(`l8_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(2 + turns.length)
+  await p.sleep(1500); await p.tap(C(turns[1].w)); await p.sleep(2200); ok(`${n}일째: 마음대로 칸에서 말하면 친구가 대답한다`, await has('.stalk'))
+  e = await E(); ok(`${n}일째: 낱말 셋을 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) await find(1, ['aunt', 'uncle', 'cousin'], ['uncle', 'aunt', 'cousin'], 'cousin')
 if (go(2)) await find(2, ['birthday', 'party', 'gift'], ['gift', 'birthday', 'party'], 'party')
-if (go(3)) await find(3, ['candle', 'balloon', 'invitation'], ['invitation', 'candle', 'balloon'], 'balloon')
+if (go(3)) await countDay(3, ['candle', 'balloon', 'invitation'], [3, 5, 4], 'candle')
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['music', 'song', 'drum'], ['drum', 'song', 'music'], 'music')
 if (go(6)) await rubDay(6, ['sing', 'clap', 'laugh'], ['sing', 'clap', 'laugh'], 'sing')
 if (go(7)) await find(7, ['love', 'like', 'need'], ['need', 'love', 'like'], 'like')
 if (go(8)) await review(8)
 if (go(9)) await rubDay(9, ['tired', 'excited', 'surprised'], ['excited', 'tired', 'surprised'], 'excited')
-if (go(10)) await find(10, ['help', 'share', 'wait'], ['share', 'wait', 'help'], 'help')
+if (go(10)) await talkDay(10, ['share', 'wait', 'help'], [{ w: 'share', post: 'cookie' }, { w: 'wait', post: 'ball' }, { w: 'help', post: 'book' }], 'help')
 if (go(11)) await review(11)
-if (go(12)) await find(12, ['sorry', 'excuse_me', 'you_re_welcome'], ['excuse_me', 'you_re_welcome', 'sorry'], 'sorry')
+if (go(12)) await talkDay(12, ['excuse_me', 'you_re_welcome', 'sorry'], [{ w: 'excuse_me', pre: 'friend' }, { w: 'you_re_welcome', pre: 'gift' }, { w: 'sorry', pre: 'ball' }], 'sorry')
 if (go(13)) await find(13, ['good_morning', 'good_afternoon', 'good_night'], ['good_night', 'good_afternoon', 'good_morning'], 'good_morning')
 if (go(14)) { // 생일 잔칫상
   const id = await day(14); await p.sleep(1500); for (const w of ['birthday', 'gift', 'balloon']) { await p.tap(C(w)); await p.sleep(700) }

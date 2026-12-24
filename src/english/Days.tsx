@@ -215,6 +215,7 @@ export function Count({ i, next, cfg }: SceneProps & { cfg: CountCfg }) {
   const G = L.guest
   return <>
     <div className="slay2">{L.bg}
+    {L.deco?.map((d, k) => <div key={'d' + k} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
     {/* 한 번 다르게 담았거나 시범이면 담을 자리를 동그라미로 보여 준다 (함께 세기) */}
     {order && (miss > 0 || show) && !give && L.plate.slice(0, order.n).map(([x, y], k) => <div key={k} className="sghost" style={{ left: `${x}%`, top: `${y}%`, width: `${L.itemW}%` }} />)}
     {order?.guest && G && <Thing id="guest" x={G.x} y={G.y} w={G.w} z={28} label="손님" onTap={() => { sfx.tap(); sayEn(line) }}><span key={give ? 1 : 0} className={give ? 'shop' : ''}>{PICS[order.guest]}</span></Thing>}

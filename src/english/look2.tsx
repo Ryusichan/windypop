@@ -90,7 +90,7 @@ export const DYE = {
 export interface CountLook { cls: string; bg: ReactNode; /** 물건이 놓인 자리들 */ pool: [number, number][]; /** 접시(목표) 위의 자리들 */ plate: [number, number][]; itemW: number; item: (color?: string) => ReactNode; /** 자리마다 물건의 색 (색이 있는 날만) */ colors?: string[]; /** 다 담았다고 알리는 종 */ bell: { x: number; y: number; w: number; pic: ReactNode }; /** 주문하는 손님이 서는 자리 */ guest?: { x: number; y: number; w: number }; /** 다 만든 장식이 걸리는 자리 (첫 줄 첫 공), 옆·아래 간격 */ hang?: { x: number; y: number; gap: number; row: number; w: number }; deco?: Deco[] }
 const grid = (xs: number[], ys: number[]) => ys.flatMap((y) => xs.map((x) => [x, y] as [number, number]))
 const YARD = art('count-bg', 'sbg'), PLATE = grid([63, 71.5, 80], [46.5, 53.5])
-const BELL = { x: 90, y: 25, w: 9.5, pic: art('bell') }
+export const BELL = { x: 90, y: 25, w: 9.5, pic: art('bell') }
 export const SHOP: CountLook = { cls: 'count', bg: YARD, pool: grid([15, 25.5, 36], [50, 61.5]), plate: PLATE, itemW: 8.5, item: () => PICNIC.apple.pic, bell: BELL, guest: { x: 50, y: 34, w: 13 } }
 export const SLIDE: CountLook = { cls: 'count', bg: YARD, pool: grid([12, 21, 30, 39], [50, 61.5]), plate: PLATE, itemW: 8, item: () => PICNIC.ball.pic, bell: BELL }
 /** 색 공 (scene/ball-*.webp) */
