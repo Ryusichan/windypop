@@ -607,7 +607,6 @@ It's a block.
 Bridge!
 It's a bridge.
 Stairs!
-It's a stairs.
 Playground!
 It's a playground.
 Slide!
@@ -699,3 +698,89 @@ Drag the bird to where you hear!
 Where is the house? Tap the right word.
 Let's build your village! Tap the pictures below to put them on the grass.
 What a lovely village! Drag things to move them. Tap the green button when you finish.
+Sun!
+Moon!
+Cloud!
+It's a cloud.
+Rain!
+It's rain.
+Snow!
+It's snow.
+Wind!
+It's wind.
+Sunny!
+Rainy!
+Cloudy!
+Hot!
+Cold!
+Warm!
+Seed!
+It's a seed.
+Root!
+It's a root.
+Stem!
+It's a stem.
+Plant!
+Grow!
+Pick!
+Morning!
+Afternoon!
+Night!
+Wake up!
+Get dressed!
+Go to bed!
+Breakfast!
+It's breakfast.
+Lunch!
+It's lunch.
+Dinner!
+It's dinner.
+Today!
+Tomorrow!
+Yesterday!
+I see the sun.
+I see the moon.
+I see a cloud.
+I see rain.
+I see snow.
+I feel the wind.
+It is sunny.
+It is rainy.
+It is cloudy.
+It is hot.
+It is cold.
+It is warm.
+It is morning.
+It is afternoon.
+It is night.
+Plant a seed.
+Grow, grow, grow!
+Pick a flower.
+I wake up in the morning.
+I get dressed.
+I go to bed at night.
+I eat breakfast.
+I eat lunch.
+I eat dinner.
+See you tomorrow.
+I see a seed.
+It grows!
+Look up at the sky! Tap each one.
+The weather is changing! Tap each one.
+Three weather pictures! Tap each one.
+Hot, cold and warm! Tap each one.
+We're in the garden! Tap each one.
+Let's work in the garden! Tap each one.
+Morning, afternoon and night! Tap each one.
+It's the doll's day! Tap each one.
+Three meals! Tap each one.
+Yesterday, today and tomorrow! Tap each one.
+How is the weather? Tap the right one.
+What do we do with a seed? Tap the right one.
+What time of day is it? Tap the right one.
+What do we do in the morning? Tap the right one.
+What do we eat in the morning? Tap the right one.
+When do we meet again? Tap the right one.
+Let's make a picture of your day! Tap the pictures below to put them in.
+What a lovely day! Drag things to move them. Tap the green button when you finish.
+I plant a seed.
