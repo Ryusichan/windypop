@@ -327,7 +327,8 @@ function NailStage({ d, color, deco, change, at }: { d: Doll; color: string; dec
   const end = () => { run.current = null; setLive(null); setTip(null) }
   return <div className="stage">
     <svg className="bgart" viewBox="0 0 600 800" preserveAspectRatio="xMidYMax slice"><rect x="-600" width="1800" height="800" fill="#e9f4ff" /><ellipse cx="300" cy="760" rx="420" ry="190" fill="#fff" /><ellipse cx="300" cy="770" rx="360" ry="160" fill="#ffe1ea" /></svg>
-    <svg ref={svg} viewBox="-20 -20 440 440" onPointerDown={(e) => { svg.current!.setPointerCapture(e.pointerId); step(e, true) }} onPointerMove={(e) => { if (tip) step(e, false) }} onPointerUp={end} onPointerCancel={end}>
+    {/* 위를 넉넉히 비운다: 휴대폰 가로에서 가운데 손톱 끝이 위쪽 단추 바로 밑이라, 칠하다가 단추가 눌려 방이 바뀌었다 */}
+    <svg ref={svg} viewBox="-20 -80 440 500" onPointerDown={(e) => { svg.current!.setPointerCapture(e.pointerId); step(e, true) }} onPointerMove={(e) => { if (tip) step(e, false) }} onPointerUp={end} onPointerCancel={end}>
       <g stroke={d.skin} strokeLinecap="round" fill="none"><path d="M150 330 84 226" strokeWidth="50" /><path d="M164 290 140 104" strokeWidth="46" /><path d="M208 280 206 76" strokeWidth="49" /><path d="M248 286 270 100" strokeWidth="46" /><path d="M276 310 326 162" strokeWidth="40" /></g>
       <path d="M128 300C134 250 290 250 292 310 296 380 270 420 268 470H160C158 420 120 372 128 300Z" fill={d.skin} />
       <path d="M170 340q40 22 84-6" stroke="#00000012" strokeWidth="6" fill="none" strokeLinecap="round" />
