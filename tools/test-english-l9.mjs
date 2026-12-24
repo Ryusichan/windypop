@@ -28,15 +28,22 @@ await p.tap('[aria-label="영어 모험"]'); await p.until("document.querySelect
 for (let k = 0; k < 8; k++) { await p.tap('[aria-label="다음 단계"]'); await p.sleep(600) }
 ok('다음 단계 화살표를 8번 누르면 9단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L09"]') && await p.js("document.querySelectorAll('.enode').length===14")); await p.shot(`l9_${W}_map`)
 let e
+/** 자리에 놓는 날: 낱말 셋을 만나고, 들리는 자리로 끌어다 놓고, 문장을 채운다 */
+const place = async (n, words, asks, sent) => {
+  const id = await day(n); await chips(words)
+  for (let k = 0; k < 3; k++) { await phase(1 + k); await p.sleep(k ? 1300 : 1900); await p.drag(T('mover'), T('at-' + asks[k])); await p.sleep(400); if (!k) { ok(`${n}일째: 끌어다 놓으면 그 자리에 달라붙는다`, await has(T('at-' + asks[0]) + '.on')); await p.shot(`l9_${W}_${n}_put`) } }
+  await phase(4); await p.sleep(1800); await p.shot(`l9_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
+  e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use >= 1)); await end(n, id)
+}
 if (go(1)) await find(1, ['forest', 'river', 'mountain'], ['river', 'mountain', 'forest'], 'forest')
 if (go(2)) await find(2, ['beach', 'sea', 'island'], ['sea', 'beach', 'island'], 'island')
 if (go(3)) await find(3, ['boat', 'train', 'bus'], ['train', 'boat', 'bus'], 'bus')
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['map', 'road', 'town'], ['road', 'town', 'map'], 'map')
-if (go(6)) await find(6, ['find', 'follow', 'stop'], ['stop', 'find', 'follow'], 'follow')
+if (go(6)) await place(6, ['find', 'follow', 'stop'], ['follow', 'stop', 'find'], 'follow')
 if (go(7)) await find(7, ['go', 'come', 'bring'], ['come', 'go', 'bring'], 'bring')
 if (go(8)) await review(8)
-if (go(9)) await find(9, ['first', 'next', 'last'], ['next', 'last', 'first'], 'first')
+if (go(9)) await place(9, ['first', 'next', 'last'], ['last', 'first', 'next'], 'first')
 if (go(10)) await find(10, ['lost', 'safe', 'ready'], ['safe', 'lost', 'ready'], 'ready')
 if (go(11)) await review(11)
 if (go(12)) await find(12, ['before', 'after', 'then'], ['before', 'after', 'then'], 'then')
