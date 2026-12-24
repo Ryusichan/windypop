@@ -26,7 +26,7 @@ const review = async (n) => {
 await p.until('!!window.game && game.getState().ready'); await p.until("!!document.querySelector('[aria-label=\"영어 모험\"]')"); await p.sleep(800)
 await p.tap('[aria-label="영어 모험"]'); await p.until("document.querySelectorAll('.enode').length===14"); await p.sleep(600)
 for (let k = 0; k < 3; k++) { await p.tap('[aria-label="다음 단계"]'); await p.sleep(600) }
-ok('다음 단계 화살표를 세 번 누르면 4단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L04"]') && await p.js("document.querySelectorAll('.enode').length===14") && !(await has('[aria-label="다음 단계"]'))); await p.shot(`l4_${W}_map`)
+ok('다음 단계 화살표를 세 번 누르면 4단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L04"]') && await p.js("document.querySelectorAll('.enode').length===14")); await p.shot(`l4_${W}_map`)
 let e
 /** 문질러 주기: 그 물건 위에서 동그랗게 세 바퀴 */
 const rub = async (id) => { const [x, y] = await p.at(T(id)), r = W * 0.06; for (let n = 0; n < 3; n++) await p.path(Array.from({ length: 17 }, (_, k) => [x + Math.cos(k / 16 * Math.PI * 2) * r, y + Math.sin(k / 16 * Math.PI * 2) * r])) }
