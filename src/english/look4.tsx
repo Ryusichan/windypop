@@ -24,6 +24,8 @@ const RACK = <svg viewBox="0 0 240 100" style={{ display: 'block', width: '100%'
   {[0, 233].map((x) => <rect key={x} x={x} y="0" width="7" height="100" rx="3" fill="#e9c08e" />)}<rect x="0" y="0" width="240" height="7" rx="3.5" fill="#f08fae" />
   {[38.8, 82.8].map((y) => <g key={y}><rect x="3" y={y} width="234" height="6.5" rx="3" fill="#f6d9a8" /><rect x="3" y={y + 4.5} width="234" height="2.5" rx="1.2" fill="#e2b582" /></g>)}</svg>
 export const RACK_AT: Deco = { x: 50, y: 51, w: 90, z: 3, pic: RACK }, ROW = [45.4, 67.4]
+/** 부엌 배경(l3-kitchen-bg)의 앞 조리대: 윗면이 세로 65~90 에 그려져 있다. 물건은 탁자 없이 이 위에 바로 놓는다 (FRONT: 놓는 물건의 바닥 높이, BACK: 조금 뒤쪽) */
+export const FRONT = 75, BACK = 72
 const BASKET = pic('l3-basket', ph('basket', 1)), LEAF = (k: number) => pic('l3-leaf', ph('leaf', 3 + k))
 
 /* ── 1일째: 과일 가게. 듣고 고른 과일이 바구니(dest)로 간다 ── */
@@ -39,18 +41,18 @@ export const VEG: FindLook = {
 }
 /* ── 3일째: 마실 것. 고른 컵이 탁자 위(dest)로 간다 ── */
 export const DRINK: FindLook = {
-  // 마실 것은 왼쪽 작은 상 위에 나란히 있다가, 고르면 큰 탁자 위로 간다
-  cls: 'room', bg: KITCHEN, deco: [{ x: 21, y: 66, w: 36, z: 4, pic: TABLE }, { x: 70, y: 62, w: 44, z: 5, pic: TABLE }],
-  things: [['milk', 10, 56], ['water', 21, 70], ['juice', 32, 84]].map(([w, x, to]) => thing(w as string, [x as number, on(w as string, TOP(66, 36), 11)], 11, { dest: [to as number, on(w as string, TOP(62, 44), 13)], destSize: 13 })),
+  // 마실 것은 조리대 왼쪽에 나란히 있다가, 고르면 오른쪽 조금 안쪽으로 간다
+  cls: 'room', bg: KITCHEN,
+  things: [['milk', 12, 58], ['water', 24, 72], ['juice', 36, 86]].map(([w, x, to]) => thing(w as string, [x as number, on(w as string, FRONT, 12)], 12, { dest: [to as number, on(w as string, BACK, 13)], destSize: 13 })),
 }
 /** 복습 날: 낱말들을 두 줄로 늘어놓는다 (물어볼 다섯만 보인다) */
 const shelf = (ws: string[], bg: ReactNode): FindLook => { const at = grid([14, 32, 50, 68, 86], ROW); return { cls: 'room', bg, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], 13)], 13)) } }
 export const REVIEW1 = shelf(['banana', 'orange', 'strawberry', 'carrot', 'tomato', 'corn', 'milk', 'water', 'juice'], SHOP)
 /* ── 5일째: 샌드위치 재료. 고른 것이 접시(dest)에 쌓인다 ── */
 export const BASIC: FindLook = {
-  // 재료는 왼쪽 작은 상 위에 나란히, 접시는 오른쪽 탁자 위에 있다
-  cls: 'room', bg: KITCHEN, deco: [{ x: 21, y: 66, w: 36, z: 4, pic: TABLE }, { x: 74, y: 70, w: 46, z: 4, pic: TABLE }, { x: 74, y: 54, w: 28, z: 5, pic: food('plate') }],
-  things: [thing('bread', [10, on('bread', TOP(66, 36), 11)], 11, { dest: [74, 52], destSize: 15, z: 60 }), thing('egg', [21, on('egg', TOP(66, 36), 11)], 11, { dest: [79, 42], destSize: 10, z: 64 }), thing('cheese', [32, on('cheese', TOP(66, 36), 11)], 11, { dest: [69, 44], destSize: 11, z: 62 })],
+  // 재료는 조리대 왼쪽에 나란히, 접시는 오른쪽에 있다 (접시와 쌓는 자리는 예전 탁자 위 자리를 조리대 높이만큼 내린 것)
+  cls: 'room', bg: KITCHEN, deco: [{ x: 72, y: 68, w: 28, z: 5, pic: food('plate') }],
+  things: [thing('bread', [12, on('bread', FRONT, 12)], 12, { dest: [72, 66], destSize: 15, z: 60 }), thing('egg', [24, on('egg', FRONT, 12)], 12, { dest: [77, 56], destSize: 10, z: 64 }), thing('cheese', [36, on('cheese', FRONT, 12)], 12, { dest: [67, 58], destSize: 11, z: 62 })],
 }
 /* ── 6일째: 디저트 가게 ── */
 export const SWEET: FindLook = {
@@ -60,48 +62,50 @@ export const SWEET: FindLook = {
 }
 /* ── 7일째: 식탁 차리기 ── */
 export const MEAL: FindLook = {
-  // 음식은 왼쪽 작은 상 위에 나란히 있다가, 고르면 식탁 위로 간다
-  cls: 'room', bg: KITCHEN, deco: [{ x: 21, y: 66, w: 36, z: 4, pic: TABLE }, { x: 70, y: 64, w: 50, z: 5, pic: TABLE }],
-  things: [['rice', 10, 54], ['soup', 21, 70], ['sandwich', 32, 86]].map(([w, x, to]) => thing(w as string, [x as number, on(w as string, TOP(66, 36), 11)], 11, { dest: [to as number, on(w as string, TOP(64, 50), 13)], destSize: 13 })),
+  // 음식은 조리대 왼쪽에 나란히 있다가, 고르면 오른쪽 조금 안쪽으로 차려진다
+  cls: 'room', bg: KITCHEN,
+  things: [['rice', 12, 58], ['soup', 24, 72], ['sandwich', 36, 86]].map(([w, x, to]) => thing(w as string, [x as number, on(w as string, FRONT, 12)], 12, { dest: [to as number, on(w as string, BACK, 13)], destSize: 13 })),
 }
 export const REVIEW2 = shelf(['bread', 'egg', 'cheese', 'cake', 'cookie', 'ice_cream', 'rice', 'soup', 'sandwich'], KITCHEN)
 
 /* ── 9일째: 달걀을 그릇·접시·숟가락에 놓기 (자리에 놓기 틀) ── */
 export const DISH: PlaceLook = {
-  // 긴 조리대 위에 달걀·그릇·접시·숟가락이 한 줄로 놓여 있다
-  bg: KITCHEN, mover: { name: '달걀', pic: food('egg'), w: 9, home: [25, on('egg', 58, 9)] },
-  spots: [{ w: 'bowl', x: 40, y: on('bowl', 58, 15) - 2 }, { w: 'plate', x: 59, y: on('plate', 58, 17) - 2 }, { w: 'spoon', x: 77, y: on('spoon', 58, 13) - 2 }],
-  deco: [{ x: 50, y: 76, w: 68, z: 2, pic: TABLE }, { x: 40, y: on('bowl', 58, 15), w: 15, z: 3, pic: food('bowl') }, { x: 59, y: on('plate', 58, 17), w: 17, z: 3, pic: food('plate') }, { x: 77, y: on('spoon', 58, 13), w: 13, z: 3, pic: food('spoon') }],
+  // 조리대 위에 달걀·그릇·접시·숟가락이 한 줄로 놓여 있다
+  bg: KITCHEN, mover: { name: '달걀', pic: food('egg'), w: 9, home: [22, on('egg', FRONT, 9)] },
+  spots: [{ w: 'bowl', x: 40, y: on('bowl', FRONT, 15) - 2 }, { w: 'plate', x: 59, y: on('plate', FRONT, 17) - 2 }, { w: 'spoon', x: 78, y: on('spoon', FRONT, 13) - 2 }],
+  deco: [{ x: 40, y: on('bowl', FRONT, 15), w: 15, z: 3, pic: food('bowl') }, { x: 59, y: on('plate', FRONT, 17), w: 17, z: 3, pic: food('plate') }, { x: 78, y: on('spoon', FRONT, 13), w: 13, z: 3, pic: food('spoon') }],
 }
 /* ── 10일째: 장난감 주방의 도구 ── */
-// 포크와 프라이팬은 조리대 위에, 오븐은 바닥에 서 있다
-export const TOOLS: FindLook = { cls: 'room', bg: KITCHEN, deco: [{ x: 33, y: 66, w: 48, z: 4, pic: TABLE }], things: [thing('fork', [22, on('fork', TOP(66, 48) + 2.5, 12)], 12), thing('pan', [43, on('pan', TOP(66, 48) + 2.5, 16)], 16), thing('oven', [80, 57], 22)] }
+// 포크·프라이팬·장난감 오븐이 조리대 위에 나란히 있다
+export const TOOLS: FindLook = { cls: 'room', bg: KITCHEN, things: [thing('fork', [20, on('fork', FRONT, 12)], 12), thing('pan', [44, on('pan', FRONT, 16)], 16), thing('oven', [76, FRONT - 15], 22)] }
 export const REVIEW3: FindLook = { cls: 'room', bg: KITCHEN, deco: [RACK_AT], things: ['bowl', 'plate', 'spoon', 'fork', 'pan', 'oven'].map((w, k) => { const [x, top] = grid([20, 50, 80], ROW)[k]; return thing(w, [x, on(w, top, 14)], 14) }) }
 
 /* ── 12일째: 반죽하기. 우유를 붓고(pour), 거품기로 섞고(mix), 숟가락으로 젓는다(stir) ── */
 export const COOK = {
   bg: KITCHEN,
-  /** 조리대: 그릇과 도구가 그 위에 놓인다 (윗면 높이 65 쯤) */
-  deco: [{ x: 50, y: 88, w: 80, z: 2, pic: TABLE }] as Deco[],
-  bowl: { x: 50, y: 54, w: 34 },
+  /** 그릇과 도구는 배경의 조리대 위에 놓인다 */
+  deco: [] as Deco[],
+  bowl: { x: 50, y: 58, w: 32 },
   /** 도구: 낱말, 자리, 그림. 붓는 것은 그릇으로 끌어다 놓고, 섞는 것·젓는 것은 고른 뒤 그릇을 문지른다 */
   tools: [
-    { w: 'pour', name: '우유', x: 20, y: 58, size: 12, pic: food('milk') },
-    { w: 'mix', name: '거품기', x: 73, y: 58, size: 12, pic: pic('l3-whisk', ph('whisk', 4)) },
-    { w: 'stir', name: '숟가락', x: 85, y: 58, size: 12, pic: food('spoon') },
+    { w: 'pour', name: '우유', x: 20, y: on('milk', FRONT, 12), size: 12, pic: food('milk') },
+    { w: 'mix', name: '거품기', x: 74, y: on('milk', FRONT, 12), size: 12, pic: pic('l3-whisk', ph('whisk', 4)) },
+    { w: 'stir', name: '숟가락', x: 86, y: on('spoon', FRONT, 12), size: 12, pic: food('spoon') },
   ],
 }
 /* ── 13일째: 친구에게 간식 주기 (먹기·마시기·먹고 싶어 하기) ── */
+/** 예전 탁자 윗면(55.8)에서 조리대 높이까지 내린 만큼 */
+const DROP = FRONT - 55.8
 export const FEED = {
   bg: KITCHEN,
-  /** 친구 앞의 상. 쿠키와 바나나는 접시에 담겨 있고, 물은 그 사이에 놓여 있다 (주고 나면 빈 접시가 남는다) */
-  deco: [{ x: 33, y: 72, w: 56, z: 2, pic: TABLE }, { x: 15, y: 54, w: 15, z: 3, pic: food('plate') }, { x: 51, y: 54, w: 15, z: 3, pic: food('plate') }] as Deco[],
-  friend: { x: 76, y: 50, w: 22, pic: FRIEND },
+  /** 조리대 위에 쿠키와 바나나는 접시에 담겨 있고, 물은 그 사이에 놓여 있다 (주고 나면 빈 접시가 남는다). 친구는 조리대 오른쪽 앞에 서 있다 (찬장 앞에 떠 보이지 않게, 발이 화면 아래쪽에 닿는다) */
+  deco: [{ x: 15, y: 54 + DROP, w: 15, z: 3, pic: food('plate') }, { x: 51, y: 54 + DROP, w: 15, z: 3, pic: food('plate') }] as Deco[],
+  friend: { x: 80, y: 68, w: 25, pic: FRIEND },
   /** 줄 것: 무슨 말에 쓰이나(eat·drink·want), 먹을 것 낱말, 자리 */
   foods: [
-    { w: 'eat', food: 'cookie', x: 15, y: 49, size: 11 },
-    { w: 'drink', food: 'water', x: 33, y: 50.5, size: 11 },
-    { w: 'want', food: 'banana', x: 51, y: 49, size: 11 },
+    { w: 'eat', food: 'cookie', x: 15, y: 49 + DROP, size: 11 },
+    { w: 'drink', food: 'water', x: 33, y: 50.5 + DROP, size: 11 },
+    { w: 'want', food: 'banana', x: 51, y: 49 + DROP, size: 11 },
   ].map((f) => ({ ...f, name: NAME[f.food], pic: food(f.food) })),
 }
 /* ── 14일째: 내 간식 가게. 손님 앞 상에 먹을 것을 차린다 (집 꾸미기 틀) ── */
