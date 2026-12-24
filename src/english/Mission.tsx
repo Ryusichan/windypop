@@ -19,6 +19,8 @@ import { MORE5 } from './Days5'
 import { MORE6 } from './Days6'
 import { MORE7 } from './Days7'
 import { MORE8 } from './Days8'
+import { MORE9 } from './Days9'
+import { MORE10 } from './Days10'
 
 const Show = lazy(() => import('./Show'))
 const ShowScene = (p: SceneProps) => <Suspense fallback={null}><Show {...p} /></Suspense>
@@ -161,7 +163,7 @@ function Paint({ i, next, made, keep }: SceneProps) {
 
 /** 장면이 있는 날. n: 칸 수 (마지막 칸은 마음대로 놀기) */
 export const SCENES: Record<string, { n: number; cls: string; C: (p: SceneProps) => ReactNode }> = {
-  L01D01: { n: 7, cls: 'picnic', C: Picnic }, L01D03: { n: 6, cls: 'paint', C: Paint }, L01D12: { n: 5, cls: 'show', C: ShowScene }, ...MORE, ...MORE2, ...MORE3, ...MORE4, ...MORE5, ...MORE6, ...MORE7, ...MORE8,
+  L01D01: { n: 7, cls: 'picnic', C: Picnic }, L01D03: { n: 6, cls: 'paint', C: Paint }, L01D12: { n: 5, cls: 'show', C: ShowScene }, ...MORE, ...MORE2, ...MORE3, ...MORE4, ...MORE5, ...MORE6, ...MORE7, ...MORE8, ...MORE9, ...MORE10,
 }
 
 /** 장면 놀이 한 판. 하다 나가도 그 칸부터 이어지고(만든 것도 그대로), 마지막 칸에 닿으면 그날을 해 본 것으로 적는다 */
