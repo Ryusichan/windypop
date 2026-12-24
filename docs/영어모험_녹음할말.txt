@@ -590,3 +590,112 @@ Let's colour the crown! Pick the colour you hear, then rub the crown.
 Let's make a picture! Pick the one you hear, then rub the paper.
 Let's make your own picture! Tap the pictures below to stick them on the paper.
 What a lovely picture! Drag things to move them. Tap the green button when you finish.
+House!
+It's a house.
+Castle!
+It's a castle.
+Tower!
+It's a tower.
+Wall!
+It's a wall.
+Roof!
+It's a roof.
+Gate!
+It's a gate.
+Block!
+It's a block.
+Bridge!
+It's a bridge.
+Stairs!
+It's a stairs.
+Playground!
+It's a playground.
+Slide!
+It's a slide.
+Swing!
+It's a swing.
+Park!
+It's a park.
+Garden!
+It's a garden.
+Path!
+It's a path.
+Tree!
+It's a tree.
+Grass!
+Leaf!
+It's a leaf.
+Left!
+Right!
+Straight!
+Beside!
+Behind!
+Between!
+Near!
+Far!
+Over!
+Tall!
+Wide!
+Narrow!
+Find the house.
+Find the castle.
+Find the tower.
+Find the wall.
+Find the roof.
+Find the gate.
+Find the block.
+Find the bridge.
+Find the stairs.
+Find the playground.
+Find the slide.
+Find the swing.
+Find the park.
+Find the garden.
+Find the path.
+Find the tree.
+Find the grass.
+Find the leaf.
+It's grass.
+Turn left.
+Turn right.
+Go straight.
+The dog is beside the tree.
+The dog is behind the tree.
+The dog is between the trees.
+There is a castle.
+Open the gate.
+I see a bridge.
+There is a swing.
+Walk in the park.
+There is a tree.
+A tall tower.
+A wide road.
+A narrow road.
+The bird is near the house.
+The bird is far from the house.
+The bird is over the house.
+The house is near the tree.
+There is a house.
+There is a tower.
+There is a bridge.
+There is a slide.
+It's a little village! Tap each one.
+We're building a castle! Tap each one.
+Things made of blocks! Tap each one.
+We're at the playground! Tap each one.
+Let's look around the village! Tap each one.
+The village is so green! Tap each one.
+They are different sizes! Tap each one.
+Listen, and find it in the village!
+What is there in the village? Tap the right one.
+Let's play find-it on the toy shelf! Listen and find.
+What do we open? Tap the right one.
+Where do we walk? Tap the right place.
+Drag the dog the way you hear!
+Which way do we go? Tap the right word.
+Drag the dog, and put it where you hear!
+Where is the dog? Tap the right word.
+Drag the bird to where you hear!
+Where is the house? Tap the right word.
+Let's build your village! Tap the pictures below to put them on the grass.
+What a lovely village! Drag things to move them. Tap the green button when you finish.
