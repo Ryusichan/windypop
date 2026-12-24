@@ -80,8 +80,11 @@ function readTrick(pts: { x: number; y: number }[]): Trick | null {
   if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.3) return 'roll'
   return null
 }
-/** 재주 그림: 손가락이 갈 길 */
+/** 재주 그림: 손가락이 갈 길과 그때 친구가 하는 몸짓 (trick/재주.webp). 그림이 없는 재주는 화살표로 그린다 */
+const TRICK_ART = import.meta.glob('./trick/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const TrickArt = ({ k }: { k: Trick }) => {
+  const got = TRICK_ART[`./trick/${k}.webp`]
+  if (got) return <img src={got} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
   const arrow = (d: string, c: string) => <path d={d} stroke={c} strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
   return I({
     down: <>{arrow('M32 8V48M18 36l14 14 14-14', '#a07fd6')}<ellipse cx="32" cy="58" rx="16" ry="4" fill="#e3d6ff" /></>,
