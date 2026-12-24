@@ -53,9 +53,11 @@ export function romanize(t: string) {
 /** 앞뒤에 이어 붙이는 조각 (" 양념!" 처럼 띄어쓰기로 시작하거나 끝나는 것) */
 const GLUE = Object.entries(DICT).filter(([k]) => /[\uac00-\ud7a3]/.test(k) && !k.includes('{') && (k[0] === ' ' || k.endsWith(' '))).sort((a, b) => b[0].length - a[0].length)
 const cap1 = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 /** 낱말 하나: 사전 → 붙은 토씨를 떼고 사전 → 로마자 */
 function word(t: string): string {
   t = t.trim(); if (!HANGUL.test(t)) return t
+  const day = t.match(/^(\d+)월 (\d+)일$/); if (day) return `${MONTHS[+day[1] - 1] ?? ''} ${day[2]}`.trim() // 사진첩의 날짜: 12월 24일 → December 24
   const w = look(t); if (w !== undefined) return w
   const bare = t.replace(/(이가|이야|이랑|이도|이를|이는|이|가|야|아|도|랑|를|을|은|는|와|과)$/, '')
   return look(bare) ?? romanize(bare)
@@ -66,7 +68,7 @@ export function toEnglish(ko: string, en?: string): string | null {
   if (!t) return null
   if (!HANGUL.test(t)) return t
   if (DICT[t]) return DICT[t]
-  for (const [re, v] of PATS) { const m = t.match(re); if (m) return v.replace(/\{(\d)\}/g, (_, i) => word(m[+i + 1])) }
+  for (const [re, v] of PATS) { const m = t.match(re); if (m) return cap1(v.replace(/\{(\d)\}/g, (_, i) => word(m[+i + 1]))) }
   // 이어 붙인 말: "빨강" + " 양념!", "안녕! 나는 " + 이름
   for (const [k, v] of GLUE) {
     if (k[0] === ' ' && t.endsWith(k.trim()) && t.length > k.trim().length) return cap1(word(t.slice(0, -k.trim().length)) + v)
