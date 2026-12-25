@@ -11,6 +11,7 @@ import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall, type PlaceLook } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
 import { orderLook } from './Order'
+import type { TalkLook } from './Talk'
 
 const YARD = wall(artSrc('l9-yard-bg') ? 'l9-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l9-room-bg') ? 'l9-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l9-' + w, PICS[w])
@@ -48,8 +49,6 @@ export const ORDER: PlaceLook = {
 /* ── 10일째: 모험하는 마음. 무섭거나 불안한 그림은 쓰지 않는다 ── */
 export const STATE = shelf(['lost', 'safe', 'ready'], THREE, 16)
 export const REVIEW3 = shelf(['first', 'next', 'last', 'lost', 'safe', 'ready'], [20, 50, 80], 14)
-/* ── 12일째: 앞에·뒤에·그다음 ── */
-export const SEQ = shelf(['before', 'after', 'then'], THREE, 16)
 /* ── 14일째: 내 모험 지도. 풀밭에 산·숲·마을을 세우고 버스와 기차를 놓는다 (집 꾸미기 틀) ── */
 const AT: [string, number, number, number][] = [['mountain', 17, 52, 20], ['town', 50, 55, 16], ['forest', 83, 54, 18], ['bus', 33, 69, 11], ['train', 67, 69, 12]]
 export const TRIP = {
@@ -88,4 +87,11 @@ export const WAYS: PlaceLook = {
   // 길은 풀밭 안쪽(높이 66~74)을 거의 평평하게 지나 마을 앞에서 끝난다
   spots: [{ w: 'map', x: 30, y: 70 }, { w: 'road', x: 57, y: 70 }, { w: 'town', x: 85, y: 67 }],
   deco: [{ x: 50, y: 70, w: 100, z: 2, pic: ROAD }, { x: 91, y: on('town', 70, 17), w: 17, z: 4, pic: item('town') }, { x: 30, y: on('map', 72, 7), w: 7, z: 6, pic: item('map') }],
+}
+/* ── 12일째: 친구에게 앞뒤 차례를 말해 준다 (역할놀이 틀). 탁자 위에 과자(장식)와 비누, 바닥에 공이 있다. 비누는 아직 그림이 없어 낱말 동그라미다 ── */
+const SEQ_TOP = TOP(74, 36), onSeq = (w: string, size = 9) => on(w, SEQ_TOP, size)
+export const SEQ: TalkLook = {
+  bg: ROOM, friend: { x: 70, y: 57, w: 20, pic: pic('l9-friend', PICS.friend) },
+  deco: [{ x: 24, y: 74, w: 36, z: 2, pic: pic('l2-table', ph('table', 1)) }, { x: 30, y: onSeq('cookie'), w: 9, z: 4, pic: pic('l8-cookie', PICS.cookie) }],
+  items: { soap: { x: 16, y: onSeq('soap'), w: 9, name: '비누', pic: pic('l9-soap', ph('soap', 3)) }, ball: { x: 50, y: on('ball', 72, 8), w: 8, name: '공', pic: pic('l9-ball', PICS.ball) } },
 }

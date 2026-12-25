@@ -47,6 +47,22 @@ const orderDay = async (n, words, sent) => {
   ok(`${n}일째: 마음대로 칸에서는 카드 자리를 서로 바꿀 수 있다`, await near(T(words[2]), T('slot-0')) && await near(T(words[0]), T('slot-2')))
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
+/** 역할놀이 날: 다른 말을 골라 보고, 차례대로 말하고, 물건을 건넬 곳(to: 바구니, 없으면 친구)에 끌어다 놓는다 */
+const talkDay = async (n, words, turns, sent, to = 'friend') => {
+  const id = await day(n); await chips(words); await phase(1)
+  for (let k = 0; k < turns.length; k++) {
+    const t = turns[k]; await phase(1 + k); await p.sleep(2400)
+    if (t.pre === 'friend') await p.tap(T('friend')); else if (t.pre) await p.drag(T(t.pre), await p.at(T(to)))
+    await p.sleep(1600)
+    if (!k) { const other = words.find((w) => w !== t.w); await p.tap(C(other)); await p.sleep(2400); ok(`${n}일째: 다른 말을 골라도 넘어가지 않는다 (꾸중 없이 다시 묻는다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'")) }
+    await p.tap(C(t.w)); await p.sleep(1900); ok(`${n}일째: ${t.w} 를 고르면 친구가 대답한다`, await has('.stalk')); if (!k) await p.shot(`l9_${W}_${n}_talk`)
+    if (t.post) { await p.sleep(1200); ok(`${n}일째: 이제 ${t.post} 를 담을 차례다 (반짝인다)`, await has(T(t.post) + '.call')); await p.drag(T(t.post), await p.at(T(to))); await p.sleep(900); ok(`${n}일째: ${t.post} 가 ${to} 에 들어간다`, await (async () => { const [x, y] = await p.at(T(t.post)), [u, v] = await p.at(T(to)); return Math.hypot(x - u, y - v) < W * (to === 'to' ? 0.07 : 0.15) })()) }
+    await phase(2 + k, 9000); await p.sleep(400)
+  }
+  await p.sleep(1500); await p.shot(`l9_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(2 + turns.length)
+  await p.sleep(1500); await p.tap(C(turns[1].w)); await p.sleep(2200); ok(`${n}일째: 마음대로 칸에서 말하면 친구가 대답한다`, await has('.stalk'))
+  e = await E(); ok(`${n}일째: 낱말 셋을 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) await place(1, ['river', 'mountain', 'forest'], ['river', 'mountain', 'forest'], 'forest')
 if (go(2)) await place(2, ['sea', 'beach', 'island'], ['sea', 'beach', 'island'], 'island')
 if (go(3)) await place(3, ['train', 'boat', 'bus'], ['train', 'boat', 'bus'], 'bus')
@@ -58,7 +74,7 @@ if (go(8)) await review(8)
 if (go(9)) await place(9, ['first', 'next', 'last'], ['last', 'first', 'next'], 'first')
 if (go(10)) await find(10, ['lost', 'safe', 'ready'], ['safe', 'lost', 'ready'], 'ready')
 if (go(11)) await review(11)
-if (go(12)) await find(12, ['before', 'after', 'then'], ['before', 'after', 'then'], 'then')
+if (go(12)) await talkDay(12, ['before', 'after', 'then'], [{ w: 'before', post: 'soap' }, { w: 'after' }, { w: 'then', post: 'ball' }], 'then')
 if (go(13)) await orderDay(13, ['write', 'read', 'tell'], 'read')
 if (go(14)) { // 내 모험 지도
   const id = await day(14); await p.sleep(1500); for (const w of ['mountain', 'town', 'bus']) { await p.tap(C(w)); await p.sleep(700) }
