@@ -178,3 +178,14 @@ img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대
 .paint .sthing.pot { filter: drop-shadow(0 6px 5px #7a4a2a55); }
 /* 낮은 화면(휴대폰 가로): 물감 통이 아래 그림을 가리지 않게 그림판을 조금 올리고 통을 줄인다 */
 @media (max-height: 480px) { .slay { top: calc((100cqh - var(--h)) * .42); } .paint .sthing.pot { width: 9% !important; } }
+/* ── 글자 놀이 (Abc.tsx) ── */
+.eabcmenu { display: flex; gap: clamp(16px, 4vmin, 40px); justify-content: center; align-items: center; flex-wrap: wrap; }
+.eabcrow { position: absolute; left: 0; right: 0; bottom: 2%; z-index: 80; display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; padding: 6px calc(16px + var(--sr, 0px)) 6px calc(16px + var(--sl, 0px)); scrollbar-width: none; }
+.eabcrow::-webkit-scrollbar { display: none; }
+.eabcl { flex: none; width: clamp(60px, 11vmin, 84px); aspect-ratio: 1; padding: 0; background: none; border: 0; border-radius: 22%; transition: transform .2s; }
+.eabcl svg { display: block; width: 100%; height: 100%; } .eabcl text { font-size: 44px; }
+.eabcl.on { transform: translateY(-8%) scale(1.08); filter: drop-shadow(0 0 8px #ffd166); }
+.abcdim { opacity: .35; filter: grayscale(.6); }
+.eabcnext { position: absolute; right: calc(18px + var(--sr, 0px)); bottom: calc(16px + var(--sb, 0px)); z-index: 90; }
+.eabcgo { width: clamp(130px, 32vmin, 250px); height: auto; aspect-ratio: 1; border-radius: 30%; padding: 6%; }
+.eabcgo svg { display: block; width: 100%; height: 100%; }

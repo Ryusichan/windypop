@@ -1158,3 +1158,4 @@ A ball! Let's play ball!
 Ball! Good job!
 Let's move! Show me a trick!
 Jump! Great moves!
+# 글자 놀이 (Abc.tsx): 글자 이름 26개 ("S."), 글자마다 "S is for six." 같은 문장, 철자 "B, A, L, L. Ball!" — 낱말에 따라 바뀌므로 녹음 때 목록을 코드에서 뽑는다. 글자의 대표 소리(/s/ /a/ /t/…)도 이때 녹음한다.
