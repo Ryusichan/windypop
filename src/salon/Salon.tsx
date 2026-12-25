@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { award, edit, go, keepPhoto, useGame } from '../core/store'
 import type { Look, Mark } from '../core/types'
-import { say } from '../core/voice'
+import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, Hand, NextIcon, RoomBar } from '../core/ui'
 import { svgImage } from '../doll/paper'
@@ -31,6 +31,9 @@ const SLOTS: { k: Slot; name: [string, string]; list: string[]; icon: string }[]
   { k: 'e', name: ['귀걸이', 'Earrings'], list: nums('e', 1, 20), icon: 'e01' },
   { k: 'f', name: ['신발', 'Shoes'], list: nums('f', 1, 20), icon: 'f01' },
 ]
+
+/** 영어 모험에서 놀러 온 날: 그날 낱말인 칸 단추가 반짝이고, 누르면 영어로 말한다 (살롱에는 모자가 없어서 hat 은 뺀다) */
+const EN_TABS: Record<string, Partial<Record<Slot, string>>> = { 'en:L01D10': { d: 'A dress!', f: 'Shoes!' } }
 
 /** 초대장 다섯 장. 그날에 어울리는 드레스가 먼저 나오지만, 무엇을 입어도 된다 */
 export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: string[]; ask: [string, string]; done: [string, string] }[] = [
@@ -265,7 +268,8 @@ const Mirror = () => <g>
 export default function Salon() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
   // 'book' 초대장 고르기, 'dress' 꾸미기, 'go' 그곳에 가기
-  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go'; ev: string }>(() => ({ v: 'book', ev: arg ?? '' }))
+  // 영어 모험 1단계 10일(hat·shoe·dress)에서 놀러 오면 초대장을 건너뛰고 바로 마음대로 꾸미기 (EN_TABS)
+  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go'; ev: string }>(() => (arg && EN_TABS[arg] ? { v: 'dress', ev: '' } : { v: 'book', ev: arg ?? '' }))
   const event = EVENTS.find((e) => e.id === at.ev)
   useEffect(() => { if (at.v === 'book') say('드레스 살롱에 손님들이 초대장을 들고 왔어! 누구를 꾸며 줄까?', 'Guests are here with invitations!') }, [at.v])
   if (at.v === 'book') return <Book open={(ev) => setAt({ v: 'dress', ev })} />
@@ -460,6 +464,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   }
   useEffect(() => () => clearInterval(cur.current?.timer), [])
   const shown = live ? { ...look, mk: { ...look.mk, p: moving !== null ? (look.mk?.p ?? []).map((m, i) => (i === moving ? live : m)) : [...(look.mk?.p ?? []), live] } } : look
+  const arg = useGame((g) => g.arg), enTab = (k: string) => (arg ? EN_TABS[arg]?.[k as Slot] : undefined), [enSeen, setEnSeen] = useState<string[]>([])
   const tabs: [Slot | 'g' | 'm', ReactNode][] = [...(ev ? [] : [['g', <Thumb k={'t' + String(look.g).padStart(2, '0')} face />] as [Slot | 'g', ReactNode]]), ...SLOTS.flatMap((x) => [[x.k, <Thumb k={x.icon} pair={x.k === 'e' || x.k === 'f'} />] as [Slot, ReactNode], ...(x.k === 'h' ? [['m', <img src={SRC + 'mk_l.webp'} alt="" draggable={false} />] as ['m', ReactNode]] : [])])]
   // 화장: 오른쪽 판이 들어가고 얼굴이 크게 보이며, 아래에 도구 줄이 나온다. 뒤로 단추는 옷 입히기로 돌아간다
   const mk = slot === 'm', leave = () => { setSlot('d'); setTool(null); setMcat(null); say('옷도 입혀 볼까?', "Let's dress up!") }
@@ -486,7 +491,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
       <div className="mktools">{MK_TOOLS.map(([c, name]) => <button key={c} type="button" className={`mktool ${mcat === c ? 'on' : ''}`} aria-label={name} onClick={() => openTool(c)}><img src={SRC + 'mk_' + c + '.webp'} alt="" draggable={false} /></button>)}</div>
     </div>}
     {!mk && <div className="tray">
-      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : k === 'm' ? '화장' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} onTap={() => { setSlot(k); const n = k === 'm' ? ['예쁘게 화장해 볼까?', "Let's do makeup!"] as [string, string] : SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
+      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : k === 'm' ? '화장' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} className={enTab(k) && !enSeen.includes(k) ? 'call' : ''} onTap={() => { setSlot(k); const en = enTab(k); if (en) { setEnSeen((a) => (a.includes(k) ? a : [...a, k])); return sayEn(en) } const n = k === 'm' ? ['예쁘게 화장해 볼까?', "Let's do makeup!"] as [string, string] : SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>
       <div className="cards">
         {slot === 'g' ? GUESTS.map((g, i) => <button key={i} className={`card ${look.g === i + 1 ? 'on' : ''}`} aria-label={g.name} onClick={() => { sfx.pop(); save({ ...look, g: i + 1, h: look.h ?? g.hair }); setHop((n) => n + 1); setSpark((x) => ({ n: x.n + 1, at: 'g' })); say(`안녕! 나는 ${g.name}야!`, 'Hello!') }}><Thumb k={'t' + String(i + 1).padStart(2, '0')} face hair={g.hair} /></button>)
           : list.map((id) => <DragCard key={id} on={look[slot] === id} className={ev?.dresses.includes(id) ? 'pick' : ''} label={def!.name[0]} art={<Thumb k={id} pair={slot === 'e' || slot === 'f'} />} onTap={() => tapCard(id)} onMove={(e) => over(id, e)} onDrop={(e) => drop(id, e)} />)}

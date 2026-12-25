@@ -65,4 +65,13 @@ for (const [k, en, y] of [['빨강', 'Red!', 0.3], ['파랑', 'Blue!', 0.5], ['�
 await shot('art')
 ok('그림방: 세 색으로 그리면 영어로 칭찬한다', await heard('Beautiful', 6000))
 ok('그림방: 그린 색은 반짝임이 꺼진다', (await lit()) === '')
+
+// 살롱: 10일(hat·shoe·dress)에서 오면 바로 꾸미기, 드레스·신발 단추가 반짝이고 영어로 말한다
+await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('salon','en:L01D10')")
+await p.until(`!!document.querySelector('[aria-label="드레스"]')`, 30000); await p.sleep(1500)
+ok('살롱: 초대장을 건너뛰고 바로 꾸미기', true)
+ok('살롱: 드레스·신발 단추가 반짝인다', await glow('드레스') && await glow('신발') && !(await glow('머리')))
+await p.tap('[aria-label="드레스"]'); ok('살롱: 드레스를 누르면 A dress!', await heard('A dress!', 3000))
+await p.tap('[aria-label="신발"]'); ok('살롱: 신발을 누르면 Shoes!', await heard('Shoes!', 3000)); await p.sleep(500); await shot('salon')
+ok('살롱: 누른 단추는 반짝임이 꺼진다', !(await glow('드레스')) && !(await glow('신발')))
 await p.close()
