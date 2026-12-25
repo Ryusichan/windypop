@@ -27,7 +27,7 @@ const KIND: Record<string, string[]> = { thing: ['apple', 'ball', 'cat', 'dog', 
 export const phrase = (id: string) => { const t = WORDS[id].text; return KIND.thing.includes(id) ? `It's ${AN.test(t) ? 'an' : 'a'} ${t}.` : KIND.color.includes(id) || KIND.stuff.includes(id) ? `It's ${t}.` : cap(t) + '!' }
 
 /** 그날 놀고 나서 가 볼 방 (영어로 들은 것을 진짜 놀이에서 만난다). 가지 않아도 된다 */
-export const VISIT: Record<string, Room> = { L01D01: 'pets', L01D02: 'garden', L01D03: 'art', L01D05: 'salon', L01D06: 'cook', L01D07: 'blocks', L01D09: 'home', L01D10: 'salon', L01D12: 'pets', L01D13: 'village' }
+export const VISIT: Record<string, Room> = { L01D01: 'pets', L01D02: 'garden', L01D03: 'art', L01D05: 'salon', L01D06: 'cook', L01D07: 'blocks', L01D09: 'home', L01D10: 'salon', L01D12: 'pets', L01D13: 'village', L02D01: 'blocks', L03D01: 'cook', L03D02: 'cook', L03D06: 'cook', L04D09: 'pets', L04D12: 'pets', L04D13: 'pets', L05D03: 'salon', L05D06: 'art', L08D13: 'village' }
 
 export type Step =
   | { k: 'meet'; w: string[] }

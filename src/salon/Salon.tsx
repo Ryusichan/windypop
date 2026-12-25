@@ -33,7 +33,7 @@ const SLOTS: { k: Slot; name: [string, string]; list: string[]; icon: string }[]
 ]
 
 /** 영어 모험에서 놀러 온 날: 그날 낱말인 칸 단추가 반짝이고, 누르면 영어로 말한다 (살롱에는 모자가 없어서 hat 은 뺀다) */
-const EN_TABS: Record<string, Partial<Record<Slot | 'm', string>>> = { 'en:L01D10': { d: 'A dress!', f: 'Shoes!' }, 'en:L01D05': { m: 'Colors!' } }
+const EN_TABS: Record<string, Partial<Record<Slot | 'm', string>>> = { 'en:L01D10': { d: 'A dress!', f: 'Shoes!' }, 'en:L01D05': { m: 'Colors!' }, 'en:L05D03': { c: 'A crown!', n: 'A necklace!', e: 'Earrings!' } }
 /** 영어 모험 1단계 5일(green·pink·white)에서 놀러 오면 화장 도구 가운데 그 색이 반짝이고, 고르면 영어로 색 이름을 말한다 */
 const EN_MK: Record<string, Record<string, string>> = { 'en:L01D05': { y1: 'Pink', y5: 'Green', g4: 'White' } }
 

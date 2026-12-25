@@ -56,7 +56,9 @@ const PlanCard = ({ id, p, onTap }: { id: string; p: Plan; onTap: () => void }) 
 
 
 const same = (a: Block, b: Block) => a.k === b.k && a.x === b.x && a.z === b.z && Math.abs(a.y - b.y) < 0.01
-const COUNT = ['One!', 'Two!', 'Three!', 'Four!', 'Five!']
+const COUNT = ['One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six!', 'Seven!', 'Eight!', 'Nine!']
+/** 영어 모험에서 놀러 온 날 → 몇까지 세는지 (1단계 7일 four·five·six, 2단계 1일 seven·eight·nine) */
+const EN_COUNT: Record<string, [number, string]> = { 'en:L01D07': [6, 'Six blocks!'], 'en:L02D01': [9, 'Nine blocks!'] }
 function Editor({ first, play, back }: { first: Build; play: boolean; back: () => void }) {
   const s = useGame((g) => g.s), [list, setList] = useState(first.blocks), hist = useRef<Block[][]>([]), [steps, setSteps] = useState(0), fut = useRef<Block[][]>([]), [redos, setRedos] = useState(0), born = useRef(first)
   const t = THEMES[first.theme] ?? THEMES.princess, plan = first.plan ? PLANS[first.plan] : undefined
@@ -75,8 +77,8 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   // ---- 따라 짓기: 아직 안 놓은 것 가운데 첫 모양을 반짝이게
   const todo = useMemo(() => plan?.blocks.filter((p) => !list.some((b) => same(b, p))) ?? [], [plan, list]), step = todo[0], rings = todo.filter((p) => p.k === step.k && p.y === step.y)
   const had = useRef(todo.length)
-  // 영어 모험 1단계 7일(four·five·six)에서 놀러 오면: 마음대로 짓기에서 블록을 놓을 때마다 영어로 센다 (여섯까지)
-  const en = useGame((g) => g.arg) === 'en:L01D07' && !plan, counted = useRef(0)
+  // 영어 모험 수 날(EN_COUNT)에서 놀러 오면: 마음대로 짓기에서 블록을 놓을 때마다 영어로 센다 (여섯이나 아홉까지)
+  const cnt = EN_COUNT[useGame((g) => g.arg) ?? ''], en = !!cnt && !plan, counted = useRef(0)
   useEffect(() => { if (!en) return; const t = window.setTimeout(() => say('영어 모험에서 배운 수! 블록을 놓을 때마다 영어로 세어 보자.', "Let's count in English!"), 2600); return () => clearTimeout(t) }, [])
   useEffect(() => {
     if (!plan) return
@@ -100,7 +102,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     if (!b) { say('여기는 자리가 없네. 옆에 놓아 볼까?', 'Try next to it.'); return }
     if (list.length >= MAX) { say('땅이 꽉 찼어! 새 나라에 또 지어 보자.', 'This land is full!'); return }
     pop.current = { b, t: 0 }; change([...list, b]); setSel(null); sfx.put()
-    if (en && counted.current < 6) { const n = ++counted.current; sayEn(n < 6 ? COUNT[n - 1] : 'Six! Six blocks!'); if (n === 6) { setYay((y) => y + 1); sfx.yay() } }
+    if (en && counted.current < cnt[0]) { const n = ++counted.current; sayEn(n < cnt[0] ? COUNT[n - 1] : COUNT[n - 1] + ' ' + cnt[1]); if (n === cnt[0]) { setYay((y) => y + 1); sfx.yay() } }
     if (b.k === 'rainbow' || b.k === 'star' || b.k === 'gem' || b.k === 'crown') sfx.twinkle()
   }
   const choose = (b: Block | null) => { setSel(b); if (b) { sfx.pop(); say(SHAPES[b.k].name[0], SHAPES[b.k].name[1]) } }

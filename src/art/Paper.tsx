@@ -26,11 +26,11 @@ const TOOLS: [Tool, string, string, (c: string) => ReactNode][] = [
 ]
 const StampTool = ({ c, k }: { c: string; k: string }) => <svg viewBox="0 0 64 64"><path d="M25 6H39Q45 6 43 13L39 25H47Q53 25 53 31V36H11V31Q11 25 17 25H25L21 13Q19 6 25 6Z" fill="#e3b98a" /><rect x="9" y="35" width="46" height="7" rx="3.5" fill="#c99468" /><g transform="translate(32 53)"><Deco k={k} c={c} s={0.95} /></g></svg>
 
-/** 그림용 색: 놀이의 12색에 살구빛·회색·밤색을 더한다 */
-const INKS: [string, string][] = [...Object.entries(COLORS).map(([k, c]) => [c, COLOR_NAMES[k][0]] as [string, string]), ['#ffffff', '하얀색'], ['#ffdfc9', '살구빛'], ['#aab4bf', '회색'], ['#6b4a3a', '밤색']]
+/** 그림용 색: 놀이의 12색에 살구빛·회색·밤색·검은색을 더한다 */
+const INKS: [string, string][] = [...Object.entries(COLORS).map(([k, c]) => [c, COLOR_NAMES[k][0]] as [string, string]), ['#ffffff', '하얀색'], ['#ffdfc9', '살구빛'], ['#aab4bf', '회색'], ['#6b4a3a', '밤색'], ['#4a4250', '검은색']]
 const SIZE = [12, 26, 52]
-/** 영어 모험 1단계 3일(red·blue·yellow)에서 놀러 오면: 세 색이 반짝이고, 누르면 영어로 말한다. 세 색으로 다 그리면 영어로 칭찬 (안 해도 그만) */
-const EN_INKS: Record<string, Record<string, string>> = { L01D03: { [COLORS.red]: 'Red', [COLORS.blue]: 'Blue', [COLORS.butter]: 'Yellow' } }
+/** 영어 모험 1단계 3일(red·blue·yellow), 5단계 6일(purple·black·brown)에서 놀러 오면: 세 색이 반짝이고, 누르면 영어로 말한다. 세 색으로 다 그리면 영어로 칭찬 (안 해도 그만) */
+const EN_INKS: Record<string, Record<string, string>> = { L01D03: { [COLORS.red]: 'Red', [COLORS.blue]: 'Blue', [COLORS.butter]: 'Yellow' }, L05D06: { [COLORS.purple]: 'Purple', '#4a4250': 'Black', [COLORS.brown]: 'Brown' } }
 
 const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }
 const ctx = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!

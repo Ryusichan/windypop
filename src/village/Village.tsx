@@ -42,6 +42,8 @@ const plots = (land: boolean): [number, number][] => Array.from({ length: PER },
 interface Who { id: string; m: Mover; rest: number; at: number; joy: number }
 const nodes = (land: boolean): V3[] => { const o: V3[] = []; for (const x of land ? [-9.3, -3.1, 3.1, 9.3] : [-6, 0, 6]) for (const z of land ? [-6, 0, 6] : [-9.3, -3.1, 3.1, 9.3]) o.push([x, 0, z]); return o }
 
+/** 영어 모험에서 놀러 온 날의 인사 차례 */
+const GREET: Record<string, string[]> = { 'en:L01D13': ['Hello!', 'Thank you!', 'Bye!'], 'en:L08D13': ['Good morning!', 'Good afternoon!', 'Good night!'] }
 export default function Village() {
   const s = useGame((g) => g.s), [land] = useState(innerWidth > innerHeight), [page, setPage] = useState(0)
   const all = useMemo(() => s.builds.filter((b) => b.blocks.length).sort((a, b) => b.at - a.at), [s.builds]), pages = Math.max(1, Math.ceil((all.length + 1) / PER)), here = all.slice(page * PER, page * PER + PER), spots = useMemo(() => plots(land), [land]), net = useMemo(() => nodes(land), [land])
@@ -62,8 +64,8 @@ export default function Village() {
     if (k) { const [, ko, en] = PARTS.find((x) => x[0] === k)!; say(`${ko}! 색을 골라 봐.`, `${en}!`); view.current = { ...view.current, dist: land ? 9 : 8, at: [kid.p[0], 0.1, kid.p[2]], pitch: 0.35 }; pose.current = 'wave' }
     else view.current = { ...view.current, dist: land ? 21 : 15, at: [0, 0, 0.6], pitch: 0.6 }
   }
-  // 영어 모험 1단계 13일(hello·bye·thank you)에서 놀러 오면: 친구를 누를 때마다 Hello! → Thank you! → Bye! 로 영어 인사
-  const en = useGame((g) => g.arg) === 'en:L01D13', greets = useRef(new Map<string, number>())
+  // 영어 모험 인사 날에서 놀러 오면: 같은 친구를 누를 때마다 차례대로 영어 인사 (1단계 13일 Hello! → Thank you! → Bye!, 8단계 13일 Good morning! → Good afternoon! → Good night!)
+  const en = GREET[useGame((g) => g.arg) ?? ''], greets = useRef(new Map<string, number>())
   useEffect(() => { if (en) return say('영어 모험에서 배운 인사! 친구를 눌러서 영어로 인사해 봐.', 'Say hello to your friends!'); say(all.length ? '우리 마을이야! 집을 누르면 놀러 갈 수 있어.' : '여기가 우리 마을이야! 빈터를 눌러서 첫 집을 지어 봐!', 'This is our village!') }, [])
   const tap = (e: { clientX: number; clientY: number }) => {
     const r = rayAt(eye.current, e)?.ray; if (!r) return
@@ -71,7 +73,7 @@ export default function Village() {
     if (r.distanceToPoint(p.set(kid.p[0], 0.7, kid.p[2])) < 0.7) { pose.current = pose.current === 'wave' ? 'jump' : 'wave'; sfx.twinkle(); setPuff((x) => ({ k: x.k + 1, at: [kid.p[0], 1.5, kid.p[2]] })); say('안녕! 같이 마을을 걸어 보자!', "Hi! Let's take a walk!"); return }
     for (const w of who.current!) if (r.distanceToPoint(p.set(w.m.p[0], 0.6, w.m.p[2])) < 0.6) {
       w.joy = 1.8; setPuff((x) => ({ k: x.k + 1, at: [w.m.p[0], 1.1, w.m.p[2]] })); const pet = s.pets.find((x) => x.id === w.id), d = s.dolls.find((x) => x.id === w.id)
-      if (en) { const k = greets.current.get(w.id) ?? 0; greets.current.set(w.id, k + 1); if (pet) petVoice(pet.id); else sfx.twinkle(); sayEn(['Hello!', 'Thank you!', 'Bye!'][k % 3]); return }
+      if (en) { const k = greets.current.get(w.id) ?? 0; greets.current.set(w.id, k + 1); if (pet) petVoice(pet.id); else sfx.twinkle(); sayEn(en[k % en.length]); return }
       if (pet) { petVoice(pet.id); say(`${hey(pet.name)}, 안녕!`, 'Hello!') } else { sfx.twinkle(); sayName(d, '안녕! 나는', d?.name ? `안녕! 나는 ${named(d.name)}야!` : '안녕! 만나서 반가워!', 'Hi there!') }
       return
     }

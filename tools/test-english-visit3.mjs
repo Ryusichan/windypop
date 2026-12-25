@@ -1,0 +1,121 @@
+// 영어 모험 '놀러 가기' 셋째 묶음 (2~8단계): 블록 아홉까지 세기·요리 과일과 간식·동물 돌보기·살롱 장신구·그림방 색·마을 인사: node tools/test-english-visit3.mjs <폴더> [폭 높이]
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
+const p = await open('http://localhost:5190/', { w: W, h: H, out })
+const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`v3${W}_${n}`)
+// 자막은 금방 바뀌니 지나간 자막도 적어 둔다 (caps). fresh() 로 비운 뒤 나온 것만 본다
+const heard = (t, ms = 30000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))||(document.querySelector('.caption')?.textContent??'').includes(${JSON.stringify(t)})`, ms) // until 은 못 기다리면 false 를 준다 (던지지 않는다)
+const fresh = () => p.js('window.caps=[]')
+const glow = (n) => p.js(`!!document.querySelector('[aria-label="${n}"]')?.className.includes('call')`)
+const marks = (a) => a.map((x) => (x ? 'o' : 'x')).join('')
+const room = async (r, d) => { await p.js("game.getState().go('home')"); await p.sleep(600); await fresh(); await p.js(`game.getState().go('${r}','en:${d}')`) }
+await p.until('!!window.game && game.getState().ready')
+// 안내는 한국어 자막으로 본다 (배울 영어는 sayEn 이라 언제나 영어)
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
+
+// 지도: 새로 넣은 날 마무리에 '놀러 가기'가 있는지는 data.ts 의 VISIT 로 본다 (여기서는 방만 본다)
+
+// 블록 왕국: 2단계 1일(seven·eight·nine)에서 오면 블록을 놓을 때마다 아홉까지 센다
+await room('blocks', 'L02D01')
+await p.until("document.querySelectorAll('.menu .card img').length>=6", 30000); await p.sleep(400)
+await p.tap('[aria-label="공주 나라"]'); await p.until("!!document.querySelector('.touch canvas')", 20000); await p.sleep(3200)
+ok('블록: 영어로 세어 보자고 말한다', await heard('영어로 세어 보자', 5000))
+const st = await p.js("(()=>{const r=document.querySelector('.touch').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height]})()")
+const counts = []
+for (let k = 0; k < 9; k++) { await fresh(); await p.drag('.cards .card:nth-child(1)', [st[0] + (k % 3 - 1) * st[2] * 0.12, st[1] + [0.02, 0.11, 0.2][Math.floor(k / 3)] * st[3]], 12, 30); counts.push(await heard(['One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six!', 'Seven!', 'Eight!', 'Nine blocks!'][k], 2500)); await p.sleep(300) }
+await shot('blocks')
+ok(`블록: 놓을 때마다 One! … Nine blocks! (${marks(counts)})`, counts.every(Boolean))
+
+// 요리: 3단계 1일(banana·orange·strawberry)에서 오면 내 마음대로 요리가 반짝이고, 그 과일을 올리면 영어로 말한다
+await room('cook', 'L03D01')
+await p.until(`!!document.querySelector('[aria-label="내 마음대로 요리"]')`, 30000); await p.sleep(800)
+ok('요리: 과일을 올려 보자고 말한다', await heard('딸기, 바나나, 오렌지를 올려 봐', 5000))
+ok('요리: 내 마음대로 요리가 반짝인다', await glow('내 마음대로 요리'))
+await p.tap('[aria-label="내 마음대로 요리"]'); await p.until("!!document.querySelector('.cookstage svg')", 20000); await p.sleep(1500)
+const fruit = [], plate = async (k) => { const b = await p.js("(()=>{const r=document.querySelector('.cookstage svg').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width]})()"); await p.tap([b[0] + (k - 1) * b[2] * 0.12, b[1]]) }
+for (const [k, en] of [['바나나', 'I want a banana!'], ['오렌지', 'I want an orange!'], ['딸기', 'Strawberry, banana, and orange!']]) {
+  await p.js(`document.querySelector('.tray [aria-label="${k}"]').scrollIntoView({inline:'center',block:'nearest'})`); await p.sleep(500)
+  await p.tap(`.tray [aria-label="${k}"]`); await p.sleep(300); await fresh(); await plate(fruit.length); fruit.push(await heard(en, 3000)); await p.sleep(600)
+}
+await shot('cook-fruit')
+ok(`요리: 바나나·오렌지·딸기를 올리면 영어로, 셋째에 이어서 (${marks(fruit)})`, fruit.every(Boolean))
+await p.js(`document.querySelector('.tray [aria-label="바나나"]').scrollIntoView({inline:'center',block:'nearest'})`); await p.sleep(400); await p.tap('.tray [aria-label="바나나"]'); await p.sleep(300); await fresh(); await plate(0.5); await p.sleep(400)
+ok('요리: 같은 과일을 또 올리면 다시 말하지 않는다', !(await heard('I want a banana!', 1500)))
+
+// 요리: 3단계 6일(cake·cookie·ice cream)에서 오면 그 요리 카드가 반짝이고 누르면 영어로 말한다
+await room('cook', 'L03D06')
+await p.until(`!!document.querySelector('[aria-label="딸기 케이크"]')`, 30000); await p.sleep(800)
+ok('요리: 간식을 골라 보자고 말한다', await heard('반짝이는 요리를 골라 봐', 5000))
+ok('요리: 케이크·쿠키·파르페 카드가 반짝인다', await glow('딸기 케이크') && await glow('동물 쿠키') && await glow('아이스크림 파르페') && !(await glow('피자')))
+await fresh(); await p.tap('[aria-label="동물 쿠키"]'); ok('요리: 쿠키를 누르면 (첫 안내 뒤에) Cookies!', await heard('Cookies!', 6000)); await p.sleep(1500); await shot('cook-menu')
+
+// 동물 방: 4단계 9일(feed·wash·brush). 밥 주기·목욕하기가 반짝이고, 하면 영어로 한 번씩
+const where = async () => p.where(...(await p.js('[brain.m.p[0],brain.m.p[1]+.55,brain.m.p[2]]')))
+await room('pets', 'L04D09'); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000)
+ok('동물: 돌보기를 해 보자고 말한다', await heard('털을 빗겨 주자', 6000))
+ok('동물: 밥 주기·목욕하기·놀아 주기 가운데 밥·목욕이 반짝인다', await glow('밥 주기') && await glow('목욕하기') && !(await glow('재우기')))
+await p.sleep(2500); let c = await where(); await fresh(); await p.rub(c, 30, 14, 16, 30)
+ok('동물: 쓰다듬으면 Brush, brush!', await heard('Brush, brush!', 4000))
+await p.tap('[aria-label="밥 주기"]'); await p.sleep(1200); await fresh(); await p.drag('[aria-label="생선"]', await p.js('bowlXY()'))
+ok('동물: 밥을 먹으면 Feed! Yummy!', await heard('Feed! Yummy!', 40000))
+await p.tap('[aria-label="뒤로"]'); await p.sleep(600)
+ok('동물: 한 것은 반짝임이 꺼진다 (밥 주기)', !(await glow('밥 주기')) || (await p.js('game.getState().s.pets.find(p=>p.id===game.getState().s.pet).food<45')))
+await p.tap('[aria-label="목욕하기"]'); await p.until('!brain.m.moving', 30000); await p.sleep(2500); c = await where()
+for (let i = 0; i < 8 && (await p.js("document.querySelectorAll('.washbar .ok').length")) < 1; i++) await p.rub(c, 60, 45, 8, 12)
+for (let i = 0; i < 9 && (await p.js("brain.step")) !== 9 && (await p.js("document.querySelectorAll('.washbar .ok').length")) < 2; i++) await p.rub(c, 60, 45, 8, 12)
+await p.until("document.querySelectorAll('.washbar .ok').length===2", 30000); for (let i = 0; i < 9 && !(await p.js("cared.includes('bath')")); i++) await p.rub(c, 60, 45, 8, 12)
+ok('동물: 목욕을 마치면 셋을 이어 말한다', await heard('Feed, wash, and brush!', 5000)); await shot('pets-care')
+
+// 동물 방: 4단계 13일(hungry·thirsty·clean). 우유 카드가 반짝이고, 우유를 먹으면 Thirsty!
+await room('pets', 'L04D13'); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000)
+ok('동물: 밥이랑 우유를 주자고 말한다', await heard('밥이랑 우유를', 6000))
+await p.sleep(2000); await p.tap('[aria-label="밥 주기"]'); await p.sleep(1200)
+ok('동물: 우유 카드가 반짝인다', await glow('우유'))
+await fresh(); await p.drag('[aria-label="우유"]', await p.js('bowlXY()'))
+ok('동물: 우유를 먹으면 Thirsty! Milk, please!', await heard('Thirsty!', 40000))
+
+// 동물 방: 4단계 12일(sleep·play·dance). 재우기·놀아 주기가 반짝인다 (잠드는 데 1분쯤 걸려 잠들기는 여기서 기다리지 않는다)
+await room('pets', 'L04D12'); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000)
+ok('동물: 재우고 놀고 춤추자고 말한다', await heard('춤도 춰 보자', 6000))
+ok('동물: 재우기·놀아 주기가 반짝인다', await glow('재우기') && await glow('놀아 주기'))
+await p.tap('[aria-label="놀아 주기"]'); await p.sleep(500)
+ok('동물: 놀이 가운데 공놀이가 반짝인다', await glow('공놀이'))
+
+// 살롱: 5단계 3일(crown·necklace·earrings)에서 오면 바로 꾸미기, 왕관·목걸이·귀걸이 단추가 반짝인다
+await room('salon', 'L05D03')
+await p.until(`!!document.querySelector('[aria-label="왕관"]')`, 30000); await p.sleep(1500)
+ok('살롱: 왕관·목걸이·귀걸이가 반짝인다', await glow('왕관') && await glow('목걸이') && await glow('귀걸이') && !(await glow('드레스')))
+const acc = []
+for (const [k, en] of [['왕관', 'A crown!'], ['목걸이', 'A necklace!'], ['귀걸이', 'Earrings!']]) { await fresh(); await p.tap(`[aria-label="${k}"]`); acc.push(await heard(en, 3000)); await p.sleep(500) }
+ok(`살롱: 누르면 A crown! A necklace! Earrings! (${marks(acc)})`, acc.every(Boolean)); await shot('salon')
+
+// 그림방: 5단계 6일(purple·black·brown)에서 오면 바로 빈 종이, 세 색이 반짝인다
+await room('art', 'L05D06')
+await p.until("!!document.querySelector('.easel canvas')", 20000); await p.sleep(1500)
+const lit = () => p.js("[...document.querySelectorAll('.dot.call')].map(d=>d.getAttribute('aria-label')).sort().join()")
+ok('그림방: 보라·검은색·갈색이 반짝인다', (await lit()) === ['보라', '검은색', '갈색'].sort().join())
+ok('그림방: 색 줄이 화면 안에 들어가거나, 넘치면 옆으로 넘길 수 있다', await p.js("[...document.querySelectorAll('.dots')].every(d=>d.scrollWidth<=d.clientWidth+1||['auto','scroll'].includes(getComputedStyle(d).overflowX))"))
+const at = (x, y) => p.js(`(()=>{const b=document.querySelector('.easel canvas').getBoundingClientRect();return [b.left+b.width*${x},b.top+b.height*${y}]})()`)
+const inks = []
+for (const [k, en, y] of [['보라', 'Purple!', 0.3], ['검은색', 'Black!', 0.5], ['갈색', 'Brown!', 0.7]]) {
+  await p.js(`document.querySelector('[aria-label="${k}"]').scrollIntoView({inline:'center',block:'nearest'})`); await p.sleep(300)
+  await fresh(); await p.tap(`[aria-label="${k}"]`); inks.push(await heard(en, 3000))
+  await p.path([await at(0.2, y), await at(0.45, y), await at(0.7, y)], 30); await p.sleep(400)
+}
+ok(`그림방: 누르면 Purple! Black! Brown! (${marks(inks)})`, inks.every(Boolean))
+ok('그림방: 세 색으로 그리면 영어로 칭찬한다', await heard('Purple, Black, and Brown! Beautiful!', 6000)); await shot('art')
+
+// 마을: 8단계 13일(good morning·good afternoon·good night)
+await room('village', 'L08D13')
+await p.until('!!window.who&&!!window.eye', 30000)
+ok('마을: 영어로 인사해 보자고 말한다', await heard('영어로 인사해 봐', 8000))
+await p.sleep(2500)
+const said = []
+for (const want of ['Good morning!', 'Good afternoon!', 'Good night!']) {
+  let got = false
+  for (let t = 0; t < 6 && !got; t++) { await fresh(); const q = await p.js('[who[0].m.p[0],who[0].m.p[2]]'); await p.tap(await p.where(q[0], 0.6, q[1])); got = await heard(want, 1500) }
+  said.push(got); await p.sleep(1200)
+}
+ok(`마을: 같은 친구를 누를 때마다 Good morning! → Good afternoon! → Good night! (${marks(said)})`, said.every(Boolean)); await shot('village')
+await p.close()

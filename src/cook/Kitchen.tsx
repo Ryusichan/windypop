@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { award, edit, go, uid, upsert, useGame } from '../core/store'
 import type { Dish } from '../core/types'
 import { Btn, Confetti, RoomBar, Hand, HomeIcon } from '../core/ui'
-import { say, sayEn, named } from '../core/voice'
+import { say, sayEn, named, talking } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DollArt, type Mood } from '../doll/Doll'
 import { DishArt, DishSvg, TOP } from './food'
@@ -31,23 +31,41 @@ const Wall = () => <svg className="bgart" viewBox="0 0 1000 620" preserveAspectR
 /** 단계 그림 표시 (글자 없이 몇 단계 남았는지) */
 const Dots = ({ n, i }: { n: number; i: number }) => <div className="prog" aria-label={`${n}단계 중 ${i + 1}`}>{Array.from({ length: n }, (_, k) => <i key={k} className={k < i ? 'ok' : k === i ? 'now' : ''} />)}</div>
 
+/** 영어 모험 3단계 1·2일에서 놀러 오면: 내 마음대로 요리에 그날 과일·채소를 올릴 때마다 영어로 한 번, 셋 다 올리면 이어서 말한다 */
+const EN_TOP: Record<string, { ko: string; en: string; items: Record<string, string>; all: string }> = {
+  'en:L03D01': { ko: '영어 모험에서 만난 과일이야! 내 마음대로 요리에 딸기, 바나나, 오렌지를 올려 봐.', en: 'Strawberry, banana, orange!', items: { berry: 'I want a strawberry!', banana: 'I want a banana!', orange: 'I want an orange!' }, all: 'Strawberry, banana, and orange! Yummy!' },
+  'en:L03D02': { ko: '영어 모험에서 만난 채소야! 내 마음대로 요리에 당근, 토마토, 옥수수를 올려 봐.', en: 'Carrot, tomato, corn!', items: { carrot: 'I see a carrot!', tomato: 'I see a tomato!', corn: 'I see corn!' }, all: 'Carrot, tomato, and corn! Yummy!' },
+}
+/** 영어 모험 3단계 6일(cake·cookie·ice cream): 그 요리 카드가 반짝이고, 누르면 영어로 말한다 */
+const EN_MENU: Record<string, { ko: string; en: string; items: Record<string, string> }> = {
+  'en:L03D06': { ko: '영어 모험에서 만난 간식이야! 반짝이는 요리를 골라 봐.', en: 'Cake, cookies, ice cream!', items: { cake: 'A cake!', cookie: 'Cookies!', parfait: 'Ice cream!' } },
+}
 export default function Kitchen() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
   const [pick, setPick] = useState<string | null>(null), [i, setI] = useState(0), [dish, setDish] = useState<Dish | null>(null)
   const [served, setServed] = useState<Dish | null>(() => s.dishes.find((d) => d.id === arg) ?? null), [party, setParty] = useState(0)
   // 영어 모험 6일(one·two·three)에서 놀러 오면: 올리고 쌓는 것을 셋까지 영어로 센다. 다 만들어 먹을 때도 한 입씩 센다 (Serve)
   const en = arg === 'en:L01D06', seen = useRef(0)
-  useEffect(() => { if (!served) say(en ? '영어 모험에서 배운 수! 반짝이는 접시에 하나씩 올리면서 영어로 세어 보자.' : '무엇을 만들어 볼까? 골라 봐!', en ? "Let's count in English!" : 'What shall we cook?') }, [])
+  const top = EN_TOP[arg ?? ''], menu = EN_MENU[arg ?? ''], [tops, setTops] = useState<string[]>([]), [menus, setMenus] = useState<string[]>([])
+  const guide = top ?? menu
+  useEffect(() => { if (!served) say(en ? '영어 모험에서 배운 수! 반짝이는 접시에 하나씩 올리면서 영어로 세어 보자.' : guide ? guide.ko : '무엇을 만들어 볼까? 골라 봐!', en ? "Let's count in English!" : guide ? guide.en : 'What shall we cook?') }, [])
   const many = dish ? (dish.toppings?.length ?? 0) + (dish.layers?.length ?? 0) : 0
   useEffect(() => {
     if (!en || !dish) { seen.current = 0; return }
     if (many > seen.current && seen.current < 3) { const k = Math.min(3, many), top = dish.toppings?.[dish.toppings.length - 1], nm = top && TOP[top.k] ? TOP[top.k].name[1].replace(/^(A|An) /, '') + '! ' : ''; sayEn(k === 3 ? nm + 'Three! One, two, three!' : nm + ['One!', 'Two!'][k - 1]) } // 요리 단계가 한 말(한국어일 수 있다) 위에 영어로 센다
     seen.current = Math.max(seen.current, many)
   }, [many, dish?.id])
+  // 과일·채소 날: 방금 올린 것이 그날 낱말이고 처음이면 영어로 (요리 단계가 한 말 위에)
+  const lastTop = dish?.toppings?.[dish.toppings.length - 1]?.k
+  useEffect(() => {
+    if (!top || !lastTop || !top.items[lastTop] || tops.includes(lastTop)) return
+    const u = [...tops, lastTop]; setTops(u); sayEn(u.length === Object.keys(top.items).length ? top.items[lastTop] + ' ' + top.all : top.items[lastTop])
+  }, [dish?.toppings?.length])
+  if (import.meta.env.DEV) (window as unknown as { enCook: unknown }).enCook = { tops, menus }
 
   if (served) return <Serve dish={served} count={en} again={() => { setServed(null); setPick(null); setDish(null); say('또 무엇을 만들까?', 'What next?') }} k={party} />
   if (!pick || !dish) return <div className="room full"><Wall /><RoomBar />
-    <div className="menu">{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${en && k === 'free' ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
+    <div className="menu">{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${(en || top) && k === 'free' ? 'call' : ''} ${menu?.items[k] && !menus.includes(k) ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); if (menu?.items[k]) { setMenus((m) => (m.includes(k) ? m : [...m, k])); window.setTimeout(() => window.setTimeout(() => sayEn(menu.items[k]), talking()), 200) /* 요리 첫 단계의 안내가 끝난 뒤에 */ } else say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
 
   const steps = RECIPES[pick].steps, step = steps[i], S = STEPS[step.t] as unknown as ComponentType<StepProps<Step['t']>>
   const done = () => {

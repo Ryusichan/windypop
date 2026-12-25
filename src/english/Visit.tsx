@@ -8,7 +8,7 @@ import { PICS } from './pics'
 import './visit.css'
 
 /** 가는 방에 그날 낱말로 하는 놀이가 따로 있는 날: 그 놀이가 낱말을 보여 주고 말하니 여기서는 띄우지 않는다 (안내 말이 겹치지 않게) */
-const OWN = new Set(['L01D02', 'L01D03', 'L01D05', 'L01D06', 'L01D07', 'L01D09', 'L01D10', 'L01D13'])
+const OWN = new Set(['L01D02', 'L01D03', 'L01D05', 'L01D06', 'L01D07', 'L01D09', 'L01D10', 'L01D13', 'L02D01', 'L03D01', 'L03D02', 'L03D06', 'L05D03', 'L05D06', 'L08D13'])
 
 export default function Visit() {
   const arg = useGame((g) => g.arg), room = useGame((g) => g.room)
