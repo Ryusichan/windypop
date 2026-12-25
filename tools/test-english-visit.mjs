@@ -74,4 +74,18 @@ ok('살롱: 드레스·신발 단추가 반짝인다', await glow('드레스') &
 await p.tap('[aria-label="드레스"]'); ok('살롱: 드레스를 누르면 A dress!', await heard('A dress!', 3000))
 await p.tap('[aria-label="신발"]'); ok('살롱: 신발을 누르면 Shoes!', await heard('Shoes!', 3000)); await p.sleep(500); await shot('salon')
 ok('살롱: 누른 단추는 반짝임이 꺼진다', !(await glow('드레스')) && !(await glow('신발')))
+
+// 마을: 13일(hello·bye·thank you)에서 오면 친구를 누를 때마다 Hello! → Thank you! → Bye!
+await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('village','en:L01D13')")
+await p.until('!!window.who&&!!window.eye', 30000)
+ok('마을: 영어로 인사해 보자고 말한다', await heard('영어로 인사해 봐', 8000))
+await p.sleep(2500)
+const said = []
+for (const want of ['Hello!', 'Thank you!', 'Bye!']) {
+  let got = false
+  for (let t = 0; t < 6 && !got; t++) { const q = await p.js('[who[0].m.p[0],who[0].m.p[2]]'); await p.tap(await p.where(q[0], 0.6, q[1])); got = await heard(want, 1500) }
+  said.push(got); await p.sleep(1200)
+}
+await shot('village')
+ok('마을: 같은 친구를 누를 때마다 Hello! → Thank you! → Bye!', said.every(Boolean))
 await p.close()

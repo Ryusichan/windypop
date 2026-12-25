@@ -9,7 +9,7 @@ import { Light, PaperDoll, Puff, Stage3D } from '../core/three'
 import { Btn, NextIcon, RoomBar } from '../core/ui'
 import { Mover, type V3 } from '../core/mover'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
-import { say, named, hey } from '../core/voice'
+import { say, sayEn, named, hey } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Still } from '../core/still'
 import { Kid, type KidPose } from '../core/Kid'
@@ -49,7 +49,7 @@ export default function Village() {
   const who = useRef<Who[]>(); who.current ??= [...s.dolls.slice(0, 5), ...s.pets].map((d, i) => { const n = (i * 5 + 1) % net.length; return { id: d.id, m: new Mover([...net[n]] as V3), at: n, rest: 0.5 + i * 0.7, joy: 0 } })
   // 걸어 다니는 3D 아이: 길이나 풀밭을 누르면 그리로 걸어간다 (멀면 뛴다). 지금 데리고 노는 동물이 따라온다
   const me = useRef<Mover>(), kid = (me.current ??= new Mover([0, 0, 0])), pose = useRef<KidPose>('wave'), told = useRef(false)
-  if (import.meta.env.DEV) (window as unknown as { kid: unknown }).kid = kid
+  if (import.meta.env.DEV) Object.assign(window as unknown as object, { kid, who: who.current })
   /** 길을 따라 가는 길: 가까운 길목까지, 길을 따라 옆으로, 앞뒤로, 그리고 누른 곳까지 (집을 뚫고 가지 않게) */
   const walk = (to: V3) => {
     const near = (p: V3) => net.reduce((a, n) => (Math.hypot(n[0] - p[0], n[2] - p[2]) < Math.hypot(a[0] - p[0], a[2] - p[2]) ? n : a)), a = near(kid.p), b = near(to)
@@ -62,13 +62,16 @@ export default function Village() {
     if (k) { const [, ko, en] = PARTS.find((x) => x[0] === k)!; say(`${ko}! 색을 골라 봐.`, `${en}!`); view.current = { ...view.current, dist: land ? 9 : 8, at: [kid.p[0], 0.1, kid.p[2]], pitch: 0.35 }; pose.current = 'wave' }
     else view.current = { ...view.current, dist: land ? 21 : 15, at: [0, 0, 0.6], pitch: 0.6 }
   }
-  useEffect(() => { say(all.length ? '우리 마을이야! 집을 누르면 놀러 갈 수 있어.' : '여기가 우리 마을이야! 빈터를 눌러서 첫 집을 지어 봐!', 'This is our village!') }, [])
+  // 영어 모험 1단계 13일(hello·bye·thank you)에서 놀러 오면: 친구를 누를 때마다 Hello! → Thank you! → Bye! 로 영어 인사
+  const en = useGame((g) => g.arg) === 'en:L01D13', greets = useRef(new Map<string, number>())
+  useEffect(() => { if (en) return say('영어 모험에서 배운 인사! 친구를 눌러서 영어로 인사해 봐.', 'Say hello to your friends!'); say(all.length ? '우리 마을이야! 집을 누르면 놀러 갈 수 있어.' : '여기가 우리 마을이야! 빈터를 눌러서 첫 집을 지어 봐!', 'This is our village!') }, [])
   const tap = (e: { clientX: number; clientY: number }) => {
     const r = rayAt(eye.current, e)?.ray; if (!r) return
     const p = new THREE.Vector3()
     if (r.distanceToPoint(p.set(kid.p[0], 0.7, kid.p[2])) < 0.7) { pose.current = pose.current === 'wave' ? 'jump' : 'wave'; sfx.twinkle(); setPuff((x) => ({ k: x.k + 1, at: [kid.p[0], 1.5, kid.p[2]] })); say('안녕! 같이 마을을 걸어 보자!', "Hi! Let's take a walk!"); return }
     for (const w of who.current!) if (r.distanceToPoint(p.set(w.m.p[0], 0.6, w.m.p[2])) < 0.6) {
       w.joy = 1.8; setPuff((x) => ({ k: x.k + 1, at: [w.m.p[0], 1.1, w.m.p[2]] })); const pet = s.pets.find((x) => x.id === w.id), d = s.dolls.find((x) => x.id === w.id)
+      if (en) { const k = greets.current.get(w.id) ?? 0; greets.current.set(w.id, k + 1); if (pet) petVoice(pet.id); else sfx.twinkle(); sayEn(['Hello!', 'Thank you!', 'Bye!'][k % 3]); return }
       if (pet) { petVoice(pet.id); say(`${hey(pet.name)}, 안녕!`, 'Hello!') } else { sfx.twinkle(); sayName(d, '안녕! 나는', d?.name ? `안녕! 나는 ${named(d.name)}야!` : '안녕! 만나서 반가워!', 'Hi there!') }
       return
     }
