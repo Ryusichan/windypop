@@ -1150,3 +1150,7 @@ Can we play now?
 Okay! After lunch!
 What do we do?
 Yay!
+What do you like?
+I like rice.
+I like sandwiches.
+Yum!

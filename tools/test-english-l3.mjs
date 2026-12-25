@@ -28,6 +28,23 @@ await p.tap('[aria-label="영어 모험"]'); await p.until("document.querySelect
 await p.tap('[aria-label="다음 단계"]'); await p.sleep(600); await p.tap('[aria-label="다음 단계"]'); await p.sleep(600)
 ok('다음 단계 화살표를 두 번 누르면 3단계 길 14개가 보인다 (잠겨 있지 않다)', await has('.emap[data-level="L03"]') && await p.js("document.querySelectorAll('.enode').length===14")); await p.shot(`l3_${W}_map`)
 let e
+const near = async (a, b) => { const [x, y] = await p.at(a), [u, v] = await p.at(b); return Math.hypot(x - u, y - v) < W * 0.03 }
+/** 역할놀이 날: 다른 말을 골라 보고, 차례대로 말하고, 물건을 건넬 곳(to: 바구니, 없으면 친구)에 끌어다 놓는다 */
+const talkDay = async (n, words, turns, sent, to = 'friend') => {
+  const id = await day(n); await chips(words); await phase(1)
+  for (let k = 0; k < turns.length; k++) {
+    const t = turns[k]; await phase(1 + k); await p.sleep(2400)
+    if (t.pre === 'friend') await p.tap(T('friend')); else if (t.pre) await p.drag(T(t.pre), await p.at(T(to)))
+    await p.sleep(1600)
+    if (!k) { const other = words.find((w) => w !== t.w); await p.tap(C(other)); await p.sleep(2400); ok(`${n}일째: 다른 말을 골라도 넘어가지 않는다 (꾸중 없이 다시 묻는다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'")) }
+    await p.tap(C(t.w)); await p.sleep(1900); ok(`${n}일째: ${t.w} 를 고르면 친구가 대답한다`, await has('.stalk')); if (!k) await p.shot(`l3_${W}_${n}_talk`)
+    if (t.post) { await p.sleep(1200); ok(`${n}일째: 이제 ${t.post} 를 담을 차례다 (반짝인다)`, await has(T(t.post) + '.call')); await p.drag(T(t.post), await p.at(T(to))); await p.sleep(900); ok(`${n}일째: ${t.post} 가 ${to} 에 들어간다`, await (async () => { const [x, y] = await p.at(T(t.post)), [u, v] = await p.at(T(to)); return Math.hypot(x - u, y - v) < W * (to === 'to' ? 0.07 : 0.15) })()) }
+    await phase(2 + k, 9000); await p.sleep(400)
+  }
+  await p.sleep(1500); await p.shot(`l3_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(2 + turns.length)
+  await p.sleep(1500); await p.tap(C(turns[1].w)); await p.sleep(2200); ok(`${n}일째: 마음대로 칸에서 말하면 친구가 대답한다`, await has('.stalk'))
+  e = await E(); ok(`${n}일째: 낱말 셋을 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) { await find(1, ['banana', 'orange', 'strawberry'], ['orange', 'strawberry', 'banana'], 'banana') }
 if (go(2)) { // 텃밭: 잎을 눌러야 채소가 나온다
   const id = await day(2); ok('2일째: 처음에는 채소가 잎에 가려 보이지 않는다', !(await has(T('carrot'))))
@@ -40,7 +57,7 @@ if (go(3)) await find(3, ['milk', 'water', 'juice'], ['water', 'juice', 'milk'],
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['bread', 'egg', 'cheese'], ['bread', 'cheese', 'egg'], 'cheese')
 if (go(6)) await find(6, ['cake', 'cookie', 'ice_cream'], ['cookie', 'ice_cream', 'cake'], 'cake')
-if (go(7)) await find(7, ['rice', 'soup', 'sandwich'], ['rice', 'sandwich', 'soup'], 'soup')
+if (go(7)) await talkDay(7, ['rice', 'soup', 'sandwich'], [{ w: 'rice', post: 'rice' }, { w: 'soup', post: 'soup' }, { w: 'sandwich', post: 'sandwich' }], 'soup', 'to')
 if (go(8)) await review(8)
 if (go(9)) { // 달걀을 그릇·접시·숟가락에
   const id = await day(9), asks = ['plate', 'bowl', 'spoon']; await chips(['bowl', 'plate', 'spoon'])

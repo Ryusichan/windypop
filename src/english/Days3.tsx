@@ -1,6 +1,7 @@
 // 3단계 "꼬마 요리사"(L03, 29~42일째)의 장면 놀이. 찾기(Find)·자리에 놓기(Place)·꾸미기(MyHome) 틀을 다시 쓰고, 새 틀 둘을 더했다:
 //  요리하기(Cook): 우유를 그릇에 끌어다 붓고, 거품기·숟가락을 골라 그릇을 문질러 섞고 젓는다 (12일)
 //  먹여 주기(Feed): 친구에게 먹을 것·마실 것을 끌어다 준다. 친구가 먹고 싶은 것을 말하면 그것을 준다 (13일)
+//  7일은 역할놀이(Talk, Talk.tsx): 친구가 무엇을 좋아하냐고 물으면 말하고, 음식을 접시에 끌어 올린다 (식탁 차리기)
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look4.tsx.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { sayEn } from '../core/voice'
@@ -9,6 +10,7 @@ import { shout } from './data'
 import { PICS } from './pics'
 import { Slot, Thing, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
 import { Chips, Find, findN, type FindCfg } from './Days'
+import { Talk, type TalkCfg } from './Talk'
 import { MEET, MyHome, Place, WHAT, placeN, useHop, useMeet, type HomeCfg, type PlaceCfg } from './Days2'
 import { BASIC, COOK, DISH, DRINK, FEED, FRUIT, MEAL, REVIEW1, REVIEW2, REVIEW3, STALL, SWEET, TOOLS, VEG } from './look4'
 import './days3.css'
@@ -133,7 +135,6 @@ const FIND: Record<string, FindCfg> = {
   L03D04: { look: REVIEW1, meet: false, asks: 5, say: { ask: ['가게에서 찾기 놀이를 하자! 잘 듣고 찾아 줘.', "Let's play find-it in the shop! Listen and find."] } },
   L03D05: { look: BASIC, meet: true, tray: true, asks: ['bread', 'cheese', 'egg'], sentence: { s: 'I like cheese.', w: 'cheese' }, say: { meet: MEET3('샌드위치 재료야!', 'Things for a sandwich!'), ask: ['샌드위치를 만들자! 잘 듣고, 접시에 올려 줘.', "Let's make a sandwich! Listen, and put it on the plate."], sent: ['무엇을 좋아할까? 맞는 것을 눌러 줘!', 'What do you like? Tap the right one.'] } },
   L03D06: { look: SWEET, meet: true, tray: true, asks: ['cookie', 'ice_cream', 'cake'], sentence: { s: 'I want a cake.', w: 'cake' }, say: { meet: MEET3('달콤한 가게야!', "It's a sweet shop!"), ask: ['잘 듣고, 탁자에 올려 줘!', 'Listen, and put it on the table!'], sent: ['무엇을 먹고 싶을까? 맞는 것을 눌러 줘!', 'What do you want? Tap the right one.'] } },
-  L03D07: { look: MEAL, meet: true, tray: true, asks: ['rice', 'sandwich', 'soup'], sentence: { s: 'I like soup.', w: 'soup' }, say: { meet: MEET3('밥 먹을 시간이야!', "It's time to eat!"), ask: ['상을 차리자! 잘 듣고, 탁자에 올려 줘.', "Let's set the table! Listen, and put it on the table."], sent: ['무엇을 좋아할까? 맞는 것을 눌러 줘!', 'What do you like? Tap the right one.'] } },
   L03D08: { look: REVIEW2, meet: false, asks: 5, say: { ask: ['부엌에서 찾기 놀이를 하자! 잘 듣고 찾아 줘.', "Let's play find-it in the kitchen! Listen and find."] } },
   L03D10: { look: TOOLS, meet: true, tray: true, asks: ['oven', 'fork', 'pan'], sentence: { s: 'This is a pan.', w: 'pan' }, say: { meet: MEET3('장난감 부엌이야!', "It's a toy kitchen!"), ask: ['잘 듣고, 부엌에서 찾아 줘!', 'Listen, and find it in the kitchen!'], sent: WHAT } },
   L03D11: { look: REVIEW3, meet: false, asks: 5, say: { ask: ['부엌에서 찾기 놀이를 하자! 잘 듣고 찾아 줘.', "Let's play find-it in the kitchen! Listen and find."] } },
@@ -143,10 +144,19 @@ const PLACE: Record<string, PlaceCfg> = {
 }
 const WANT: Record<string, string> = { cake: 'I want a cake.', cookie: 'I want a cookie.', ice_cream: 'I want ice cream.', sandwich: 'I want a sandwich.', juice: 'I want some juice.', banana: 'I want a banana.' }
 const SHOP: HomeCfg = { look: STALL, line: (w) => WANT[w], say: [['내 간식 가게야! 아래 그림을 눌러서 손님 상을 차려 봐.', "It's your snack shop! Tap the pictures below to set the table."], ['맛있겠다! 끌어서 옮겨 봐. 다 놀면 초록 단추를 눌러.', 'Yummy! Drag things to move them. Tap the green button when you finish.']] }
+const LIKE: Record<string, string> = { rice: 'I like rice.', soup: 'I like soup.', sandwich: 'I like sandwiches.' }
+const TALK: Record<string, TalkCfg> = {
+  L03D07: { look: MEAL, words: ['rice', 'soup', 'sandwich'], line: LIKE, sentence: { s: 'I like soup.', w: 'soup' }, free: ['다 했어! 마음대로 말하고 접시에 올려 봐. 다 놀면 초록 단추를 눌러.', 'All done! Talk and fill the plate as you like. Tap the green button when you finish.'], turns: [
+    { w: 'rice', cue: 'What do you like?', ko: ['친구가 뭘 좋아하냐고 물어. "밥 좋아" 하고 말한 다음, 접시에 올려 줘.', 'Your friend asks what you like. Say it, then put it on the plate.'], reply: 'Me too!', post: 'rice', thanks: 'Yum!' },
+    { w: 'soup', cue: 'What do you like?', ko: ['친구가 뭘 좋아하냐고 물어. "국 좋아" 하고 말한 다음, 접시에 올려 줘.', 'Your friend asks what you like. Say it, then put it on the plate.'], reply: 'Me too!', post: 'soup', thanks: 'Yum!' },
+    { w: 'sandwich', cue: 'What do you like?', ko: ['친구가 뭘 좋아하냐고 물어. "샌드위치 좋아" 하고 말한 다음, 접시에 올려 줘.', 'Your friend asks what you like. Say it, then put it on the plate.'], reply: 'Me too!', post: 'sandwich', thanks: 'Yum!' },
+  ] },
+}
 const scene = (n: number, cls: string, C: (p: SceneProps) => ReactNode) => ({ n, cls, C })
 /** 3단계의 장면들 (Mission.tsx 의 SCENES 에 더해진다) */
 export const MORE3: Record<string, { n: number; cls: string; C: (p: SceneProps) => ReactNode }> = {
   ...Object.fromEntries(Object.entries(FIND).map(([d, cfg]) => [d, scene(findN(cfg), cfg.look.cls, (p) => <Find {...p} cfg={cfg} />)])),
+  ...Object.fromEntries(Object.entries(TALK).map(([d, cfg]) => [d, scene(6, 'room', (p) => <Talk {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(PLACE).map(([d, cfg]) => [d, scene(placeN(cfg), 'room', (p) => <Place {...p} cfg={cfg} />)])),
   L03D12: scene(6, 'room', Cook), L03D13: scene(6, 'room', (p) => <Feed {...p} cfg={SNACK} />), L03D14: scene(2, 'room', (p) => <MyHome {...p} cfg={SHOP} />),
 }

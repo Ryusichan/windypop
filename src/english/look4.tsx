@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall, type PlaceLook } from './look3'
+import type { TalkLook } from './Talk'
 
 const KITCHEN = wall('l3-kitchen-bg', '#fff3dc', '#f1d6b4'), GARDEN = wall('l3-garden-bg', '#dff1fc', '#cfe9c0'), SHOP = wall('l3-shop-bg', '#ffeef2', '#f3d9c0')
 /** 낱말 그림을 장면 그림으로 쓴다. scene/l3-낱말.webp 가 생기면 그것으로 바뀐다 */
@@ -60,11 +61,11 @@ export const SWEET: FindLook = {
   cls: 'room', bg: SHOP, deco: [{ x: 21, y: 66, w: 36, z: 4, pic: TABLE }, { x: 74, y: 62, w: 44, z: 5, pic: TABLE }],
   things: [['cake', 10, 60], ['cookie', 21, 74], ['ice_cream', 32, 88]].map(([w, x, to]) => thing(w as string, [x as number, on(w as string, TOP(66, 36), 11)], 11, { dest: [to as number, on(w as string, TOP(62, 44), 13)], destSize: 13 })),
 }
-/* ── 7일째: 식탁 차리기 ── */
-export const MEAL: FindLook = {
-  // 음식은 조리대 왼쪽에 나란히 있다가, 고르면 오른쪽 조금 안쪽으로 차려진다
-  cls: 'room', bg: KITCHEN,
-  things: [['rice', 12, 58], ['soup', 24, 72], ['sandwich', 36, 86]].map(([w, x, to]) => thing(w as string, [x as number, on(w as string, FRONT, 12)], 12, { dest: [to as number, on(w as string, BACK, 13)], destSize: 13 })),
+/* ── 7일째: 식탁 차리기 (역할놀이 틀). 친구가 무엇을 좋아하냐고 물으면 말하고, 조리대 왼쪽의 음식을 오른쪽 접시에 끌어 올린다 ── */
+export const MEAL: TalkLook = {
+  bg: KITCHEN, friend: { x: 86, y: 50, w: 18, pic: pic('l3-friend', PICS.friend) }, deco: [],
+  items: Object.fromEntries((['rice', 'soup', 'sandwich'] as const).map((w, k) => [w, { x: 12 + k * 12, y: on(w, FRONT, 12), w: 12, name: NAME[w], pic: food(w) }])),
+  to: { x: 64, y: on('plate', FRONT, 24), w: 24, z: 5, name: '접시', pic: food('plate') },
 }
 export const REVIEW2 = shelf(['bread', 'egg', 'cheese', 'cake', 'cookie', 'ice_cream', 'rice', 'soup', 'sandwich'], KITCHEN)
 
