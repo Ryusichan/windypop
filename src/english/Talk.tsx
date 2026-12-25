@@ -1,4 +1,4 @@
-// 역할놀이(Talk): 친구와 짧게 말을 주고받는 놀이 틀. 8단계 10일(나누기·기다리기·돕기), 12일(실례합니다·천만에요·미안해)에 쓴다.
+// 역할놀이(Talk): 친구와 짧게 말을 주고받는 놀이 틀. 8단계 7·10·12일, 10단계 5일(과일 가게: 물건을 친구 대신 내 바구니 `to` 에 담는다)에 쓴다.
 //   0 낱말 셋 눌러 보기 → 1·2·3 한 차례씩 → 4 문장 → 5 마음대로
 // 한 차례: (먼저 할 일: 친구를 톡 치거나 물건을 끌어다 준다) → 친구가 말한다 → 아이가 아래 말 단추에서 맞는 말을 고른다 → 친구가 대답한다 → (뒤에 할 일: 물건을 끌어다 건넨다) → 친구가 고마워한다
 // 다른 말을 골라도 꾸중이 없다: 그 말을 들려주고 다시 묻는다. 물건을 친구 아닌 곳에 놓으면 그냥 제자리로 돌아간다.
@@ -16,6 +16,7 @@ export interface TalkLook {
   bg: ReactNode; deco: { x: number; y: number; w: number; z?: number; pic: ReactNode }[]
   friend: { x: number; y: number; w: number; pic: ReactNode }
   /** 끌어다 건넬 물건들 (탁자 위나 바닥에 놓여 있다) */ items: Record<string, { x: number; y: number; w: number; name: string; pic: ReactNode }>
+  /** 물건을 친구 대신 여기에 담는다 (가게 놀이의 내 바구니). 없으면 친구에게 건넨다 */ to?: { x: number; y: number; w: number; z?: number; name: string; pic: ReactNode }
 }
 export interface Turn {
   /** 아이가 고를 말 */ w: string
@@ -29,7 +30,7 @@ export interface Turn {
 export interface TalkCfg { look: TalkLook; words: string[]; line: Record<string, string>; turns: Turn[]; sentence: { s: string; w: string }; free: Line }
 
 export function Talk({ i, next, cfg }: SceneProps & { cfg: TalkCfg }) {
-  const L = cfg.look, F = L.friend, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), { seen, meet } = useMeet(cfg.words, step, i === 0), { hop, bump } = useHop()
+  const L = cfg.look, F = L.friend, G = L.to ?? F, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), { seen, meet } = useMeet(cfg.words, step, i === 0), { hop, bump } = useHop()
   const turn = i >= 1 && i <= cfg.turns.length ? cfg.turns[i - 1] : null, free = i === cfg.turns.length + 2, sent = i === cfg.turns.length + 1
   const [ph, setPh] = useState<'pre' | 'say' | 'post' | 'done'>('pre'), [given, setGiven] = useState<string[]>([]), [love, setLove] = useState(0), [full, setFull] = useState(false), [talk, setTalk] = useState('')
   const line = turn ? cfg.line[turn.w] : cfg.sentence.s
@@ -61,7 +62,7 @@ export function Talk({ i, next, cfg }: SceneProps & { cfg: TalkCfg }) {
     if (ph === 'post' && id === turn.post) { give(id); setLove((n) => n + 1); if (turn.thanks) speak(turn.thanks, 700); done(); return true }
     return false
   }
-  const near = (px: number, py: number) => Math.hypot(px - F.x, (py - F.y) * 0.75) < F.w
+  const near = (px: number, py: number) => Math.hypot(px - G.x, (py - G.y) * 0.75) < G.w
   const drop = (id: string, px: number, py: number) => {
     if (!near(px, py)) return void sfx.tap()   // 제자리로 돌아간다
     if (free) { give(id); setLove((n) => n + 1); speak('Thank you!', 600); return }
@@ -85,8 +86,9 @@ export function Talk({ i, next, cfg }: SceneProps & { cfg: TalkCfg }) {
   return <>
     <div className="slay2">{L.bg}
       {L.deco.map((d, n) => <div key={n} className="sdeco" style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.w}%`, zIndex: d.z }}>{d.pic}</div>)}
+      {L.to && <Thing id="to" x={G.x} y={G.y} w={G.w} z={L.to.z ?? 55} label={L.to.name} cls={wantPost ? 'want' : ''} onTap={() => { sfx.tap(); bump('to') }}><span key={hop.to ?? 0} className={hop.to ? 'shop' : ''}>{L.to.pic}</span></Thing>}
       <Thing id="friend" x={F.x} y={F.y} w={F.w} label="친구" cls={`tall ${wantPre && turn!.pre === 'friend' ? 'call' : ''}`} onTap={tapFriend}><span key={hop.friend ?? 0} className={hop.friend ? 'shop' : ''}>{F.pic}</span></Thing>
-      {Object.entries(L.items).map(([id, it]) => { const g = given.indexOf(id), [x, y] = g >= 0 ? [F.x - F.w * 0.55 + g * 5, F.y + F.w * 0.42] : [it.x, it.y]
+      {Object.entries(L.items).map(([id, it]) => { const g = given.indexOf(id), [x, y] = g >= 0 ? (L.to ? [G.x - G.w * 0.25 + g * G.w * 0.25, G.y - G.w * 0.12] : [F.x - F.w * 0.55 + g * 5, F.y + F.w * 0.42]) : [it.x, it.y]
         const want = (wantPre && turn!.pre === id) || (wantPost && turn!.post === id)
         return <Thing key={id} id={id} x={x} y={y} w={g >= 0 ? it.w * 0.8 : it.w} z={g >= 0 ? 60 : undefined} glide label={it.name} drag={g < 0 && (want || free)} cls={want ? 'call' : ''} onTap={() => { sfx.tap(); bump(id) }} onDrop={(px, py) => drop(id, px, py)}><span key={hop[id] ?? 0} className={hop[id] ? 'shop' : ''}>{it.pic}</span></Thing> })}
       {love > 0 && <div key={love} className="sheart" style={{ left: `${F.x - 4.5}%`, top: `${F.y - F.w * 0.9}%` }} />}

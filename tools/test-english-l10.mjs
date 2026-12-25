@@ -52,16 +52,32 @@ const orderDay = async (n, words, sent) => {
   ok(`${n}일째: 마음대로 칸에서는 카드 자리를 서로 바꿀 수 있다`, await near(T(words[2]), T('slot-0')) && await near(T(words[0]), T('slot-2')))
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
+/** 역할놀이 날: 다른 말을 골라 보고, 차례대로 말하고, 물건을 건넬 곳(to: 바구니, 없으면 친구)에 끌어다 놓는다 */
+const talkDay = async (n, words, turns, sent, to = 'friend') => {
+  const id = await day(n); await chips(words); await phase(1)
+  for (let k = 0; k < turns.length; k++) {
+    const t = turns[k]; await phase(1 + k); await p.sleep(2400)
+    if (t.pre === 'friend') await p.tap(T('friend')); else if (t.pre) await p.drag(T(t.pre), await p.at(T(to)))
+    await p.sleep(1600)
+    if (!k) { const other = words.find((w) => w !== t.w); await p.tap(C(other)); await p.sleep(2400); ok(`${n}일째: 다른 말을 골라도 넘어가지 않는다 (꾸중 없이 다시 묻는다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'")) }
+    await p.tap(C(t.w)); await p.sleep(1900); ok(`${n}일째: ${t.w} 를 고르면 친구가 대답한다`, await has('.stalk')); if (!k) await p.shot(`l10_${W}_${n}_talk`)
+    if (t.post) { await p.sleep(1200); ok(`${n}일째: 이제 ${t.post} 를 담을 차례다 (반짝인다)`, await has(T(t.post) + '.call')); await p.drag(T(t.post), await p.at(T(to))); await p.sleep(900); ok(`${n}일째: ${t.post} 가 ${to} 에 들어간다`, await (async () => { const [x, y] = await p.at(T(t.post)), [u, v] = await p.at(T(to)); return Math.hypot(x - u, y - v) < W * 0.07 })()) }
+    await phase(2 + k, 9000); await p.sleep(400)
+  }
+  await p.sleep(1500); await p.shot(`l10_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(2 + turns.length)
+  await p.sleep(1500); await p.tap(C(turns[1].w)); await p.sleep(2200); ok(`${n}일째: 마음대로 칸에서 말하면 친구가 대답한다`, await has('.stalk'))
+  e = await E(); ok(`${n}일째: 낱말 셋을 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) await find(1, ['shop', 'market', 'bakery'], ['market', 'shop', 'bakery'], 'bakery')
 if (go(2)) await find(2, ['farmer', 'chef', 'artist'], ['artist', 'farmer', 'chef'], 'chef')
 if (go(3)) await find(3, ['doctor', 'firefighter', 'driver'], ['firefighter', 'doctor', 'driver'], 'driver')
 if (go(4)) await review(4)
-if (go(5)) await find(5, ['lemon', 'grape', 'peach'], ['grape', 'lemon', 'peach'], 'peach')
+if (go(5)) await talkDay(5, ['grape', 'lemon', 'peach'], [{ w: 'grape', post: 'grape' }, { w: 'lemon', post: 'lemon' }, { w: 'peach', post: 'peach' }], 'peach', 'to')
 if (go(6)) await find(6, ['picnic', 'basket', 'blanket'], ['blanket', 'basket', 'picnic'], 'picnic')
-if (go(7)) await find(7, ['choose', 'make', 'give'], ['give', 'choose', 'make'], 'make')
+if (go(7)) await orderDay(7, ['choose', 'make', 'give'], 'make')
 if (go(8)) await review(8)
 if (go(9)) await orderDay(9, ['pack', 'carry', 'visit'], 'pack')
-if (go(10)) await find(10, ['fast', 'slow', 'quiet'], ['slow', 'quiet', 'fast'], 'fast')
+if (go(10)) await rubDay(10, ['fast', 'slow', 'quiet'], ['slow', 'quiet', 'fast'], 'fast')
 if (go(11)) await review(11)
 if (go(12)) await rubDay(12, ['loud', 'gentle', 'careful'], ['gentle', 'loud', 'careful'], 'gentle')
 if (go(13)) await find(13, ['favorite', 'different', 'same'], ['same', 'different', 'favorite'], 'favorite')

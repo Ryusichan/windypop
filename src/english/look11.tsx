@@ -11,6 +11,7 @@ import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
 import { orderLook } from './Order'
+import type { TalkLook } from './Talk'
 
 const YARD = wall(artSrc('l10-yard-bg') ? 'l10-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l10-room-bg') ? 'l10-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l10-' + w, PICS[w])
@@ -29,15 +30,9 @@ export const JOBS1 = row(['farmer', 'chef', 'artist'])
 /* ── 3일째: 의사·소방관·운전사 ── */
 export const JOBS2 = row(['doctor', 'firefighter', 'driver'])
 export const REVIEW1 = shelf(['shop', 'market', 'bakery', 'farmer', 'chef', 'artist', 'doctor', 'firefighter', 'driver'], FIVE, 13)
-/* ── 5일째: 레몬·포도·복숭아 ── */
-export const FRUIT = shelf(['lemon', 'grape', 'peach'], THREE, 16)
 /* ── 6일째: 소풍·바구니·담요 ── */
 export const OUTING = row(['picnic', 'basket', 'blanket'], 18, 62)
-/* ── 7일째: 고르고, 만들고, 준다 ── */
-export const ACTS = shelf(['choose', 'make', 'give'], THREE, 16)
 export const REVIEW2 = shelf(['lemon', 'grape', 'peach', 'picnic', 'basket', 'blanket', 'choose', 'make', 'give'], FIVE, 13)
-/* ── 10일째: 빨라·느려·조용해 ── */
-export const SPEED = shelf(['fast', 'slow', 'quiet'], THREE, 16)
 export const REVIEW3 = shelf(['carry', 'pack', 'visit', 'fast', 'slow', 'quiet'], [20, 50, 80], 14)
 /* ── 12일째: 카드를 골라 강아지를 문지르면 시끄럽게 짖거나(loud), 살살 쓰다듬어 하트가 나거나(gentle), 조심조심 반짝인다(careful) (문질러 하기 틀) ── */
 const SMALL = pic('l2-table', ph('table', 1))
@@ -69,3 +64,26 @@ export const MYPICNIC = {
 /* ── 9일째: 이야기판에 소풍 준비 차례대로 카드를 끌어다 놓는다 (순서 맞추기 틀) ── */
 const READYW = ['pack', 'carry', 'visit']
 export const READYORDER = orderLook(ROOM, READYW, READYW.map(item))
+/* ── 7일째: 과일을 고르고, 케이크를 만들고, 친구에게 준다. 이야기판에 차례대로 카드를 놓는다 (순서 맞추기 틀) ── */
+const ACTSW = ['choose', 'make', 'give']
+export const ACTSORDER = orderLook(ROOM, ACTSW, ACTSW.map(item))
+/* ── 5일째: 과일 가게. 가게 친구가 무엇을 원하냐고 물으면 말하고, 탁자 위 과일을 내 바구니에 담는다 (역할놀이 틀) ── */
+const STALL = TOP(74, 40), onStall = (w: string, x: number) => ({ x, y: on(w, STALL, 9), w: 9, name: NAME[w], pic: item(w) })
+export const FRUITSHOP: TalkLook = {
+  bg: ROOM, friend: { x: 56, y: 57, w: 20, pic: pic('l8-friend', PICS.friend) }, deco: [{ x: 26, y: 74, w: 40, z: 2, pic: SMALL }],
+  items: { grape: onStall('grape', 14), lemon: onStall('lemon', 26), peach: onStall('peach', 38) },
+  to: { x: 84, y: on('basket', 79, 15), w: 15, name: '내 바구니', pic: item('basket') },
+}
+/* ── 10일째: 카드를 골라 토끼를 문지르면 휙 달리거나(fast: 뒤로 빠른 줄), 엉금엉금 걷거나(slow: 느린 발자국), 살금살금 다닌다(quiet: 작은 동그라미) (문질러 하기 틀) ── */
+const BUN = pic('l10-rabbit', PICS.rabbit)
+const dot = (x: number, y: number, r: number, o: number) => <circle key={x} cx={x} cy={y} r={r} fill="#b9a7f5" opacity={o} />
+const BUNS: Record<string, ReactNode> = {
+  fast: over(BUN, <path d="M2 46h16M0 58h20M4 70h14" fill="none" stroke="#7ec8f0" strokeWidth="4" strokeLinecap="round" />),
+  slow: over(BUN, <>{[6, 17, 28].map((x, k) => <ellipse key={x} cx={x} cy={93 - (k % 2) * 5} rx="4.500" ry="3" fill="#b98a62" opacity={0.45 + k * 0.2} />)}</>),
+  quiet: over(BUN, <>{dot(86, 30, 2.5, 0.5)}{dot(91, 20, 3.5, 0.7)}{dot(96, 9, 4.5, 0.9)}</>),
+}
+export const SPEED = {
+  bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: SMALL }, { x: 70, y: 80, w: 44, z: 2, pic: SMALL }] as Deco[],
+  target: { x: 70, y: on('rabbit', TOP(80, 44), 22), w: 22, name: '토끼', draw: (did: string[]) => BUNS[did[did.length - 1]] ?? BUN },
+  tools: cards(['fast', 'slow', 'quiet']),
+}
