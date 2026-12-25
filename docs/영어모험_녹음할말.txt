@@ -1113,3 +1113,6 @@ The rabbit is quiet.
 First, write a story.
 Next, read the story.
 Last, tell a friend.
+This is a seed.
+The root grows down.
+The stem grows up.

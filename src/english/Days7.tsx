@@ -1,5 +1,5 @@
 // 7단계 "정원과 하루"(L07, 85~98일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
-// 2·7·9일은 문질러 하기(Rub): 날씨·씨앗·하루 때 카드를 고른 다음 창문이나 화분을 문지르면 바뀐다.
+// 2·3·6·7·9일은 문질러 하기(Rub): 날씨·씨앗·하루 때 카드를 고른 다음 창문이나 화분, 유리병을 문지르면 바뀐다. 6일 유리병은 씨앗·뿌리·줄기가 차례로 쌓인다.
 // 10·12일은 순서 맞추기(Order): 하루 일·끼니 카드를 벽 이야기판의 첫째·다음·마지막 칸에 끌어다 놓는다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look8.tsx.
 // 13일째의 어제·오늘·내일은 그림 카드일 뿐이다. 달력도 출석도 없다.
@@ -21,16 +21,16 @@ const DO: Record<string, string> = { plant: 'Plant a seed.', grow: 'Grow, grow, 
 const ALL = { ...SEEN, ...IT, ...DO }
 const FIND: Record<string, FindCfg> = {
   L07D01: { look: SKY, meet: true, tray: true, line: SEEN, asks: ['cloud', 'moon', 'sun'], sentence: { s: 'I see the sun.', w: 'sun' }, say: { meet: MEET7('하늘을 올려다봐!', 'Look up at the sky!'), ask: LISTEN, sent: SEE } },
-  L07D03: { look: DAYSKY, meet: true, tray: true, line: IT, asks: ['rainy', 'cloudy', 'sunny'], sentence: { s: 'It is sunny.', w: 'sunny' }, say: { meet: MEET7('날씨 그림이 석 장 있어!', 'Three weather pictures!'), ask: LISTEN, sent: ['오늘 날씨는 어떨까? 맞는 것을 눌러 줘!', 'How is the weather? Tap the right one.'] } },
   L07D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L07D05: { look: TEMP, meet: true, tray: true, line: IT, asks: ['hot', 'warm', 'cold'], sentence: { s: 'It is cold.', w: 'cold' }, say: { meet: MEET7('덥고, 춥고, 따뜻해!', 'Hot, cold and warm!'), ask: LISTEN, sent: WHAT } },
-  L07D06: { look: PLANT, meet: true, tray: true, asks: ['stem', 'seed', 'root'], sentence: { s: 'I see a seed.', w: 'seed' }, say: { meet: MEET7('정원에 왔어!', "We're in the garden!"), ask: LISTEN, sent: SEE } },
   L07D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L07D11: { look: REVIEW3, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L07D13: { look: DATES, meet: true, tray: true, line: DO, asks: ['today', 'yesterday', 'tomorrow'], sentence: { s: 'See you tomorrow.', w: 'tomorrow' }, say: { meet: MEET7('어제, 오늘, 내일 카드야!', 'Yesterday, today and tomorrow!'), ask: LISTEN, sent: ['언제 또 만날까? 맞는 것을 눌러 줘!', 'When do we meet again? Tap the right one.'] } },
 }
 const RUB_FREE: Line = ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.']
 const RUB: Record<string, RubCfg> = {
+  L07D03: { look: DAYSKY, words: ['sunny', 'cloudy', 'rainy'], asks: ['rainy', 'cloudy', 'sunny'], line: IT, sentence: { s: 'It is sunny.', w: 'sunny' }, say: { ask: ['오늘 날씨를 바꿔 보자! 들리는 날씨를 고른 다음, 창문을 쓱쓱 문질러 봐.', "Let's change today's weather! Pick the weather you hear, then rub the window."], free: RUB_FREE } },
+  L07D06: { look: PLANT, words: ['seed', 'root', 'stem'], asks: ['seed', 'root', 'stem'], line: { seed: 'This is a seed.', root: 'The root grows down.', stem: 'The stem grows up.' }, sentence: { s: 'I see a seed.', w: 'seed' }, say: { ask: ['유리병 속 씨앗을 키워 보자! 들리는 것을 고른 다음, 병을 쓱쓱 문질러 봐.', "Let's grow a seed in the jar! Pick the one you hear, then rub the jar."], free: RUB_FREE } },
   L07D02: { look: WEATHER, words: ['rain', 'snow', 'wind'], asks: ['rain', 'snow', 'wind'], line: SEEN, sentence: { s: 'I see snow.', w: 'snow' }, say: { ask: ['마을 날씨를 바꿔 보자! 들리는 날씨를 고른 다음, 창문을 쓱쓱 문질러 봐.', "Let's change the weather! Pick the weather you hear, then rub the window."], free: RUB_FREE } },
   L07D07: { look: GARDEN, words: ['plant', 'grow', 'pick'], asks: ['plant', 'grow', 'pick'], line: DO, sentence: { s: 'Plant a seed.', w: 'plant' }, say: { ask: ['꽃을 키워 보자! 들리는 것을 고른 다음, 화분을 쓱쓱 문질러 봐.', "Let's grow a flower! Pick the one you hear, then rub the pot."], free: RUB_FREE } },
   L07D09: { look: TIME, words: ['morning', 'afternoon', 'night'], asks: ['morning', 'afternoon', 'night'], line: IT, sentence: { s: 'It is night.', w: 'night' }, say: { ask: ['하늘을 바꿔 보자! 들리는 때를 고른 다음, 창문을 쓱쓱 문질러 봐.', "Let's change the sky! Pick the time you hear, then rub the window."], free: RUB_FREE } },

@@ -18,8 +18,6 @@ const NAME: Record<string, string> = { sun: '해', moon: '달', cloud: '구름',
 const thing = (w: string, home: [number, number], size: number, more: Partial<FThing> = {}): FThing => ({ id: w, w, name: NAME[w], pic: item(w), size, home, ...more })
 /** 하늘에 셋이 떠 있다 (해·달·구름·비·눈·바람) */
 const sky = (ws: string[], size = 18): FindLook => ({ cls: 'room', bg: YARD, things: ws.map((w, k) => thing(w, [22 + k * 28, 36], size)) })
-/** 풀밭에 셋이 나란히 있다 */
-const row = (ws: string[], size = 17, y = 61): FindLook => ({ cls: 'room', bg: YARD, things: ws.map((w, k) => thing(w, [22 + k * 28, y], size)) })
 /** 선반 두 줄에 늘어놓는다. 셋이면 아랫줄에만 놓는다 (휴대폰 가로에서 문장 칸이 윗줄을 가리기 때문) */
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = ws.length > 3 ? grid(xs, ROW) : xs.map((x) => [x, ROW[1]]); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
 const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
@@ -50,13 +48,17 @@ export const WEATHER = {
   target: { x: 70, y: 46, w: 40, name: '창문', draw: (did: string[]) => SKYS[did[did.length - 1]] ?? WINDOW('#bfe6fb', null) },
   tools: cards(['rain', 'snow', 'wind']),
 }
-/* ── 3일째: 날씨 그림 석 장 ── */
-export const DAYSKY = shelf(['sunny', 'rainy', 'cloudy'], THREE, 16)
+/* ── 3일째: 맑은 날·흐린 날·비 오는 날 카드를 골라 창문을 문지르면 하늘이 바뀐다 (문질러 하기 틀) ── */
+const cloud = (x: number, y: number, c: string) => <path key={x} d={`M${x} ${y}a8 8 0 0 1 14-4 7 7 0 0 1 12 6H${x - 2}z`} fill={c} />
+const DAYSKYS: Record<string, ReactNode> = {
+  sunny: WINDOW('#a9dcf8', <><circle cx="70" cy="24" r="9" fill="#ffd166" />{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M70 10v-4" stroke="#ffd166" strokeWidth="3" strokeLinecap="round" transform={`rotate(${a} 70 24)`} />)}</>),
+  cloudy: WINDOW('#cfdbe6', <>{cloud(18, 26, '#eef3f8')}{cloud(46, 20, '#f6f8fb')}{cloud(66, 30, '#e4ebf2')}</>),
+  rainy: SKYS.rain,
+}
+export const DAYSKY = { ...WEATHER, target: { ...WEATHER.target, draw: (did: string[]) => DAYSKYS[did[did.length - 1]] ?? WINDOW('#bfe6fb', null) }, tools: cards(['sunny', 'cloudy', 'rainy']) }
 export const REVIEW1 = shelf(['sun', 'moon', 'cloud', 'rain', 'snow', 'wind', 'sunny', 'rainy', 'cloudy'], FIVE, 13)
 /* ── 5일째: 덥고 춥고 따뜻한 것 ── */
 export const TEMP = shelf(['hot', 'cold', 'warm'], THREE, 16)
-/* ── 6일째: 정원의 씨앗·뿌리·줄기 ── */
-export const PLANT = row(['seed', 'root', 'stem'])
 /* ── 7일째: 화분에 씨앗을 심고(plant), 물을 주어 키우고(grow), 꽃을 딴다(pick) (문질러 하기 틀) ── */
 const POT = (kids: ReactNode) => svg('0 0 100 100', <>{kids}<path d="M26 66h48l-6 28H32z" fill="#f3b48f" /><rect x="22" y="60" width="56" height="10" rx="5" fill="#e89f78" /><ellipse cx="50" cy="61" rx="24" ry="4" fill="#a9744a" /></>)
 const BLOOM = <><circle cx="50" cy="16" r="7" fill="#ffd166" />{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="50" cy="5" rx="6" ry="8" fill="#ff9db5" transform={`rotate(${a} 50 16)`} />)}<circle cx="50" cy="16" r="6" fill="#ffd166" /></>
@@ -70,6 +72,18 @@ export const GARDEN = {
   bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: TABLE }, { x: 70, y: 80, w: 44, z: 2, pic: TABLE }] as Deco[],
   target: { x: 70, y: 52, w: 30, name: '화분', draw: (did: string[]) => POTS[did[did.length - 1]] ?? POT(null) },
   tools: cards(['plant', 'grow', 'pick']),
+}
+/* ── 6일째: 흙이 보이는 유리병. 씨앗·뿌리·줄기 카드를 골라 문지르면 차례로 생긴다 (문질러 하기 틀). 한 번 생긴 것은 그대로 남는다 ── */
+const JAR = (did: string[]) => svg('0 0 100 100', <>
+  <rect x="24" y="14" width="52" height="80" rx="10" fill="#eaf6fd" stroke="#cfe6f4" strokeWidth="3" /><rect x="27" y="52" width="46" height="39" rx="7" fill="#b98a62" />
+  {did.includes('root') && <path d="M50 66c-2 6-6 10-10 14M50 66c1 7 1 12 0 18M50 66c3 6 7 9 11 12" fill="none" stroke="#f3e2c4" strokeWidth="2.600" strokeLinecap="round" />}
+  {did.includes('stem') && <><path d="M50 64V26" stroke="#63b97f" strokeWidth="4.500" strokeLinecap="round" /><path d="M50 40c-9 0-14-5-15-12 9 0 14 4 15 12zM50 34c9 0 14-5 15-12-9 0-14 4-15 12z" fill="#8fd6a2" /></>}
+  {did.includes('seed') && <ellipse cx="50" cy="64" rx="6" ry="4.500" fill="#7a4e2e" />}
+  <rect x="21" y="10" width="58" height="9" rx="4.500" fill="#f3b48f" /></>)
+export const PLANT = {
+  bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: TABLE }, { x: 70, y: 80, w: 44, z: 2, pic: TABLE }] as Deco[],
+  target: { x: 70, y: on('jar', TOP(80, 44), 26), w: 26, name: '유리병', draw: JAR },
+  tools: cards(['seed', 'root', 'stem']),
 }
 export const REVIEW2 = shelf(['hot', 'cold', 'warm', 'seed', 'root', 'stem', 'plant', 'grow', 'pick'], FIVE, 13)
 /* ── 9일째: 아침·낮·밤 카드를 골라 창문을 문지르면 하늘이 바뀐다 (문질러 하기 틀) ── */
