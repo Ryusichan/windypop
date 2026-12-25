@@ -17,15 +17,12 @@ const YARD = wall(artSrc('l10-yard-bg') ? 'l10-yard-bg' : 'l2-yard-bg', '#dff1fc
 const item = (w: string) => pic('l10-' + w, PICS[w])
 const NAME: Record<string, string> = { shop: '가게', market: '시장', bakery: '빵집', farmer: '농부', chef: '요리사', artist: '화가', doctor: '의사', firefighter: '소방관', driver: '운전사', lemon: '레몬', grape: '포도', peach: '복숭아', picnic: '소풍', basket: '바구니', blanket: '담요', choose: '고르기', make: '만들기', give: '주기', carry: '나르기', pack: '싸기', visit: '찾아가기', fast: '빨라', slow: '느려', quiet: '조용해', loud: '시끄러워', gentle: '살살', careful: '조심조심', favorite: '제일 좋아하는 것', different: '달라', same: '같아' }
 const thing = (w: string, home: [number, number], size: number, more: Partial<FThing> = {}): FThing => ({ id: w, w, name: NAME[w], pic: item(w), size, home, ...more })
-/** 풀밭에 셋이 나란히 서 있다 */
-const row = (ws: string[], size = 18, y = 60): FindLook => ({ cls: 'room', bg: YARD, things: ws.map((w, k) => thing(w, [22 + k * 28, y], size)) })
 /** 선반 두 줄에 늘어놓는다. 셋이면 아랫줄에만 놓는다 (휴대폰 가로에서 문장 칸이 윗줄을 가리기 때문) */
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = ws.length > 3 ? grid(xs, ROW) : xs.map((x) => [x, ROW[1]]); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
 const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
 /* ── 1일째: 가게·시장·빵집 ── */
 /* ── 2일째: 농부·요리사·화가 ── */
-export const JOBS1 = row(['farmer', 'chef', 'artist'])
 /* ── 3일째: 의사·소방관·운전사 ── */
 export const REVIEW1 = shelf(['shop', 'market', 'bakery', 'farmer', 'chef', 'artist', 'doctor', 'firefighter', 'driver'], FIVE, 13)
 /* ── 6일째: 소풍·바구니·담요 ── */
@@ -103,3 +100,15 @@ function meetRow(ws: string[], size: number): PlaceLook {
 }
 /* ── 3일째: 친구를 끌어 의사·소방관·운전사에게 데려가 소개한다 (자리에 놓기 틀) ── */
 export const JOBS2 = meetRow(['doctor', 'firefighter', 'driver'], 17)
+/* ── 2일째: 농부·요리사·화가 카드를 골라 풀밭의 친구를 문지르면 그 일의 물건이 곁에 생긴다 (문질러 하기 틀) ── */
+const PAL = pic('l8-friend', PICS.friend)
+const JOBX: Record<string, ReactNode> = {
+  farmer: over(PAL, <><path d="M10 88c2-14 6-22 6-22M18 88c0-12-2-20-2-20" stroke="#9bd18a" strokeWidth="2.500" strokeLinecap="round" /><path d="M80 70l10 18" stroke="#ff9f6b" strokeWidth="7" strokeLinecap="round" /><path d="M80 70l-4-6M80 70l2-7M80 70l6-4" stroke="#7fcf9a" strokeWidth="2.200" strokeLinecap="round" /></>),
+  chef: over(PAL, <><path d="M6 40a6 6 0 0 1 6-8 7 7 0 0 1 12 0 6 6 0 0 1 6 8z" fill="#fff" stroke="#f0e3dc" strokeWidth="1.500" /><rect x="10" y="40" width="16" height="6" rx="2" fill="#fff" stroke="#f0e3dc" strokeWidth="1.500" /><path d="M86 60v26" stroke="#c9a27e" strokeWidth="3" strokeLinecap="round" /><ellipse cx="86" cy="58" rx="5" ry="7" fill="#d9c49a" /></>),
+  artist: over(PAL, <><path d="M76 74c0-10 10-16 18-12 6 3 4 10-2 10-4 0-4 6 0 8-8 6-16 2-16-6z" fill="#f6dcb8" /><circle cx="82" cy="70" r="2.500" fill="#ff8fa3" /><circle cx="88" cy="66" r="2.500" fill="#7fbde6" /><circle cx="84" cy="80" r="2.500" fill="#ffd166" /><path d="M8 88l14-22" stroke="#c9a27e" strokeWidth="2.600" strokeLinecap="round" /><path d="M22 66l3-4" stroke="#b79cf0" strokeWidth="4" strokeLinecap="round" /></>),
+}
+export const JOBS1 = {
+  bg: YARD, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: SMALL }] as Deco[],
+  target: { x: 70, y: 53.5, w: 24, name: '친구', draw: (did: string[]) => JOBX[did[did.length - 1]] ?? PAL },
+  tools: cards(['farmer', 'chef', 'artist']),
+}

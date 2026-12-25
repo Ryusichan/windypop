@@ -19,13 +19,12 @@ const NAME: Record<string, string> = { aunt: '이모', uncle: '삼촌', cousin: 
 const thing = (w: string, home: [number, number], size: number, more: Partial<FThing> = {}): FThing => ({ id: w, w, name: NAME[w], pic: item(w), size, home, ...more })
 /** 선반 두 줄에 늘어놓는다. 셋이면 아랫줄에만 놓는다 (휴대폰 가로에서 문장 칸이 윗줄을 가리기 때문) */
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = ws.length > 3 ? grid(xs, ROW) : xs.map((x) => [x, ROW[1]]); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
-const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
+const FIVE = [14, 32, 50, 68, 86]
 
 /* ── 1일째: 이모·삼촌·사촌 ── */
 /* ── 2일째: 생일 케이크·잔치 고깔·선물 ── */
 export const REVIEW1 = shelf(['aunt', 'uncle', 'cousin', 'birthday', 'party', 'gift', 'candle', 'balloon', 'invitation'], FIVE, 13)
 /* ── 5일째: 음악·노래·북 ── */
-export const MUSIC = shelf(['music', 'song', 'drum'], THREE, 16)
 /* ── 문질러 하는 날(6·9일): 낱말 카드는 왼쪽 탁자 위에, 오른쪽 친구를 문지르면 바뀐다 ── */
 const SMALL = pic('l2-table', ph('table', 1))
 const cards = (ws: string[]) => ws.map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) }))
@@ -117,3 +116,10 @@ function meetRow(ws: string[], size: number): PlaceLook {
 }
 /* ── 1일째: 친구를 끌어 이모·삼촌·사촌에게 데려가 소개한다 (자리에 놓기 틀) ── */
 export const KIN = meetRow(['aunt', 'uncle', 'cousin'], 17)
+/* ── 5일째: 북·노래·음악 카드를 골라 풀밭의 친구를 문지르면 북을 치고, 노래하고, 음악이 흐른다 (문질러 하기 틀) ── */
+const MUSICS: Record<string, ReactNode> = {
+  drum: over(FRIEND, <><ellipse cx="84" cy="80" rx="12" ry="5" fill="#ffd1dc" /><path d="M72 80v10a12 5 0 0 0 24 0V80" fill="#ff8fa3" /><path d="M74 62l8 14M96 60l-8 16" stroke="#c9a27e" strokeWidth="2.600" strokeLinecap="round" /><path d="M70 54l-5-4M98 52l5-4" stroke="#ffd166" strokeWidth="2.400" strokeLinecap="round" /></>),
+  song: over(FRIEND, <>{note(14, 30, '#b79cf0')}{note(84, 24, '#ff8fa3')}</>),
+  music: over(FRIEND, <><rect x="4" y="62" width="22" height="16" rx="4" fill="#b8e0f6" /><circle cx="11" cy="70" r="4" fill="#7fbde6" /><rect x="17" y="66" width="6" height="2.500" rx="1" fill="#fff" />{note(30, 46, '#7fbde6')}{note(84, 30, '#b79cf0')}{note(90, 56, '#ffd166')}</>),
+}
+export const MUSIC = { ...JOIN, target: { ...JOIN.target, draw: (did: string[]) => MUSICS[did[did.length - 1]] ?? FRIEND }, tools: cards(['drum', 'song', 'music']) }

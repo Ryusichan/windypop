@@ -53,7 +53,7 @@ if (go(3)) await place(3, ['block', 'bridge', 'stairs'], ['bridge', 'stairs', 'b
 if (go(4)) await review(4)
 if (go(5)) await place(5, ['slide', 'playground', 'swing'], ['slide', 'swing', 'playground'], 'swing')
 if (go(6)) await place(6, ['park', 'garden', 'path'], ['garden', 'path', 'park'], 'park')
-if (go(7)) await find(7, ['tree', 'grass', 'leaf'], ['grass', 'leaf', 'tree'], 'tree')
+if (go(7)) await rubDay(7, ['grass', 'tree', 'leaf'], ['grass', 'tree', 'leaf'], 'tree')
 if (go(8)) await review(8)
 if (go(9)) await place(9, ['left', 'right', 'straight'], ['right', 'straight', 'left'], 'left')
 if (go(10)) await place(10, ['beside', 'behind', 'between'], ['behind', 'between', 'beside'], 'beside')

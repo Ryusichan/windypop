@@ -1,6 +1,6 @@
 // 6단계 "내가 만드는 마을"(L06, 71~84일째)의 장면 놀이. 새 틀 없이 찾기(Find)·자리에 놓기(Place)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
 // 1·3·5·6일은 자리에 놓기(Place): 친구를 끌어 집·성·탑, 블록·다리·계단, 놀이터, 공원·정원·길로 데려간다.
-// 2일은 문질러 하기(Rub): 벽·지붕·문 카드를 골라 빈 땅을 문지르면 집이 차례로 지어진다.
+// 2·7일은 문질러 하기(Rub): 벽·지붕·문, 풀·나무·나뭇잎 카드를 골라 빈 땅을 문지르면 차례로 생긴다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look7.tsx.
 import type { ReactNode } from 'react'
 import type { SceneProps } from './kit'
@@ -17,12 +17,12 @@ const WAY: Record<string, string> = { left: 'Turn left.', right: 'Turn right.', 
 const DOG_AT: Record<string, string> = { beside: 'The dog is beside the tree.', behind: 'The dog is behind the tree.', between: 'The dog is between the trees.' }
 const FIND: Record<string, FindCfg> = {
   L06D04: { look: REVIEW1, meet: false, asks: 5, say: { ask: SHELF } },
-  L06D07: { look: NATURE, meet: true, tray: true, asks: ['grass', 'leaf', 'tree'], sentence: { s: 'There is a tree.', w: 'tree' }, say: { meet: MEET6('마을에 초록빛이 가득해!', 'The village is so green!'), ask: LISTEN, sent: THERE } },
   L06D08: { look: REVIEW2, meet: false, asks: 5, say: { ask: SHELF } },
   L06D11: { look: REVIEW3, meet: false, asks: 5, line: { ...WAY, beside: 'Beside!', behind: 'Behind!', between: 'Between!' }, say: { ask: SHELF } },
   L06D13: { look: SIZES, meet: true, tray: true, line: { tall: 'A tall tower.', wide: 'A wide road.', narrow: 'A narrow road.' }, asks: ['wide', 'narrow', 'tall'], sentence: { s: 'A tall tower.', w: 'tall' }, say: { meet: MEET6('크기가 서로 달라!', 'They are different sizes!'), ask: LISTEN, sent: WHAT } },
 }
 const RUB: Record<string, RubCfg> = {
+  L06D07: { look: NATURE, words: ['grass', 'tree', 'leaf'], asks: ['grass', 'tree', 'leaf'], line: { grass: 'The grass is green.', tree: 'There is a tree.', leaf: 'A leaf falls down.' }, sentence: { s: 'There is a tree.', w: 'tree' }, say: { ask: ['빈 땅을 초록으로 꾸며 보자! 들리는 것을 고른 다음, 땅을 쓱쓱 문질러 봐.', "Let's make the ground green! Pick the one you hear, then rub the ground."], free: ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.'] } },
   L06D02: { look: PARTS, words: ['wall', 'roof', 'gate'], asks: ['wall', 'roof', 'gate'], line: { wall: 'Build the wall.', roof: 'Put on the roof.', gate: 'Open the gate.' }, sentence: { s: 'Open the gate.', w: 'gate' }, say: { ask: ['집을 지어 보자! 들리는 것을 고른 다음, 빈 땅을 쓱쓱 문질러 봐.', "Let's build a house! Pick the one you hear, then rub the empty ground."], free: ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.'] } },
 }
 const PLACE: Record<string, PlaceCfg> = {

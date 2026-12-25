@@ -29,8 +29,6 @@ export const LINK: PlaceLook = {
 }
 export const REVIEW1 = shelf(['house', 'castle', 'tower', 'wall', 'roof', 'gate', 'block', 'bridge', 'stairs'], [14, 32, 50, 68, 86], 13)
 /* ── 5일째: 놀이터 ── */
-/* ── 7일째: 나무, 풀, 풀밭에 떨어진 나뭇잎 ── */
-export const NATURE: FindLook = { cls: 'room', bg: YARD, things: [thing('tree', [24, 53], 26), thing('grass', [54, 64], 15), thing('leaf', [81, 65], 12)] }
 export const REVIEW2 = shelf(['playground', 'slide', 'swing', 'park', 'garden', 'path', 'tree', 'grass', 'leaf'], [14, 32, 50, 68, 86], 13)
 /* ── 9일째: 갈림길에서 강아지를 왼쪽·오른쪽·앞으로 보낸다 (자리에 놓기 틀) ── */
 const ROADS = svg('0 0 100 75', <><rect x="42" y="20" width="16" height="55" rx="5" fill="#f1dcb8" /><rect x="6" y="33" width="88" height="13" rx="6" fill="#f1dcb8" /><path d="M50 26v44M12 39.5h76" stroke="#fff" strokeWidth="1.2" strokeDasharray="4 4" strokeLinecap="round" /></>)
@@ -76,14 +74,17 @@ export const SPACE = goTo(['park', 'garden', 'path'], 20)
 /* ── 2일째: 벽·지붕·문 카드를 골라 풀밭의 빈 땅을 문지르면 차례로 지어진다 (문질러 하기 틀). 한 번 지은 것은 그대로 남는다 ── */
 const SIDE_TABLE = pic('l2-table', ph('table', 1))
 const LOT = svg('0 0 100 20', <ellipse cx="50" cy="10" rx="48" ry="8" fill="#d9c49a" opacity=".7" />)
-/** 빈 땅 위에 지은 것들. 칸 안에서 가운데 자리(%)와 폭(%)으로 놓는다 */
-const PART: Record<string, [number, number, number]> = { wall: [36, 66, 56], roof: [36, 35, 64], gate: [82, 72, 30] }
-const BUILD = (did: string[]) => <div style={{ position: 'relative', width: '100%', paddingTop: '80%' }}>
+/** 빈 땅 위에 차례로 생기는 것들. 칸 안에서 가운데 자리(%)와 폭(%)으로 놓고, order 순서로 겹친다 (뒤의 것이 앞에 그려진다) */
+const stack = (part: Record<string, [number, number, number]>, order: string[]) => (did: string[]) => <div style={{ position: 'relative', width: '100%', paddingTop: '80%' }}>
   <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>{LOT}</div>
-  {(['wall', 'gate', 'roof'] as const).filter((w) => did.includes(w)).map((w) => <div key={w} style={{ position: 'absolute', left: `${PART[w][0]}%`, top: `${PART[w][1]}%`, width: `${PART[w][2]}%`, transform: 'translate(-50%,-50%)' }}>{item(w)}</div>)}
+  {order.filter((w) => did.includes(w)).map((w) => <div key={w} style={{ position: 'absolute', left: `${part[w][0]}%`, top: `${part[w][1]}%`, width: `${part[w][2]}%`, transform: 'translate(-50%,-50%)' }}>{item(w)}</div>)}
 </div>
+const BUILD = stack({ wall: [36, 66, 56], roof: [36, 35, 64], gate: [82, 72, 30] }, ['wall', 'gate', 'roof'])
 export const PARTS = {
   bg: YARD, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: SIDE_TABLE }] as Deco[],
   target: { x: 68, y: 56, w: 42, name: '빈 땅', draw: BUILD },
   tools: (['wall', 'roof', 'gate'] as const).map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) })),
 }
+/* ── 7일째: 풀·나무·나뭇잎 카드를 골라 빈 땅을 문지르면 풀이 돋고, 나무가 서고, 나뭇잎이 떨어진다 (문질러 하기 틀). 생긴 것은 남는다 ── */
+export const NATURE = { ...PARTS, target: { ...PARTS.target, draw: stack({ grass: [62, 80, 40], tree: [36, 60, 54], leaf: [84, 86, 14] }, ['tree', 'grass', 'leaf']) },
+  tools: (['grass', 'tree', 'leaf'] as const).map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) })) }

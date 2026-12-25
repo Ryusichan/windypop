@@ -1,5 +1,5 @@
 // 8단계 "친구와 행복한 잔치"(L08, 99~112일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
-// 6·9·13일은 문질러 하기(Rub): 노래·손뼉·웃음, 기분, 인사 카드를 고른 다음 친구나 인형 얼굴, 창문을 문지르면 바뀐다.
+// 5·6·9·13일은 문질러 하기(Rub): 노래·손뼉·웃음, 기분, 인사 카드를 고른 다음 친구나 인형 얼굴, 창문을 문지르면 바뀐다.
 // 2·7·10·12일은 역할놀이(Talk): 친구와 말을 주고받고 물건을 건넨다.
 // 1일은 자리에 놓기(Place): 친구를 끌어 이모·삼촌·사촌에게 데려가 "This is my aunt." 하고 소개한다.
 // 3일은 세어 담기(Count): 들리는 수만큼 초를 끌어다 탁자 위 케이크에 꽂고 종을 친다.
@@ -15,7 +15,6 @@ import { BDAY, FEAST, GREET, JOIN, KIN, MANNERS, MOOD, MUSIC, REVIEW1, REVIEW2, 
 
 type Line = [string, string]
 const MEET8 = (ko: string, en: string): Line => [ko + ' 하나씩 눌러 봐.', en + ' Tap each one.']
-const LISTEN: Line = ['잘 듣고, 찾아 줘!', 'Listen, and find it!']
 const SHELF: Line = ['선반에서 찾기 놀이를 하자! 잘 듣고 찾아 줘.', "Let's play find-it on the shelf! Listen and find."]
 const MY: Record<string, string> = { aunt: 'This is my aunt.', uncle: 'This is my uncle.', cousin: 'This is my cousin.' }
 const FUN: Record<string, string> = { birthday: 'Happy birthday!', party: "It's a birthday party.", gift: 'A gift for you!', candle: 'I see a candle.', balloon: 'I see a balloon.', invitation: "It's an invitation.", music: 'I like music.', song: 'Sing a song.', drum: 'Play the drum.' }
@@ -25,12 +24,12 @@ const NICE: Record<string, string> = { sorry: "I'm sorry.", excuse_me: 'Excuse m
 const ALL = { ...MY, ...FUN, ...LETS, ...FEEL, ...NICE }
 const FIND: Record<string, FindCfg> = {
   L08D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
-  L08D05: { look: MUSIC, meet: true, tray: true, line: FUN, asks: ['drum', 'song', 'music'], sentence: { s: 'I like music.', w: 'music' }, say: { meet: MEET8('음악회가 열렸어!', "It's a music show!"), ask: LISTEN, sent: ['무엇을 좋아할까? 맞는 것을 눌러 줘!', 'What do you like? Tap the right one.'] } },
   L08D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L08D11: { look: REVIEW3, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
 }
 const RUB_FREE: Line = ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.']
 const RUB: Record<string, RubCfg> = {
+  L08D05: { look: MUSIC, words: ['drum', 'song', 'music'], asks: ['drum', 'song', 'music'], line: FUN, sentence: { s: 'I like music.', w: 'music' }, say: { ask: ['친구와 음악회를 하자! 들리는 것을 고른 다음, 친구를 쓱쓱 문질러 봐.', "Let's have a music show! Pick the one you hear, then rub our friend."], free: RUB_FREE } },
   L08D13: { look: GREET, words: ['good_morning', 'good_afternoon', 'good_night'], asks: ['good_morning', 'good_afternoon', 'good_night'], line: NICE, sentence: { s: 'Good morning, friends!', w: 'good_morning' }, say: { ask: ['창문 하늘을 바꿔 보자! 들리는 인사를 고른 다음, 창문을 쓱쓱 문질러 봐.', "Let's change the sky! Pick the hello you hear, then rub the window."], free: RUB_FREE } },
   L08D06: { look: JOIN, words: ['sing', 'clap', 'laugh'], asks: ['sing', 'clap', 'laugh'], line: LETS, sentence: { s: "Let's sing.", w: 'sing' }, say: { ask: ['친구와 같이 놀자! 들리는 것을 고른 다음, 친구를 쓱쓱 문질러 봐.', "Let's play with our friend! Pick the one you hear, then rub our friend."], free: RUB_FREE } },
   L08D09: { look: MOOD, words: ['tired', 'excited', 'surprised'], asks: ['excited', 'tired', 'surprised'], line: FEEL, sentence: { s: 'I am excited.', w: 'excited' }, say: { ask: ['인형 얼굴을 바꿔 보자! 들리는 기분을 고른 다음, 얼굴을 쓱쓱 문질러 봐.', "Let's change the doll's face! Pick the feeling you hear, then rub the face."], free: RUB_FREE } },

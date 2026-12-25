@@ -75,7 +75,7 @@ const place = async (n, words, asks, sent) => {
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use >= 1)); await end(n, id)
 }
 if (go(1)) await place(1, ['market', 'shop', 'bakery'], ['market', 'shop', 'bakery'], 'bakery')
-if (go(2)) await find(2, ['farmer', 'chef', 'artist'], ['artist', 'farmer', 'chef'], 'chef')
+if (go(2)) await rubDay(2, ['farmer', 'chef', 'artist'], ['artist', 'farmer', 'chef'], 'chef')
 if (go(3)) await place(3, ['doctor', 'firefighter', 'driver'], ['firefighter', 'doctor', 'driver'], 'driver')
 if (go(4)) await review(4)
 if (go(5)) await talkDay(5, ['grape', 'lemon', 'peach'], [{ w: 'grape', post: 'grape' }, { w: 'lemon', post: 'lemon' }, { w: 'peach', post: 'peach' }], 'peach', 'to')

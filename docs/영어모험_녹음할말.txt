@@ -1142,3 +1142,5 @@ Let's go to the town.
 Stand on the block.
 Cross the bridge.
 Go up the stairs.
+The grass is green.
+A leaf falls down.

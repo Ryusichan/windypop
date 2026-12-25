@@ -82,7 +82,7 @@ if (go(1)) await place(1, ['aunt', 'uncle', 'cousin'], ['uncle', 'aunt', 'cousin
 if (go(2)) await talkDay(2, ['birthday', 'gift', 'party'], [{ w: 'birthday', pre: 'friend' }, { w: 'gift', post: 'gift' }, { w: 'party' }], 'party')
 if (go(3)) await countDay(3, ['candle', 'balloon', 'invitation'], [3, 5, 4], 'candle')
 if (go(4)) await review(4)
-if (go(5)) await find(5, ['music', 'song', 'drum'], ['drum', 'song', 'music'], 'music')
+if (go(5)) await rubDay(5, ['drum', 'song', 'music'], ['drum', 'song', 'music'], 'music')
 if (go(6)) await rubDay(6, ['sing', 'clap', 'laugh'], ['sing', 'clap', 'laugh'], 'sing')
 if (go(7)) await talkDay(7, ['like', 'need', 'love'], [{ w: 'like', post: 'cake' }, { w: 'need' }, { w: 'love', pre: 'friend' }], 'like')
 if (go(8)) await review(8)
