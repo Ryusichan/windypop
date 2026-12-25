@@ -25,7 +25,6 @@ const FIND: Record<string, FindCfg> = {
   L10D02: { look: JOBS1, meet: true, tray: true, line: JOB, asks: ['artist', 'farmer', 'chef'], sentence: { s: 'I am a chef.', w: 'chef' }, say: { meet: MEET('일하는 사람들이야!', 'People at work!'), ask: LISTEN, sent: WHO } },
   L10D03: { look: JOBS2, meet: true, tray: true, line: JOB, asks: ['firefighter', 'doctor', 'driver'], sentence: { s: 'This is a driver.', w: 'driver' }, say: { meet: MEET('우리를 돕는 사람들이야!', 'People who help us!'), ask: LISTEN, sent: WHO } },
   L10D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
-  L10D06: { look: OUTING, meet: true, tray: true, line: WANT, asks: ['blanket', 'basket', 'picnic'], sentence: { s: "Let's have a picnic.", w: 'picnic' }, say: { meet: MEET('소풍을 가자!', "Let's go on a picnic!"), ask: LISTEN, sent: WHAT } },
   L10D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L10D11: { look: REVIEW3, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L10D13: { look: PICK, meet: true, tray: true, line: HOW, asks: ['same', 'different', 'favorite'], sentence: { s: 'My favorite color is pink.', w: 'favorite' }, say: { meet: MEET('내가 고르는 말이야!', 'Words for my choice!'), ask: LISTEN, sent: WHAT } },
@@ -40,6 +39,11 @@ const ORDER: Record<string, OrderCfg> = {
 }
 const SHOP = (w: string, ko: string): TalkCfg['turns'][number] => ({ w, cue: 'What do you want?', ko: [`가게 친구가 무엇을 원하냐고 물어. "${ko} 주세요" 하고 말한 다음, 바구니에 담아 줘.`, `The shopkeeper asks what you want. Say it, then put it in your basket.`], reply: 'Here you go!', post: w, thanks: 'Enjoy!' })
 const TALK: Record<string, TalkCfg> = {
+  L10D06: { look: OUTING, words: ['picnic', 'basket', 'blanket'], line: WANT, sentence: { s: "Let's have a picnic.", w: 'picnic' }, free: ['다 했어! 마음대로 말하고 건네 봐. 다 놀면 초록 단추를 눌러.', 'All done! Talk and give things as you like. Tap the green button when you finish.'], turns: [
+    { w: 'picnic', cue: 'What shall we do?', ko: ['친구가 뭐 하고 놀지 물어. "소풍 가자" 하고 말해 줘.', 'Your friend asks what to do. Say a picnic!'], reply: 'Yay! A picnic!' },
+    { w: 'basket', cue: 'Do you have a basket?', ko: ['친구가 바구니가 있냐고 물어. "바구니 있어" 하고 말한 다음, 바구니를 건네줘.', 'Your friend asks for a basket. Say you have one, then give it.'], reply: 'Great!', post: 'basket', thanks: 'Thank you!' },
+    { w: 'blanket', cue: 'Do you have a blanket?', ko: ['친구가 담요가 있냐고 물어. "담요 있어" 하고 말한 다음, 담요를 건네줘.', 'Your friend asks for a blanket. Say you have one, then give it.'], reply: 'Great!', post: 'blanket', thanks: 'Thank you!' },
+  ] },
   L10D05: { look: FRUITSHOP, words: ['grape', 'lemon', 'peach'], line: WANT, sentence: { s: 'I want a peach.', w: 'peach' }, free: ['다 했어! 마음대로 말하고 바구니에 담아 봐. 다 놀면 초록 단추를 눌러.', 'All done! Talk and fill your basket as you like. Tap the green button when you finish.'],
     turns: [SHOP('grape', '포도'), SHOP('lemon', '레몬'), SHOP('peach', '복숭아')] },
 }

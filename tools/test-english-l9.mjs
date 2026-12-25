@@ -51,7 +51,7 @@ if (go(1)) await place(1, ['river', 'mountain', 'forest'], ['river', 'mountain',
 if (go(2)) await place(2, ['sea', 'beach', 'island'], ['sea', 'beach', 'island'], 'island')
 if (go(3)) await place(3, ['train', 'boat', 'bus'], ['train', 'boat', 'bus'], 'bus')
 if (go(4)) await review(4)
-if (go(5)) await find(5, ['map', 'road', 'town'], ['road', 'town', 'map'], 'map')
+if (go(5)) await place(5, ['map', 'road', 'town'], ['map', 'road', 'town'], 'map')
 if (go(6)) await place(6, ['find', 'follow', 'stop'], ['follow', 'stop', 'find'], 'follow')
 if (go(7)) await place(7, ['go', 'come', 'bring'], ['come', 'bring', 'go'], 'come')
 if (go(8)) await review(8)

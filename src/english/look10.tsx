@@ -22,8 +22,6 @@ const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
 /* ── 2일째: 바닷가·바다·섬 ── */
 export const REVIEW1 = shelf(['forest', 'river', 'mountain', 'beach', 'sea', 'island', 'boat', 'train', 'bus'], FIVE, 13)
-/* ── 5일째: 지도·길·마을 ── */
-export const WAYS = shelf(['map', 'road', 'town'], THREE, 16)
 /* ── 6일째: 강아지를 끌어 길을 따라 집까지 가고(follow), 표지판에서 멈추고(stop), 덤불 옆 공을 찾는다(find) (자리에 놓기 틀) ── */
 const svg = (vb: string, kids: ReactNode) => <svg viewBox={vb} style={{ display: 'block', width: '100%' }}>{kids}</svg>
 const PATH = svg('0 0 100 75', <path d="M6 54C24 50 30 62 46 58s26-10 40-6" fill="none" stroke="#f1dcb8" strokeWidth="9" strokeLinecap="round" />)
@@ -82,4 +80,12 @@ export const SHORE: PlaceLook = {
   bg: YARD, mover: { name: '친구', pic: KID, w: 10, home: [33, 71] },
   spots: [{ w: 'beach', x: 17, y: 67 }, { w: 'sea', x: 50, y: 67 }, { w: 'island', x: 83, y: 67 }],
   deco: (['beach', 'sea', 'island'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 74, 21), w: 21, z: 3, pic: item(w) })),
+}
+/* ── 5일째: 친구를 끌어 풀밭에 떨어진 지도를 줍고, 길을 걷고, 길 끝 마을로 간다 (자리에 놓기 틀) ── */
+const ROAD = svg('0 0 100 20', <path d="M2 11C20 7 32 13 50 11s30-4 40-2" fill="none" stroke="#f1dcb8" strokeWidth="6" strokeLinecap="round" />)
+export const WAYS: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: KID, w: 10, home: [10, 70] },
+  // 길은 풀밭 안쪽(높이 66~74)을 거의 평평하게 지나 마을 앞에서 끝난다
+  spots: [{ w: 'map', x: 30, y: 70 }, { w: 'road', x: 57, y: 70 }, { w: 'town', x: 85, y: 67 }],
+  deco: [{ x: 50, y: 70, w: 100, z: 2, pic: ROAD }, { x: 91, y: on('town', 70, 17), w: 17, z: 4, pic: item('town') }, { x: 30, y: on('map', 72, 7), w: 7, z: 6, pic: item('map') }],
 }

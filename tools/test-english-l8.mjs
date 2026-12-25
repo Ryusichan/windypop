@@ -73,7 +73,7 @@ const talkDay = async (n, words, turns, sent) => {
   e = await E(); ok(`${n}일째: 낱말 셋을 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
 if (go(1)) await find(1, ['aunt', 'uncle', 'cousin'], ['uncle', 'aunt', 'cousin'], 'cousin')
-if (go(2)) await find(2, ['birthday', 'party', 'gift'], ['gift', 'birthday', 'party'], 'party')
+if (go(2)) await talkDay(2, ['birthday', 'gift', 'party'], [{ w: 'birthday', pre: 'friend' }, { w: 'gift', post: 'gift' }, { w: 'party' }], 'party')
 if (go(3)) await countDay(3, ['candle', 'balloon', 'invitation'], [3, 5, 4], 'candle')
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['music', 'song', 'drum'], ['drum', 'song', 'music'], 'music')

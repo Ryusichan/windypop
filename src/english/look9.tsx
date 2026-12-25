@@ -26,7 +26,6 @@ const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 /* ── 1일째: 이모·삼촌·사촌 ── */
 export const KIN = row(['aunt', 'uncle', 'cousin'])
 /* ── 2일째: 생일 케이크·잔치 고깔·선물 ── */
-export const BDAY = shelf(['birthday', 'party', 'gift'], THREE, 16)
 export const REVIEW1 = shelf(['aunt', 'uncle', 'cousin', 'birthday', 'party', 'gift', 'candle', 'balloon', 'invitation'], FIVE, 13)
 /* ── 5일째: 음악·노래·북 ── */
 export const MUSIC = shelf(['music', 'song', 'drum'], THREE, 16)
@@ -108,3 +107,8 @@ export const HEARTS: TalkLook = {
 /* ── 13일째: 인사 카드를 골라 창문을 문지르면 그때의 하늘이 된다: 아침 해·한낮 해·밤 달 (문질러 하기 틀. 7단계 창문을 같이 쓴다) ── */
 const WHEN: Record<string, string> = { good_morning: 'morning', good_afternoon: 'afternoon', good_night: 'night' }
 export const GREET = { ...WEATHER, target: { ...WEATHER.target, draw: (did: string[]) => SKYS[WHEN[did[did.length - 1]]] ?? WINDOW('#bfe6fb', null) }, tools: cards(['good_morning', 'good_afternoon', 'good_night']) }
+/* ── 2일째: 친구 생일. 친구를 톡 치고 축하하고, 탁자 위 선물을 건네고, 잔치라고 말한다 (역할놀이 틀). 생일 케이크는 탁자 위 장식 ── */
+export const BDAY: TalkLook = {
+  bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }, { x: 31, y: on('birthday', SIDE, 10), w: 10, z: 4, pic: item('birthday') }],
+  items: { gift: { ...onSide('gift', 15), name: '선물', pic: item('gift') } },
+}

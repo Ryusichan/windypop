@@ -30,7 +30,6 @@ export const JOBS1 = row(['farmer', 'chef', 'artist'])
 export const JOBS2 = row(['doctor', 'firefighter', 'driver'])
 export const REVIEW1 = shelf(['shop', 'market', 'bakery', 'farmer', 'chef', 'artist', 'doctor', 'firefighter', 'driver'], FIVE, 13)
 /* ── 6일째: 소풍·바구니·담요 ── */
-export const OUTING = row(['picnic', 'basket', 'blanket'], 18, 62)
 export const REVIEW2 = shelf(['lemon', 'grape', 'peach', 'picnic', 'basket', 'blanket', 'choose', 'make', 'give'], FIVE, 13)
 export const REVIEW3 = shelf(['carry', 'pack', 'visit', 'fast', 'slow', 'quiet'], [20, 50, 80], 14)
 /* ── 12일째: 카드를 골라 강아지를 문지르면 시끄럽게 짖거나(loud), 살살 쓰다듬어 하트가 나거나(gentle), 조심조심 반짝인다(careful) (문질러 하기 틀) ── */
@@ -91,4 +90,9 @@ export const SHOPS: PlaceLook = {
   bg: YARD, mover: { name: '친구', pic: pic('l8-friend', PICS.friend), w: 10, home: [33, 72] },
   spots: [{ w: 'market', x: 17, y: 65 }, { w: 'shop', x: 50, y: 65 }, { w: 'bakery', x: 83, y: 65 }],
   deco: (['market', 'shop', 'bakery'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 70, 21), w: 21, z: 3, pic: item(w) })),
+}
+/* ── 6일째: 풀밭에서 친구와 소풍 이야기. 풀밭에 놓인 바구니와 담요를 친구에게 건넨다 (역할놀이 틀) ── */
+export const OUTING: TalkLook = {
+  bg: YARD, friend: { x: 70, y: 58, w: 20, pic: pic('l8-friend', PICS.friend) }, deco: [],
+  items: { basket: { x: 16, y: on('basket', 72, 11), w: 11, name: '바구니', pic: item('basket') }, blanket: { x: 33, y: on('blanket', 72, 13), w: 13, name: '담요', pic: item('blanket') } },
 }

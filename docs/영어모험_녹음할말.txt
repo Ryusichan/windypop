@@ -1129,3 +1129,13 @@ Let's go to the tower.
 Let's go to the park.
 Let's go to the garden.
 Let's walk on the path.
+What is this?
+Yay! A party!
+Wow!
+What shall we do?
+Yay! A picnic!
+Do you have a basket?
+Do you have a blanket?
+Great!
+Walk on the road.
+Let's go to the town.

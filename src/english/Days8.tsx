@@ -1,13 +1,13 @@
 // 8단계 "친구와 행복한 잔치"(L08, 99~112일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
 // 6·9·13일은 문질러 하기(Rub): 노래·손뼉·웃음, 기분, 인사 카드를 고른 다음 친구나 인형 얼굴, 창문을 문지르면 바뀐다.
-// 7·10·12일은 역할놀이(Talk): 친구와 말을 주고받고 물건을 건넨다.
+// 2·7·10·12일은 역할놀이(Talk): 친구와 말을 주고받고 물건을 건넨다.
 // 3일은 세어 담기(Count): 들리는 수만큼 초를 끌어다 탁자 위 케이크에 꽂고 종을 친다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look9.tsx.
 // 7일째의 "Do you like cake?"에는 맞고 틀린 답이 없다. 낱말 like 를 찾으면 된다.
 import type { ReactNode } from 'react'
 import type { SceneProps } from './kit'
 import { Count, Find, countN, findN, type CountCfg, type FindCfg } from './Days'
-import { MyHome, WHAT, type HomeCfg } from './Days2'
+import { MyHome, type HomeCfg } from './Days2'
 import { Rub, type RubCfg } from './Days5'
 import { Talk, type TalkCfg } from './Talk'
 import { BDAY, FEAST, GREET, JOIN, KIN, MANNERS, MOOD, MUSIC, REVIEW1, REVIEW2, REVIEW3, CANDLES, HEARTS, SHARE } from './look9'
@@ -24,7 +24,6 @@ const NICE: Record<string, string> = { sorry: "I'm sorry.", excuse_me: 'Excuse m
 const ALL = { ...MY, ...FUN, ...LETS, ...FEEL, ...NICE }
 const FIND: Record<string, FindCfg> = {
   L08D01: { look: KIN, meet: true, tray: true, line: MY, asks: ['uncle', 'aunt', 'cousin'], sentence: { s: 'This is my cousin.', w: 'cousin' }, say: { meet: MEET8('우리 가족이 놀러 왔어!', 'My family is here!'), ask: LISTEN, sent: ['누구일까? 맞는 사람을 눌러 줘!', 'Who is it? Tap the right one.'] } },
-  L08D02: { look: BDAY, meet: true, tray: true, line: FUN, asks: ['gift', 'birthday', 'party'], sentence: { s: "It's a birthday party.", w: 'party' }, say: { meet: MEET8('오늘은 생일이야!', "It's a birthday today!"), ask: LISTEN, sent: WHAT } },
   L08D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L08D05: { look: MUSIC, meet: true, tray: true, line: FUN, asks: ['drum', 'song', 'music'], sentence: { s: 'I like music.', w: 'music' }, say: { meet: MEET8('음악회가 열렸어!', "It's a music show!"), ask: LISTEN, sent: ['무엇을 좋아할까? 맞는 것을 눌러 줘!', 'What do you like? Tap the right one.'] } },
   L08D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
@@ -43,6 +42,11 @@ const COUNT: Record<string, CountCfg> = {
     say: { meet: MEET8('잔치에 쓸 것들이야!', 'Things for the party!'), ask: ['생일 케이크를 꾸미자! 들리는 만큼 초를 케이크에 꽂고 종을 쳐 줘.', "Let's make a birthday cake! Put that many candles on the cake, then ring the bell."], sent: ['케이크에 무엇이 있을까? 맞는 것을 눌러 줘!', 'What is on the cake? Tap the right one.'] } },
 }
 const TALK: Record<string, TalkCfg> = {
+  L08D02: { look: BDAY, words: ['birthday', 'gift', 'party'], line: FUN, sentence: { s: "It's a birthday party.", w: 'party' }, free: ['다 했어! 마음대로 말하고 건네 봐. 다 놀면 초록 단추를 눌러.', 'All done! Talk and give things as you like. Tap the green button when you finish.'], turns: [
+    { w: 'birthday', pre: 'friend', ko: ['오늘은 친구 생일이야! 친구를 톡 치고 "생일 축하해" 하고 말해 줘.', "It's your friend's birthday! Tap your friend, then say happy birthday."], reply: 'Thank you!' },
+    { w: 'gift', ko: ['선물을 주자! "선물이야" 하고 말한 다음, 선물을 친구에게 건네줘.', "Let's give a gift! Say it, then give the gift to your friend."], reply: 'Wow!', post: 'gift', thanks: 'Thank you!' },
+    { w: 'party', cue: 'What is this?', ko: ['친구가 이게 뭐냐고 물어. "생일 잔치야" 하고 말해 줘.', 'Your friend asks what this is. Say it is a birthday party.'], reply: 'Yay! A party!' },
+  ] },
   L08D10: { look: SHARE, words: ['share', 'wait', 'help'], line: LETS, sentence: { s: 'Can I help you?', w: 'help' }, free: ['다 했어! 마음대로 말하고 건네 봐. 다 놀면 초록 단추를 눌러.', 'All done! Talk and give things as you like. Tap the green button when you finish.'], turns: [
     { w: 'share', ko: ['과자가 하나 있어. 친구에게 "같이 먹자" 하고 말해 볼까?', 'There is one cookie. Ask your friend to share it.'], reply: "Yes, let's share!", post: 'cookie', thanks: 'Thank you!' },
     { w: 'wait', cue: 'Can I have the ball?', ko: ['친구가 공을 갖고 싶대. "조금만 기다려" 하고 말해 볼까?', 'Your friend wants the ball. Ask your friend to wait.'], reply: 'Okay!', post: 'ball', thanks: 'Thank you!' },
