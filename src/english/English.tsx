@@ -191,5 +191,5 @@ function End({ day, back }: { day: Day; back: () => void }) {
   useEffect(() => { if (!said.current) { said.current = true; say('다 했어! 오늘 만난 영어 카드야. 눌러서 들어 봐!', 'All done! Tap a card to listen.') } }, [])
   return <><div className="erow end">{words.filter((w) => PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); sayEn(day.kind === 'project' ? phrase(w) : shout(w)) }}><Card w={w} /></button>)}</div>
     {day.modelSentence && <button className="esay" aria-label="오늘의 문장 듣기" onClick={() => { sfx.tap(); sayEn(day.modelSentence!) }}><span className="espeak"><Sound /></span><b>{day.modelSentence}</b></button>}
-    <div className="efoot">{room && <Btn label="놀러 가기" className="big" onTap={() => go(room)}><Door /></Btn>}<Btn label="다 했어요" className="go big call" onTap={back}><CheckIcon /></Btn></div></>
+    <div className="efoot">{room && <Btn label="놀러 가기" className="big" onTap={() => go(room, 'en:' + day.id)}><Door /></Btn>}<Btn label="다 했어요" className="go big call" onTap={back}><CheckIcon /></Btn></div></>
 }

@@ -1,0 +1,37 @@
+// 영어 모험 '놀러 가기'로 동물 방에 왔을 때 그날 낱말 놀이를 이끄는지: node tools/test-english-visit.mjs <폴더> [폭 높이]
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
+const p = await open('http://localhost:5190/', { w: W, h: H, out })
+const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`v${W}_${n}`)
+const cap = () => p.js("document.querySelector('.caption')?.textContent??''")
+const glow = (l) => p.js(`document.querySelector('[aria-label="${l}"]')?.className.includes('call')??false`)
+const heard = async (t, ms = 30000) => { try { await p.until(`(document.querySelector('.caption')?.textContent??'').includes(${JSON.stringify(t)})`, ms); return true } catch { return false } }
+const enter = async (arg) => { await p.js("game.getState().go('home')"); await p.sleep(800); await p.js(`game.getState().go('pets'${arg ? `,${JSON.stringify(arg)}` : ''})`); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(600) }
+await p.until('!!window.game && game.getState().ready')
+// 기분이 좋아서 '놀아 주기'가 저절로 반짝이지 않게 해 둔다
+await p.js("game.getState().edit(s=>{s.pets=s.pets.map(p=>({...p,joy:100,food:100,clean:100,love:25}))})")
+
+await enter('en:L01D01'); await shot('ball0')
+ok('공 날: 들어오면 공놀이 하자고 말한다', await heard('공놀이 하자', 5000))
+ok('공 날: 놀아 주기가 반짝인다', await glow('놀아 주기'))
+await p.tap('[aria-label="놀아 주기"]'); await p.sleep(400)
+ok('공 날: 공놀이 단추가 반짝인다', await glow('공놀이'))
+await p.tap('[aria-label="공놀이"]'); await p.until('!brain.m.moving', 30000); await p.sleep(800); await p.tap([W * 0.7, H * 0.72])
+ok('공 날: 물어 오면 영어로 칭찬한다', await heard('Ball!', 60000)); await shot('ball1')
+await p.until('brain.step===0', 30000); await p.tap('[aria-label="뒤로"]'); await p.sleep(500)
+ok('공 날: 한 번 하면 반짝임이 꺼진다', !(await glow('놀아 주기')))
+
+await enter('en:L01D12')
+ok('재주 날: 들어오면 재주 부리자고 말한다', await heard('재주 부리기를 해 보자', 5000))
+await p.tap('[aria-label="놀아 주기"]'); await p.sleep(400)
+ok('재주 날: 재주 부리기 단추가 반짝인다', await glow('재주 부리기'))
+await p.tap('[aria-label="재주 부리기"]'); await p.sleep(3200)
+ok('재주 날: 폴짝 손 그림을 보여 준다', await p.js("!!document.querySelector('.trickdemo .hand.up')")); await shot('trick0')
+await p.until('!brain.trick&&!brain.m.moving', 30000); await p.sleep(400)
+const line = (a, b) => Array.from({ length: 12 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 11, a[1] + ((b[1] - a[1]) * i) / 11])
+await p.path(line([W * 0.3, H * 0.6], [W * 0.3, H * 0.25]), 16)
+ok('재주 날: 폴짝 뛰면 영어로 칭찬한다', await heard('Great moves!', 8000)); await shot('trick1')
+
+await enter(null)
+ok('그냥 오면 놀이를 이끌지 않는다', !(await glow('놀아 주기')) && !(await cap()).includes('영어 모험'))
+await p.close()
