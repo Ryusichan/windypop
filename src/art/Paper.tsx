@@ -1,12 +1,12 @@
 // 그림 책상. 세 겹이다: 채우기(아래) · 크레용(가운데) · 밑그림 선(맨 위).
 // 그래서 크레용이 선을 덮지 않고, 물감 통은 칸 하나를 깨끗하게 채운다.
 import { useEffect, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react'
-import { award, edit, save, uid } from '../core/store'
+import { award, edit, save, uid, useGame } from '../core/store'
 import * as db from '../core/db'
 import type { Photo } from '../core/types'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { Btn, CheckIcon, Confetti, Hand, RoomBar, UndoIcon } from '../core/ui'
-import { say } from '../core/voice'
+import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DECO, DECO_NAMES, Deco, DecoIcon } from '../doll/deco'
 import { svgImage } from '../doll/paper'
@@ -29,6 +29,8 @@ const StampTool = ({ c, k }: { c: string; k: string }) => <svg viewBox="0 0 64 6
 /** 그림용 색: 놀이의 12색에 살구빛·회색·밤색을 더한다 */
 const INKS: [string, string][] = [...Object.entries(COLORS).map(([k, c]) => [c, COLOR_NAMES[k][0]] as [string, string]), ['#ffffff', '하얀색'], ['#ffdfc9', '살구빛'], ['#aab4bf', '회색'], ['#6b4a3a', '밤색']]
 const SIZE = [12, 26, 52]
+/** 영어 모험 1단계 3일(red·blue·yellow)에서 놀러 오면: 세 색이 반짝이고, 누르면 영어로 말한다. 세 색으로 다 그리면 영어로 칭찬 (안 해도 그만) */
+const EN_INKS: Record<string, Record<string, string>> = { L01D03: { [COLORS.red]: 'Red', [COLORS.blue]: 'Blue', [COLORS.butter]: 'Yellow' } }
 
 const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }
 const ctx = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!
@@ -68,6 +70,7 @@ interface Old { layer: 'fill' | 'pen'; img: ImageData }
 export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈 종이) */ page: string; pic?: Photo; back: () => void }) {
   const view = useRef<HTMLCanvasElement>(null), fill = useRef<HTMLCanvasElement>(), pen = useRef<HTMLCanvasElement>(), wall = useRef<Uint8Array | null>(null), lines = useRef<HTMLCanvasElement | null>(null)
   fill.current ??= sheet(); pen.current ??= sheet()
+  const arg = useGame((g) => g.arg), en = arg?.startsWith('en:') ? EN_INKS[arg.slice(3)] : undefined, [used, setUsed] = useState<string[]>([])
   const [tool, setTool] = useState<Tool>(page ? 'bucket' : 'crayon'), [ink, setInk] = useState('#ff9fbc'), [size, setSize] = useState(1), [deco, setDeco] = useState('heart'), [ready, setReady] = useState(false), [undos, setUndos] = useState(0), [yay, setYay] = useState(0), [touched, setTouched] = useState(!!pic)
   const old = useRef<Old[]>([]), fingers = useRef(new Map<number, P>()), hue = useRef(0), id = useRef(pic?.id ?? uid()), timer = useRef(0), raf = useRef(0), beat = useRef(0), stamps = useRef(new Map<string, HTMLImageElement>()), dirty = useRef(false), leave = useRef(0)
 
@@ -113,7 +116,9 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
   // 종이 위에서는 브라우저의 밀기·누르기 몸짓을 끈다. 켜 두면 빠르게 그은 바로 뒤의 단추 누르기가 먹히지 않는다
   useEffect(() => { const c = view.current!, no = (e: TouchEvent) => e.preventDefault(); c.addEventListener('touchstart', no, { passive: false }); return () => c.removeEventListener('touchstart', no) }, [])
 
-  const changed = () => { dirty.current = true; setTouched(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => void keep(), 1500) }
+  const changed = () => {
+    if (en && en[ink] && tool !== 'eraser' && !used.includes(ink)) { const u = [...used, ink]; setUsed(u); if (u.length === Object.keys(en).length) window.setTimeout(() => { sfx.yay(); sayEn(`${Object.values(en).join(', ').replace(/, ([^,]+)$/, ', and $1')}! Beautiful!`) }, 600) }
+    dirty.current = true; setTouched(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => void keep(), 1500) }
   const layerOf = (l: Old['layer']) => ctx((l === 'fill' ? fill : pen).current!)
   const remember = (layer: Old['layer']) => { old.current = [...old.current.slice(-7), { layer, img: layerOf(layer).getImageData(0, 0, W, H) }]; setUndos(old.current.length) }
   const undo = () => { const o = old.current.pop(); if (!o) return; layerOf(o.layer).putImageData(o.img, 0, 0); setUndos(old.current.length); sfx.pop(); show(); changed() }
@@ -184,7 +189,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
       {tool !== 'bucket' && SIZE.map((s, i) => <button key={s} className={`card size ${size === i ? 'on' : ''}`} aria-label={['가늘게', '보통', '굵게'][i]} onClick={() => { sfx.pop(); setSize(i); say(['가늘게!', '보통!', '굵게!'][i], ['Thin!', 'Medium!', 'Thick!'][i]) }}><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={[7, 14, 23][i]} fill={tool === 'eraser' ? '#d8e2ea' : tool === 'rainbow' ? '#c9b3f2' : ink} /></svg></button>)}
       {tool === 'stamp' && Object.keys(DECO).map((k) => <button key={k} className={`card ${deco === k ? 'on' : ''}`} aria-label={DECO_NAMES[k][0]} onClick={() => { sfx.pop(); setDeco(k); say(...DECO_NAMES[k]) }}><DecoIcon k={k} c={ink} /></button>)}
     </div>
-      <div className="dots">{INKS.map(([c, n]) => <button key={c} className={`dot ${ink === c ? 'on' : ''} ${c === '#ffffff' ? 'white' : ''}`} aria-label={n} style={{ background: c }} onClick={() => { sfx.tap(); setInk(c); say(n); if (tool === 'eraser') setTool('crayon') }} />)}</div></div>
+      <div className="dots">{INKS.map(([c, n]) => <button key={c} className={`dot ${ink === c ? 'on' : ''} ${c === '#ffffff' ? 'white' : ''} ${en?.[c] && !used.includes(c) ? 'call' : ''}`} aria-label={n} style={{ background: c }} onClick={() => { sfx.tap(); setInk(c); if (en?.[c]) sayEn(en[c] + '!'); else say(n); if (tool === 'eraser') setTool('crayon') }} />)}</div></div>
     <Confetti k={yay} />
   </div>
 }

@@ -49,4 +49,20 @@ ok('정원에 그날 낱말 그림이 잠깐 뜬다', seen && (await p.js("docum
 ok('낱말 그림은 손가락을 막지 않는다', await p.js("getComputedStyle(document.querySelector('.evisit')).pointerEvents==='none'"))
 ok('낱말을 영어로 들려준다', (await cap()).includes('!'))
 try { await p.until("!document.querySelector('.evisit')", 12000); ok('조금 뒤 사라진다', true) } catch { ok('조금 뒤 사라진다', false) }
+
+// 그림방: 3일(red·blue·yellow)에서 오면 바로 빈 종이, 세 색이 반짝이고 영어로 말한다
+await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('art','en:L01D03')")
+await p.until("!!document.querySelector('.easel canvas')", 20000); await p.sleep(1500)
+ok('그림방: 바로 빈 종이가 열린다', true)
+const lit = () => p.js("[...document.querySelectorAll('.dot.call')].map(d=>d.getAttribute('aria-label')).join()")
+ok('그림방: 빨강·노랑·파랑이 반짝인다', (await lit()).split(',').sort().join() === ['빨강', '노랑', '파랑'].sort().join())
+const at = (x, y) => p.js(`(()=>{const b=document.querySelector('.easel canvas').getBoundingClientRect();return [b.left+b.width*${x},b.top+b.height*${y}]})()`)
+for (const [k, en, y] of [['빨강', 'Red!', 0.3], ['파랑', 'Blue!', 0.5], ['노랑', 'Yellow!', 0.7]]) {
+  await p.tap(`[aria-label="${k}"]`); await p.sleep(300)
+  ok(`그림방: ${k}을 누르면 ${en}`, await heard(en, 3000))
+  await p.path([await at(0.2, y), await at(0.45, y), await at(0.7, y)], 30); await p.sleep(400)
+}
+await shot('art')
+ok('그림방: 세 색으로 그리면 영어로 칭찬한다', await heard('Beautiful', 6000))
+ok('그림방: 그린 색은 반짝임이 꺼진다', (await lit()) === '')
 await p.close()
