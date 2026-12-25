@@ -44,12 +44,23 @@ const mix = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0
 /** 같이 보여 줄 다른 그림 두 개 */
 const others = (w: string, pool: string[]) => mix([w, ...mix(pool.filter((x) => x !== w)).slice(0, 2)])
 
+/** 며칠 뒤 다시 만나기: 혼자 고른 횟수가 늘수록 다음 만남까지 1·3·7·14·30일을 둔다 (계획서의 복습 간격).
+ * 날짜가 지났다고 알리거나 재촉하지 않는다. 복습 날·지난 낱말을 고를 때 차례만 앞당긴다. 저장은 바꾸지 않는다 (낱말의 at: 마지막으로 만난 때) */
+const GAP = [1, 3, 7, 14, 30], DAY = 864e5
+/** 간격에 견주어 얼마나 기다렸나 (1 이상이면 다시 만날 때가 되었다) */
+export const waited = (r: { solo: number; at: number }, now = Date.now()) => (now - r.at) / DAY / GAP[Math.min(r.solo, GAP.length - 1)]
+/** 다시 물어볼 차례: 때가 된 낱말을 먼저(오래 기다린 것부터), 나머지는 혼자 고른 적이 적은 것부터, 그다음 오래전에 만난 것부터 */
+export const reviewOrder = (ws: string[], e: English['words'], now = Date.now()) => [...ws].sort((a, b) => {
+  const A = waited(e[a], now), B = waited(e[b], now)
+  if ((A >= 1) !== (B >= 1)) return A >= 1 ? -1 : 1
+  return A >= 1 ? B - A : e[a].solo - e[b].solo || e[a].at - e[b].at
+})
 /** 하루의 놀이 차례. 배우는 날: 지난 낱말 한두 개 → 새 낱말 셋 만나기 → 듣고 누르기 → 바구니 → 문장 → 마무리 */
 export function stepsOf(d: Day, e: English): Step[] {
   if (d.kind === 'project') return [{ k: 'book' }, { k: 'end' }]
   if (d.kind === 'review') { const pool = d.reviewWordIds ?? [], pick = mix(pool).slice(0, 6); return [...pick.map((w) => ({ k: 'tap', w, opts: others(w, pool) }) as Step), { k: 'basket', w: mix(pool).slice(0, 4) }, { k: 'end' }] }
-  // 지난 낱말 가운데 혼자 고른 적이 적은 것부터 두 개 (없으면 건너뛴다)
-  const old = Object.keys(e.words).filter((w) => PICS[w] && !d.wordIds.includes(w)).sort((a, b) => e.words[a].solo - e.words[b].solo || e.words[a].at - e.words[b].at)
+  // 지난 낱말 두 개: 다시 만날 때가 된 것, 혼자 고른 적이 적은 것부터 (없으면 건너뛴다)
+  const old = reviewOrder(Object.keys(e.words).filter((w) => PICS[w] && !d.wordIds.includes(w)), e.words)
   const warm = old.slice(0, 2).map((w) => ({ k: 'tap', w, opts: others(w, old.length > 2 ? old : [...old, ...d.wordIds]) }) as Step)
   const s = d.modelSentence, target = s ? d.wordIds.find((w) => new RegExp(`\\b${WORDS[w].text}`, 'i').test(s)) : undefined
   return [...warm, { k: 'meet', w: d.wordIds }, ...mix(d.wordIds).map((w) => ({ k: 'tap', w, opts: others(w, d.wordIds) }) as Step), { k: 'basket', w: mix(d.wordIds) },

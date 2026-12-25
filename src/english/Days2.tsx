@@ -10,7 +10,7 @@ import { award, keepPhoto, useGame } from '../core/store'
 import { Btn, CameraIcon, CheckIcon, UndoIcon } from '../core/ui'
 import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { WORDS, phrase, shout } from './data'
+import { WORDS, phrase, reviewOrder, shout } from './data'
 import { PICS } from './pics'
 import { note } from './note'
 import { Slot, Thing, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
@@ -174,7 +174,7 @@ export const placeN = (c: PlaceCfg) => (c.words.length ? 1 : 0) + (Array.isArray
 export function Place({ i, next, made, keep, cfg }: SceneProps & { cfg: PlaceCfg }) {
   const L = cfg.look, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), m = cfg.words.length ? 1 : 0, { seen, meet } = useMeet(cfg.words, step, i === 0), { hop, bump } = useHop()
   // 복습 날에 물어볼 자리는 한 번 정하면 적어 둔다. 아직 안 만난 낱말(끝에 * 표)은 처음부터 반짝여 보여 주는 시범이다
-  const asks = useMemo(() => { if (Array.isArray(cfg.asks)) return cfg.asks; if (made.length) return made; const e = useGame.getState().s.english.words, all = mix(L.spots.map((s) => s.w)), known = all.filter((w) => (e[w]?.n ?? 0) > 0).sort((a, b) => e[a].solo - e[b].solo || e[a].at - e[b].at); return [...known, ...all.filter((w) => !known.includes(w)).map((w) => w + '*')].slice(0, cfg.asks) }, [])
+  const asks = useMemo(() => { if (Array.isArray(cfg.asks)) return cfg.asks; if (made.length) return made; const e = useGame.getState().s.english.words, all = mix(L.spots.map((s) => s.w)), known = reviewOrder(all.filter((w) => (e[w]?.n ?? 0) > 0), e); return [...known, ...all.filter((w) => !known.includes(w)).map((w) => w + '*')].slice(0, cfg.asks) }, [])
   useEffect(() => { if (!Array.isArray(cfg.asks) && !made.length) keep(asks) }, [])
   const plan = asks.map((w) => w.replace('*', '')), a = i - m, asking = a >= 0 && a < plan.length, sent = !!cfg.sentence && a === plan.length, free = a === plan.length + (cfg.sentence ? 1 : 0)
   const [at, setAt] = useState(''), [xy, setXy] = useState<[number, number] | null>(null), [full, setFull] = useState(false)

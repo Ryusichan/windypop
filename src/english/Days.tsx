@@ -9,7 +9,7 @@ import { useGame } from '../core/store'
 import { Btn, CheckIcon, UndoIcon } from '../core/ui'
 import { sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { WORDS, cap, shout } from './data'
+import { WORDS, cap, reviewOrder, shout } from './data'
 import { PICS } from './pics'
 import { note } from './note'
 import { Slot, Thing, Wet as WetPic, boom, dabs, useAsk, useLater, useStep, useTell, type SceneProps } from './kit'
@@ -34,7 +34,7 @@ export const findN = (c: FindCfg) => (c.meet ? 1 : 0) + (Array.isArray(c.asks) ?
 export function Find({ i, next, made, keep, cfg }: SceneProps & { cfg: FindCfg }) {
   const L = cfg.look, later = useLater(), tell = useTell(), { busy, step } = useStep(i, next), m = cfg.meet ? 1 : 0
   // 복습 날에 물어볼 낱말은 한 번 정하면 적어 둔다 (하다 나갔다 와도 같은 차례)
-  const asks = useMemo(() => { if (Array.isArray(cfg.asks)) return cfg.asks; if (made.length) return made; const e = useGame.getState().s.english.words, all = mix(L.things.map((t) => t.w)), known = all.filter((w) => (e[w]?.n ?? 0) > 0).sort((a, b) => e[a].solo - e[b].solo || e[a].at - e[b].at); return [...known, ...all.filter((w) => !known.includes(w)).map((w) => w + '*')].slice(0, cfg.asks) }, [])
+  const asks = useMemo(() => { if (Array.isArray(cfg.asks)) return cfg.asks; if (made.length) return made; const e = useGame.getState().s.english.words, all = mix(L.things.map((t) => t.w)), known = reviewOrder(all.filter((w) => (e[w]?.n ?? 0) > 0), e); return [...known, ...all.filter((w) => !known.includes(w)).map((w) => w + '*')].slice(0, cfg.asks) }, [])
   // 복습 날: 만난 적 있는 낱말만 묻는다 (혼자 찾은 적이 적은 것부터). 모자라면 안 만난 낱말(끝에 * 표)을 반짝여 보여 주는 시범으로 채운다
   const plan = asks.map((w) => w.replace('*', '')), things = Array.isArray(cfg.asks) ? L.things : L.things.filter((t) => plan.includes(t.w))
   useEffect(() => { if (!Array.isArray(cfg.asks) && !made.length) keep(asks) }, [])
