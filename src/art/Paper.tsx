@@ -32,6 +32,9 @@ const SIZE = [12, 26, 52]
 /** 영어 모험 1단계 3일(red·blue·yellow), 5단계 6일(purple·black·brown)에서 놀러 오면: 세 색이 반짝이고, 누르면 영어로 말한다. 세 색으로 다 그리면 영어로 칭찬 (안 해도 그만) */
 const EN_INKS: Record<string, Record<string, string>> = { L01D03: { [COLORS.red]: 'Red', [COLORS.blue]: 'Blue', [COLORS.butter]: 'Yellow' }, L05D06: { [COLORS.purple]: 'Purple', '#4a4250': 'Black', [COLORS.brown]: 'Brown' } }
 
+/** 영어 모험 5단계 12일(paint·draw·color): 크레용·붓·물감 통이 반짝이고, 누르면 영어로. 셋으로 다 그리면 영어로 칭찬 */
+const EN_TOOLS: Record<string, Partial<Record<Tool, string>>> = { L05D12: { crayon: 'Draw!', brush: 'Paint!', bucket: 'Color!' } }
+
 const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }
 const ctx = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!
 const rgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
@@ -71,6 +74,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
   const view = useRef<HTMLCanvasElement>(null), fill = useRef<HTMLCanvasElement>(), pen = useRef<HTMLCanvasElement>(), wall = useRef<Uint8Array | null>(null), lines = useRef<HTMLCanvasElement | null>(null)
   fill.current ??= sheet(); pen.current ??= sheet()
   const arg = useGame((g) => g.arg), en = arg?.startsWith('en:') ? EN_INKS[arg.slice(3)] : undefined, [used, setUsed] = useState<string[]>([])
+  const enTool = arg?.startsWith('en:') ? EN_TOOLS[arg.slice(3)] : undefined, [tooled, setTooled] = useState<string[]>([])
   const [tool, setTool] = useState<Tool>(page ? 'bucket' : 'crayon'), [ink, setInk] = useState('#ff9fbc'), [size, setSize] = useState(1), [deco, setDeco] = useState('heart'), [ready, setReady] = useState(false), [undos, setUndos] = useState(0), [yay, setYay] = useState(0), [touched, setTouched] = useState(!!pic)
   const old = useRef<Old[]>([]), fingers = useRef(new Map<number, P>()), hue = useRef(0), id = useRef(pic?.id ?? uid()), timer = useRef(0), raf = useRef(0), beat = useRef(0), stamps = useRef(new Map<string, HTMLImageElement>()), dirty = useRef(false), leave = useRef(0)
 
@@ -117,6 +121,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
   useEffect(() => { const c = view.current!, no = (e: TouchEvent) => e.preventDefault(); c.addEventListener('touchstart', no, { passive: false }); return () => c.removeEventListener('touchstart', no) }, [])
 
   const changed = () => {
+    if (enTool?.[tool] && !tooled.includes(tool)) { const u = [...tooled, tool]; setTooled(u); if (u.length === Object.keys(enTool).length) window.setTimeout(() => { sfx.yay(); sayEn('Paint, draw, and color! Beautiful!') }, 600) }
     if (en && en[ink] && tool !== 'eraser' && !used.includes(ink)) { const u = [...used, ink]; setUsed(u); if (u.length === Object.keys(en).length) window.setTimeout(() => { sfx.yay(); sayEn(`${Object.values(en).join(', ').replace(/, ([^,]+)$/, ', and $1')}! Beautiful!`) }, 600) }
     dirty.current = true; setTouched(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => void keep(), 1500) }
   const layerOf = (l: Old['layer']) => ctx((l === 'fill' ? fill : pen).current!)
@@ -185,7 +190,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
         {!touched && ready && <svg className="deskhand" viewBox="-60 -60 180 190"><Hand x={20} y={0} d={tool === 'bucket' || tool === 'stamp' ? 'tap' : 'rub'} /></svg>}</div>
     </div>
     <div className="tray plain"><div className="cards">
-      {TOOLS.map(([k, ko, en, art]) => <button key={k} className={`card tool ${tool === k ? 'on' : ''}`} data-tool={k} aria-label={ko} onClick={() => { sfx.tap(); setTool(k); say(ko, en) }}>{k === 'stamp' ? <StampTool c={ink} k={deco} /> : art(ink)}</button>)}
+      {TOOLS.map(([k, ko, en, art]) => <button key={k} className={`card tool ${tool === k ? 'on' : ''} ${enTool?.[k] && !tooled.includes(k) ? 'call' : ''}`} data-tool={k} aria-label={ko} onClick={() => { sfx.tap(); setTool(k); const e = enTool?.[k]; if (e) sayEn(e); else say(ko, en) }}>{k === 'stamp' ? <StampTool c={ink} k={deco} /> : art(ink)}</button>)}
       {tool !== 'bucket' && SIZE.map((s, i) => <button key={s} className={`card size ${size === i ? 'on' : ''}`} aria-label={['가늘게', '보통', '굵게'][i]} onClick={() => { sfx.pop(); setSize(i); say(['가늘게!', '보통!', '굵게!'][i], ['Thin!', 'Medium!', 'Thick!'][i]) }}><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={[7, 14, 23][i]} fill={tool === 'eraser' ? '#d8e2ea' : tool === 'rainbow' ? '#c9b3f2' : ink} /></svg></button>)}
       {tool === 'stamp' && Object.keys(DECO).map((k) => <button key={k} className={`card ${deco === k ? 'on' : ''}`} aria-label={DECO_NAMES[k][0]} onClick={() => { sfx.pop(); setDeco(k); say(...DECO_NAMES[k]) }}><DecoIcon k={k} c={ink} /></button>)}
     </div>

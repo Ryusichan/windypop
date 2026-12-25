@@ -31,9 +31,10 @@ const Wall = () => <svg className="bgart" viewBox="0 0 1000 620" preserveAspectR
 /** 단계 그림 표시 (글자 없이 몇 단계 남았는지) */
 const Dots = ({ n, i }: { n: number; i: number }) => <div className="prog" aria-label={`${n}단계 중 ${i + 1}`}>{Array.from({ length: n }, (_, k) => <i key={k} className={k < i ? 'ok' : k === i ? 'now' : ''} />)}</div>
 
-/** 영어 모험 3단계 1·2일에서 놀러 오면: 내 마음대로 요리에 그날 과일·채소를 올릴 때마다 영어로 한 번, 셋 다 올리면 이어서 말한다 */
+/** 영어 모험 3단계 1·2일, 5단계 10일에서 놀러 오면: 내 마음대로 요리에 그날 과일·채소를 올릴 때마다 영어로 한 번, 셋 다 올리면 이어서 말한다 */
 const EN_TOP: Record<string, { ko: string; en: string; items: Record<string, string>; all: string }> = {
   'en:L03D01': { ko: '영어 모험에서 만난 과일이야! 내 마음대로 요리에 딸기, 바나나, 오렌지를 올려 봐.', en: 'Strawberry, banana, orange!', items: { berry: 'I want a strawberry!', banana: 'I want a banana!', orange: 'I want an orange!' }, all: 'Strawberry, banana, and orange! Yummy!' },
+  'en:L05D10': { ko: '영어 모험에서 만난 모양이야! 내 마음대로 요리에 별, 하트, 꽃을 올려 봐.', en: 'Star, heart, flower!', items: { star: 'A star!', heart: 'A heart!', flower: 'A flower!' }, all: 'A star, a heart, and a flower! So pretty!' },
   'en:L03D02': { ko: '영어 모험에서 만난 채소야! 내 마음대로 요리에 당근, 토마토, 옥수수를 올려 봐.', en: 'Carrot, tomato, corn!', items: { carrot: 'I see a carrot!', tomato: 'I see a tomato!', corn: 'I see corn!' }, all: 'Carrot, tomato, and corn! Yummy!' },
 }
 /** 영어 모험 3단계 6일(cake·cookie·ice cream): 그 요리 카드가 반짝이고, 누르면 영어로 말한다 */

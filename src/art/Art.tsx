@@ -14,7 +14,7 @@ type Now = { page: string; pic?: Photo } | { beads: true; first?: { id: string; 
 /** 다락 그림방: 빈 종이, 색칠 공부, 구슬 꿰기 */
 export default function Art() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg), [n, setN] = useState(0)
-  const [now, setNow] = useState<Now>(() => { const p = isArt(arg); return p ? { page: p.of ?? '', pic: p } : arg === 'beads' ? { beads: true } : arg === 'en:L01D03' || arg === 'en:L05D06' ? { page: '' } : null }) // 영어 모험 색 날(1단계 3일, 5단계 6일)에서 오면 바로 빈 종이
+  const [now, setNow] = useState<Now>(() => { const p = isArt(arg); return p ? { page: p.of ?? '', pic: p } : arg === 'beads' ? { beads: true } : arg === 'en:L01D03' || arg === 'en:L05D06' || arg === 'en:L05D12' ? { page: '' } : null }) // 영어 모험 그림 날(1단계 3일, 5단계 6·12일)에서 오면 바로 빈 종이
   const arts = s.photos.filter((p) => p.kind === 'art'), [home, setHome] = useState<string[]>([])
   useEffect(() => { void homePages().then(setHome) }, [])
   useEffect(() => { if (!now) say('무엇을 해 볼까? 그림도 그리고, 구슬도 꿰고!', 'What shall we make?') }, [!now])

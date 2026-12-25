@@ -9,7 +9,7 @@ import { Light, Puff, Stage3D } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, DragCard, RoomBar, UndoIcon } from '../core/ui'
 import { Mover, type V3 } from '../core/mover'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
-import { hey, named, say } from '../core/voice'
+import { hey, named, say, sayEn } from '../core/voice'
 import { Kid, type KidPose } from '../core/Kid'
 import { sfx } from '../core/sfx'
 import { Blocks } from '../blocks/World'
@@ -42,6 +42,10 @@ export default function Garden() {
   const treat = useRef<{ k: string; c: string } | null>(null)
   // 방금 뽑은 것: 잠깐 동안 되돌리기 단추로 다시 심을 수 있다
   const [pulled, setPulled] = useState<{ i: number; b: Bed } | null>(null)
+  // 영어 모험 7단계 7일(plant·grow·pick)에서 놀러 오면: 처음 심을 때, 처음 다 자랄 때, 처음 딸 때 영어로 한 번씩. 셋 다 하면 이어서 말한다
+  const enGrow = arg === 'en:L07D07', [grown, setGrown] = useState<string[]>([])
+  const enHit = (k: string, line: string) => { if (!enGrow || grown.includes(k)) return false; const u = [...grown, k]; setGrown(u); sayEn(u.length === 3 ? line + ' Plant, grow, and pick! Good job!' : line); return true }
+  if (import.meta.env.DEV) (window as unknown as { grown: unknown }).grown = grown
   useEffect(() => { if (!pulled) return; const t = setTimeout(() => setPulled(null), 8000); return () => clearTimeout(t) }, [pulled])
   const set = (i: number, b: Bed | null) => edit((g) => { g.garden = g.garden.map((x, k) => (k === i ? b : x)) })
   const burst = (i: number, c: string, heart = false, y = 0.9) => setPuff((p) => ({ k: p.k + 1, at: [spots[i][0], y, spots[i][2]], c, heart }))
@@ -53,7 +57,8 @@ export default function Garden() {
     const now = Date.now(), up = beds.some((b) => b && b.g < 3 && now - b.at > 4 * 36e5)
     if (up) edit((g) => { g.garden = g.garden.map((b) => (b && b.g < 3 && now - b.at > 4 * 36e5 ? { ...b, g: b.g + 1, at: now } : b)) })
     const n = beds.filter(Boolean).length, full = beds.some((b) => b && b.g + (up ? 1 : 0) >= 3)
-    say(up ? '우와, 네가 없는 동안 조금 더 자랐어!' : full ? '다 자란 게 있네! 톡 눌러서 따 볼까?' : n ? '정원에 왔어! 물을 줄까?' : '정원이야! 씨앗을 끌어다가 흙에 심어 봐!', up ? 'Look, they grew!' : 'Welcome to our garden!')
+    if (enGrow) say('영어 모험에서 배운 낱말이야! 씨앗을 심고, 물을 줘서 키우고, 다 자라면 따 보자.', "Let's plant, grow, and pick!")
+    else say(up ? '우와, 네가 없는 동안 조금 더 자랐어!' : full ? '다 자란 게 있네! 톡 눌러서 따 볼까?' : n ? '정원에 왔어! 물을 줄까?' : '정원이야! 씨앗을 끌어다가 흙에 심어 봐!', up ? 'Look, they grew!' : 'Welcome to our garden!')
     if (n && !full) setCan(true)
     if (import.meta.env.DEV) Object.assign(window, { wet: wet.current })
     return () => clearTimeout(joy.current)
@@ -72,8 +77,9 @@ export default function Garden() {
     if (beds[i]) { sfx.tap(); say('여기엔 벌써 자라고 있어. 빈 흙에 심어 볼까?', 'Try an empty spot.'); return }
     const c = CROPS[k]; set(i, { k, c: c.flower && k !== 'rainbowflower' ? color ?? c.c : c.c, g: 0, at: Date.now() }); wet.current[i] = 0
     sfx.put(); burst(i, '#c99468', false, 0.4)
-    const left = beds.filter((b) => !b).length - 1
-if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었어! 이제 물뿌리개로 물을 줘!', 'Now water them!'), 700) }
+    const left = beds.filter((b) => !b).length - 1, en = enHit('plant', 'Plant a seed!')
+    if (left <= 0) { setSeed(null); setCan(true); if (!en) setTimeout(() => say('다 심었어! 이제 물뿌리개로 물을 줘!', 'Now water them!'), 700) }
+    else if (en) return
     else if (left === 7) setTimeout(() => say('씨앗을 심었어! 물뿌리개로 물을 줄까?', 'Shall we water it?'), 700)
     else say(`${c.name[0]} 씨앗을 콕콕!`, `${c.name[1]}!`)
   }
@@ -82,7 +88,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
     const g = b.g + 1, c = CROPS[b.k]; set(i, { ...b, g, at: Date.now() }); wet.current[i] = 0; setGrew((n) => n + 1); cheer()
     if (g === 1) { sfx.pop(); burst(i, '#9fdc97'); say('뾰족! 새싹이 나왔어!', 'A sprout!') }
     else if (g === 2) { sfx.whee(); burst(i, '#9fdc97'); say(c.flower ? '꽃봉오리가 생겼어! 물을 더 줘 볼까?' : '잎이 쑥쑥! 물을 더 줘 볼까?', 'Growing, growing!') }
-    else { sfx.yay(); burst(i, c.flower ? hex(b.c) : '#ffd166', c.flower, 1.2); say(c.hi, `${c.name[1]}!`); if (c.flower) setTimeout(() => award('bloom'), 2400) }
+    else { sfx.yay(); burst(i, c.flower ? hex(b.c) : '#ffd166', c.flower, 1.2); if (!enHit('grow', `It grew! ${c.name[1]}!`)) say(c.hi, `${c.name[1]}!`); if (c.flower) setTimeout(() => award('bloom'), 2400) }
   }
   const pick = (i: number) => {
     const b = beds[i]!, c = CROPS[b.k], n = many(b.k), [x, , z] = spots[i]
@@ -90,7 +96,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
     basket(c.flower ? `${b.k}:${b.c}` : b.k, n)
     // 꽃은 따도 또 피고, 채소 자리는 비어서 새로 심을 수 있다
     set(i, c.flower ? { ...b, g: 2, at: Date.now() } : null); wet.current[i] = 0; cheer()
-    say(c.flower ? `${c.name[0]} ${COUNT[n]} 송이를 땄어! 물을 주면 또 필 거야.` : `${c.name[0]} ${COUNT[n]} 개를 땄어!`, `${c.name[1]}!`)
+    if (!enHit('pick', `Pick! ${c.name[1]}!`)) say(c.flower ? `${c.name[0]} ${COUNT[n]} 송이를 땄어! 물을 주면 또 필 거야.` : `${c.name[0]} ${COUNT[n]} 개를 땄어!`, `${c.name[1]}!`)
     setTimeout(() => award('harvest'), 2600)
   }
   const tap = (e: { clientX: number; clientY: number }) => {

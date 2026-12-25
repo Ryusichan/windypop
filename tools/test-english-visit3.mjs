@@ -118,4 +118,41 @@ for (const want of ['Good morning!', 'Good afternoon!', 'Good night!']) {
   said.push(got); await p.sleep(1200)
 }
 ok(`마을: 같은 친구를 누를 때마다 Good morning! → Good afternoon! → Good night! (${marks(said)})`, said.every(Boolean)); await shot('village')
+// 정원: 7단계 7일(plant·grow·pick). 처음 심고, 처음 다 자라고, 처음 딸 때 영어로 한 번씩
+await p.js("game.getState().edit(s=>{s.garden=s.garden.map(()=>null)})")
+await room('garden', 'L07D07'); await p.until('!!window.wet', 60000); await p.sleep(1500)
+ok('정원: 심고 키우고 따 보자고 말한다', await heard('다 자라면 따 보자', 8000))
+const bedAt = (i, y = 0.3) => p.where((i % 4 - 1.5) * 1.95, y, (i < 4 ? -0.5 : 0.5) * 1.95), bedG = () => p.js('game.getState().s.garden[3]?.g ?? -1')
+await fresh(); await p.tap('[aria-label="당근 씨앗"]'); await p.tap(await bedAt(3))
+ok('정원: 심으면 Plant a seed!', await heard('Plant a seed!', 3000))
+await p.tap('[aria-label="물뿌리개"]'); await p.sleep(500); await fresh()
+const T = (type, q) => p.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] })
+for (let r = 0; r < 6 && (await bedG()) < 3; r++) { const q = await bedAt(3), g0 = await bedG(); await T('touchStart', q); for (let k = 0; k < 60 && (await bedG()) === g0; k++) { await T('touchMove', [q[0] + (k % 2) * 8, q[1]]); await p.sleep(90) } await T('touchEnd'); await p.sleep(400) }
+ok('정원: 다 자라면 It grew! A carrot!', await heard('It grew! A carrot!', 3000))
+await p.sleep(1500); await p.tap('[aria-label="물뿌리개"]'); await p.sleep(500); await fresh(); await p.tap(await bedAt(3, 0.4))
+ok('정원: 따면 셋을 이어 말한다', await heard('Plant, grow, and pick!', 3000)); await shot('garden')
+
+// 요리: 5단계 10일(star·heart·flower). 별·하트·꽃을 올리면 영어로
+await room('cook', 'L05D10')
+await p.until(`!!document.querySelector('[aria-label="내 마음대로 요리"]')`, 30000); await p.sleep(800)
+ok('요리: 별·하트·꽃을 올려 보자고 말한다', await heard('별, 하트, 꽃을 올려 봐', 5000))
+await p.tap('[aria-label="내 마음대로 요리"]'); await p.until("!!document.querySelector('.cookstage svg')", 20000); await p.sleep(1500)
+const shapes = []
+for (const [k, en] of [['별', 'A star!'], ['하트', 'A heart!'], ['꽃', 'So pretty!']]) {
+  await p.js(`document.querySelector('.tray [aria-label="${k}"]').scrollIntoView({inline:'center',block:'nearest'})`); await p.sleep(500)
+  await p.tap(`.tray [aria-label="${k}"]`); await p.sleep(300); await fresh(); await plate(shapes.length); shapes.push(await heard(en, 3000)); await p.sleep(600)
+}
+ok(`요리: 별·하트·꽃을 올리면 영어로, 셋째에 이어서 (${marks(shapes)})`, shapes.every(Boolean)); await shot('cook-shapes')
+
+// 그림방: 5단계 12일(paint·draw·color). 크레용·붓·물감 통이 반짝이고 누르면 영어로
+await room('art', 'L05D12')
+await p.until("!!document.querySelector('.easel canvas')", 20000); await p.sleep(1500)
+const lt = () => p.js("[...document.querySelectorAll('.tool.call')].map(d=>d.dataset.tool).sort().join()")
+ok('그림방: 크레용·붓·물감 통이 반짝인다', (await lt()) === ['brush', 'bucket', 'crayon'].join())
+const tools = []
+for (const [k, en, y] of [['crayon', 'Draw!', 0.3], ['brush', 'Paint!', 0.6]]) { await fresh(); await p.tap(`[data-tool="${k}"]`); tools.push(await heard(en, 3000)); await p.path([await at(0.2, y), await at(0.45, y), await at(0.7, y)], 30); await p.sleep(400) }
+await fresh(); await p.tap('[data-tool="bucket"]'); tools.push(await heard('Color!', 3000)); await p.tap(await at(0.5, 0.85)); await p.sleep(400)
+ok(`그림방: 누르면 Draw! Paint! Color! (${marks(tools)})`, tools.every(Boolean))
+ok('그림방: 셋으로 다 그리면 영어로 칭찬한다', await heard('Paint, draw, and color! Beautiful!', 6000)); await shot('art-tools')
+ok('그림방: 쓴 도구는 반짝임이 꺼진다', (await lt()) === '')
 await p.close()
