@@ -1212,3 +1212,15 @@ Purple, Black, and Brown! Beautiful!
 Good morning!
 Good afternoon!
 Good night!
+Plant a seed!
+It grew!
+Pick!
+Plant, grow, and pick! Good job!
+A star!
+A heart!
+A flower!
+A star, a heart, and a flower! So pretty!
+Draw!
+Paint!
+Color!
+Paint, draw, and color! Beautiful!
