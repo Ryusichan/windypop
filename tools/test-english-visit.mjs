@@ -34,4 +34,19 @@ ok('재주 날: 폴짝 뛰면 영어로 칭찬한다', await heard('Great moves!
 
 await enter(null)
 ok('그냥 오면 놀이를 이끌지 않는다', !(await glow('놀아 주기')) && !(await cap()).includes('영어 모험'))
+
+// 다른 방: 영어 모험 끝 화면의 '놀러 가기'를 진짜로 눌러 정원에 간다 → 그날 낱말 그림이 잠깐 뜬다
+await p.js("game.getState().go('home')"); await p.sleep(600)
+await p.js("game.getState().edit(s=>{s.english={...s.english,at:{day:'L01D02',step:99,m:1}}})")
+await p.js("game.getState().go('english')"); await p.until(`!!document.querySelector('[data-day="L01D02"]')`, 20000); await p.sleep(600)
+await p.tap('[data-day="L01D02"]'); await p.until(`!!document.querySelector('[aria-label="다 놀았어요"]')`, 20000); await p.sleep(500)
+await p.tap('[aria-label="다 놀았어요"]'); await p.until(`!!document.querySelector('[aria-label="놀러 가기"]')`, 10000); await p.sleep(400)
+await p.tap('[aria-label="놀러 가기"]'); await p.sleep(800)
+ok('놀러 가기를 누르면 정원에 날 이름을 들고 간다', (await p.js('game.getState().room')) === 'garden' && (await p.js('game.getState().arg')) === 'en:L01D02')
+let seen = false; try { await p.until("!!document.querySelector('.evisit')", 12000); seen = true } catch { }
+await p.sleep(1500); await shot('garden')
+ok('정원에 그날 낱말 그림이 잠깐 뜬다', seen && (await p.js("document.querySelectorAll('.evisit .evisitw').length")) === 3)
+ok('낱말 그림은 손가락을 막지 않는다', await p.js("getComputedStyle(document.querySelector('.evisit')).pointerEvents==='none'"))
+ok('낱말을 영어로 들려준다', (await cap()).includes('!'))
+try { await p.until("!document.querySelector('.evisit')", 12000); ok('조금 뒤 사라진다', true) } catch { ok('조금 뒤 사라진다', false) }
 await p.close()

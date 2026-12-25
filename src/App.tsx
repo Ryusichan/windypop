@@ -25,6 +25,8 @@ const ROOMS = {
   english: lazy(() => import('./english/English')),
   parent: lazy(() => import('./album/Parent')),
 }
+// 영어 모험에서 놀러 왔을 때만 내려받는다 (낱말 그림이 잠깐 뜬다)
+const Visit = lazy(() => import('./english/Visit'))
 const Gallery = import.meta.env.DEV ? lazy(() => import('./Gallery')) : null
 
 /**
@@ -41,7 +43,7 @@ class Net extends Component<{ room: string; children: ReactNode }, { bad: boolea
 const Wait = () => <div className="wait"><Cloud /></div>
 
 export default function App() {
-  const { ready, room } = useGame()
+  const { ready, room, arg } = useGame()
   useEffect(() => {
     // 첫 손길에 소리를 켠다 (브라우저가 그때부터 허락한다)
     const on = () => { if (ac()) startMusic() }
@@ -52,5 +54,5 @@ export default function App() {
   if (Gallery && location.hash.startsWith('#gallery')) return <Suspense fallback={<Wait />}><Gallery /></Suspense>
   if (!ready) return <Wait />
   const R = ROOMS[room]
-  return <><Net room={room}><Suspense fallback={<Wait />}><R key={room} /></Suspense></Net><StickerToast /><Undo /><Caption /><Turn /></>
+  return <><Net room={room}><Suspense fallback={<Wait />}><R key={room} /></Suspense></Net>{arg?.startsWith('en:') && <Suspense fallback={null}><Visit /></Suspense>}<StickerToast /><Undo /><Caption /><Turn /></>
 }
