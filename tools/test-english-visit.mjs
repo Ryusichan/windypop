@@ -88,4 +88,15 @@ for (const want of ['Hello!', 'Thank you!', 'Bye!']) {
 }
 await shot('village')
 ok('마을: 같은 친구를 누를 때마다 Hello! → Thank you! → Bye!', said.every(Boolean))
+
+// 블록 왕국: 7일(four·five·six)에서 오면 블록을 놓을 때마다 영어로 센다
+await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('blocks','en:L01D07')")
+await p.until("document.querySelectorAll('.menu .card img').length>=6", 30000); await p.sleep(400)
+await p.tap('[aria-label="공주 나라"]'); await p.until("!!document.querySelector('.touch canvas')", 20000); await p.sleep(3200)
+ok('블록: 영어로 세어 보자고 말한다', await heard('영어로 세어 보자', 5000))
+const st = await p.js("(()=>{const r=document.querySelector('.touch').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height]})()")
+const counts = []
+for (let k = 0; k < 6; k++) { await p.drag('.cards .card:nth-child(1)', [st[0] + (k % 3 - 1) * st[2] * 0.12, st[1] + (k < 3 ? 0.06 : 0.16) * st[3]], 12, 30); counts.push(await heard(['One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six blocks!'][k], 2500)); await p.sleep(300) }
+await shot('blocks')
+ok(`블록: 놓을 때마다 One! … Six blocks! (${counts.map((x) => (x ? 'o' : 'x')).join('')})`, counts.every(Boolean))
 await p.close()
