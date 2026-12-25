@@ -27,7 +27,6 @@ const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 /* ── 2일째: 농부·요리사·화가 ── */
 export const JOBS1 = row(['farmer', 'chef', 'artist'])
 /* ── 3일째: 의사·소방관·운전사 ── */
-export const JOBS2 = row(['doctor', 'firefighter', 'driver'])
 export const REVIEW1 = shelf(['shop', 'market', 'bakery', 'farmer', 'chef', 'artist', 'doctor', 'firefighter', 'driver'], FIVE, 13)
 /* ── 6일째: 소풍·바구니·담요 ── */
 export const REVIEW2 = shelf(['lemon', 'grape', 'peach', 'picnic', 'basket', 'blanket', 'choose', 'make', 'give'], FIVE, 13)
@@ -96,3 +95,11 @@ export const OUTING: TalkLook = {
   bg: YARD, friend: { x: 70, y: 58, w: 20, pic: pic('l8-friend', PICS.friend) }, deco: [],
   items: { basket: { x: 16, y: on('basket', 72, 11), w: 11, name: '바구니', pic: item('basket') }, blanket: { x: 33, y: on('blanket', 72, 13), w: 13, name: '담요', pic: item('blanket') } },
 }
+
+/** 친구를 끌어 풀밭에 선 세 사람 곁(왼쪽)으로 데려가 소개하는 마당 */
+function meetRow(ws: string[], size: number): PlaceLook {
+  return { bg: YARD, mover: { name: '친구', pic: pic('l8-friend', PICS.friend), w: 10, home: [30, 73] },
+    spots: ws.map((w, k) => ({ w, x: 14 + k * 32, y: 67 })), deco: ws.map((w, k) => ({ x: 24 + k * 32, y: on(w, 71, size), w: size, z: 3, pic: item(w) })) }
+}
+/* ── 3일째: 친구를 끌어 의사·소방관·운전사에게 데려가 소개한다 (자리에 놓기 틀) ── */
+export const JOBS2 = meetRow(['doctor', 'firefighter', 'driver'], 17)

@@ -49,7 +49,7 @@ const rubDay = async (n, words, asks, sent) => {
 }
 if (go(1)) await place(1, ['house', 'castle', 'tower'], ['castle', 'tower', 'house'], 'castle')
 if (go(2)) await rubDay(2, ['wall', 'roof', 'gate'], ['wall', 'roof', 'gate'], 'gate')
-if (go(3)) await find(3, ['block', 'bridge', 'stairs'], ['stairs', 'block', 'bridge'], 'bridge')
+if (go(3)) await place(3, ['block', 'bridge', 'stairs'], ['bridge', 'stairs', 'block'], 'bridge')
 if (go(4)) await review(4)
 if (go(5)) await place(5, ['slide', 'playground', 'swing'], ['slide', 'swing', 'playground'], 'swing')
 if (go(6)) await place(6, ['park', 'garden', 'path'], ['garden', 'path', 'park'], 'park')

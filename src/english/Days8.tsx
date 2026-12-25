@@ -1,13 +1,14 @@
 // 8단계 "친구와 행복한 잔치"(L08, 99~112일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
 // 6·9·13일은 문질러 하기(Rub): 노래·손뼉·웃음, 기분, 인사 카드를 고른 다음 친구나 인형 얼굴, 창문을 문지르면 바뀐다.
 // 2·7·10·12일은 역할놀이(Talk): 친구와 말을 주고받고 물건을 건넨다.
+// 1일은 자리에 놓기(Place): 친구를 끌어 이모·삼촌·사촌에게 데려가 "This is my aunt." 하고 소개한다.
 // 3일은 세어 담기(Count): 들리는 수만큼 초를 끌어다 탁자 위 케이크에 꽂고 종을 친다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look9.tsx.
 // 7일째의 "Do you like cake?"에는 맞고 틀린 답이 없다. 낱말 like 를 찾으면 된다.
 import type { ReactNode } from 'react'
 import type { SceneProps } from './kit'
 import { Count, Find, countN, findN, type CountCfg, type FindCfg } from './Days'
-import { MyHome, type HomeCfg } from './Days2'
+import { MyHome, Place, placeN, type HomeCfg, type PlaceCfg } from './Days2'
 import { Rub, type RubCfg } from './Days5'
 import { Talk, type TalkCfg } from './Talk'
 import { BDAY, FEAST, GREET, JOIN, KIN, MANNERS, MOOD, MUSIC, REVIEW1, REVIEW2, REVIEW3, CANDLES, HEARTS, SHARE } from './look9'
@@ -23,7 +24,6 @@ const FEEL: Record<string, string> = { tired: 'I am tired.', excited: 'I am exci
 const NICE: Record<string, string> = { sorry: "I'm sorry.", excuse_me: 'Excuse me.', you_re_welcome: "You're welcome.", good_morning: 'Good morning!', good_afternoon: 'Good afternoon!', good_night: 'Good night!' }
 const ALL = { ...MY, ...FUN, ...LETS, ...FEEL, ...NICE }
 const FIND: Record<string, FindCfg> = {
-  L08D01: { look: KIN, meet: true, tray: true, line: MY, asks: ['uncle', 'aunt', 'cousin'], sentence: { s: 'This is my cousin.', w: 'cousin' }, say: { meet: MEET8('우리 가족이 놀러 왔어!', 'My family is here!'), ask: LISTEN, sent: ['누구일까? 맞는 사람을 눌러 줘!', 'Who is it? Tap the right one.'] } },
   L08D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L08D05: { look: MUSIC, meet: true, tray: true, line: FUN, asks: ['drum', 'song', 'music'], sentence: { s: 'I like music.', w: 'music' }, say: { meet: MEET8('음악회가 열렸어!', "It's a music show!"), ask: LISTEN, sent: ['무엇을 좋아할까? 맞는 것을 눌러 줘!', 'What do you like? Tap the right one.'] } },
   L08D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
@@ -40,6 +40,9 @@ const MINE: HomeCfg = { look: FEAST, line: (w) => PARTY[w], say: [['생일 잔�
 const COUNT: Record<string, CountCfg> = {
   L08D03: { look: CANDLES, noun: 'candle', words: ['candle', 'balloon', 'invitation'], orders: [{ n: 3 }, { n: 5 }, { n: 4 }], cheer: 'Happy birthday!', sentence: { s: 'A candle for the cake.', w: 'candle', n: 1 },
     say: { meet: MEET8('잔치에 쓸 것들이야!', 'Things for the party!'), ask: ['생일 케이크를 꾸미자! 들리는 만큼 초를 케이크에 꽂고 종을 쳐 줘.', "Let's make a birthday cake! Put that many candles on the cake, then ring the bell."], sent: ['케이크에 무엇이 있을까? 맞는 것을 눌러 줘!', 'What is on the cake? Tap the right one.'] } },
+}
+const PLACE: Record<string, PlaceCfg> = {
+  L08D01: { look: KIN, words: ['aunt', 'uncle', 'cousin'], asks: ['uncle', 'aunt', 'cousin'], line: MY, sentence: { s: 'This is my cousin.', w: 'cousin' }, say: { ask: ['친구를 끌어서, 들리는 사람에게 데려가 줘!', 'Drag your friend to the person you hear!'], sent: ['누구일까? 맞는 말을 눌러 줘!', 'Who is it? Tap the right word.'] } },
 }
 const TALK: Record<string, TalkCfg> = {
   L08D02: { look: BDAY, words: ['birthday', 'gift', 'party'], line: FUN, sentence: { s: "It's a birthday party.", w: 'party' }, free: ['다 했어! 마음대로 말하고 건네 봐. 다 놀면 초록 단추를 눌러.', 'All done! Talk and give things as you like. Tap the green button when you finish.'], turns: [
@@ -69,6 +72,7 @@ export const MORE8: Record<string, { n: number; cls: string; C: (p: SceneProps) 
   ...Object.fromEntries(Object.entries(FIND).map(([d, cfg]) => [d, scene(findN(cfg), cfg.look.cls, (p) => <Find {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(RUB).map(([d, cfg]) => [d, scene(6, 'room', (p) => <Rub {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(COUNT).map(([d, cfg]) => [d, scene(countN(cfg), cfg.look.cls, (p) => <Count {...p} cfg={cfg} />)])),
+  ...Object.fromEntries(Object.entries(PLACE).map(([d, cfg]) => [d, scene(placeN(cfg), 'room', (p) => <Place {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(TALK).map(([d, cfg]) => [d, scene(6, 'room', (p) => <Talk {...p} cfg={cfg} />)])),
   L08D14: scene(2, 'room', (p) => <MyHome {...p} cfg={MINE} />),
 }

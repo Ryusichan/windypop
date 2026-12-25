@@ -1139,3 +1139,6 @@ Do you have a blanket?
 Great!
 Walk on the road.
 Let's go to the town.
+Stand on the block.
+Cross the bridge.
+Go up the stairs.

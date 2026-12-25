@@ -72,7 +72,13 @@ const talkDay = async (n, words, turns, sent) => {
   await p.sleep(1500); await p.tap(C(turns[1].w)); await p.sleep(2200); ok(`${n}일째: 마음대로 칸에서 말하면 친구가 대답한다`, await has('.stalk'))
   e = await E(); ok(`${n}일째: 낱말 셋을 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
-if (go(1)) await find(1, ['aunt', 'uncle', 'cousin'], ['uncle', 'aunt', 'cousin'], 'cousin')
+const place = async (n, words, asks, sent) => {
+  const id = await day(n); await chips(words)
+  for (let k = 0; k < 3; k++) { await phase(1 + k); await p.sleep(k ? 1300 : 1900); await p.drag(T('mover'), T('at-' + asks[k])); await p.sleep(400); if (!k) { ok(`${n}일째: 끌어다 놓으면 그 자리에 달라붙는다`, await has(T('at-' + asks[0]) + '.on')); await p.shot(`l8_${W}_${n}_put`) } }
+  await phase(4); await p.sleep(1800); await p.shot(`l8_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
+  e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use >= 1)); await end(n, id)
+}
+if (go(1)) await place(1, ['aunt', 'uncle', 'cousin'], ['uncle', 'aunt', 'cousin'], 'cousin')
 if (go(2)) await talkDay(2, ['birthday', 'gift', 'party'], [{ w: 'birthday', pre: 'friend' }, { w: 'gift', post: 'gift' }, { w: 'party' }], 'party')
 if (go(3)) await countDay(3, ['candle', 'balloon', 'invitation'], [3, 5, 4], 'candle')
 if (go(4)) await review(4)

@@ -9,7 +9,7 @@ import { artSrc } from './kit'
 import { PICS, ph } from './pics'
 import type { TalkLook } from './Talk'
 import { BELL, type CountLook, type Deco, type FThing, type FindLook } from './look2'
-import { grid, pic, wall } from './look3'
+import { grid, pic, wall, type PlaceLook } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
 import { SKYS, WEATHER, WINDOW } from './look8'
 
@@ -17,14 +17,11 @@ const YARD = wall(artSrc('l8-yard-bg') ? 'l8-yard-bg' : 'l2-yard-bg', '#dff1fc',
 const item = (w: string) => pic('l8-' + w, PICS[w])
 const NAME: Record<string, string> = { aunt: '이모', uncle: '삼촌', cousin: '사촌', birthday: '생일', party: '잔치', gift: '선물', candle: '초', balloon: '풍선', invitation: '초대장', music: '음악', song: '노래', drum: '북', sing: '노래하기', clap: '손뼉 치기', laugh: '웃기', love: '사랑해', like: '좋아해', need: '필요해', tired: '피곤해', excited: '신나', surprised: '깜짝 놀랐어', help: '돕기', share: '나누기', wait: '기다리기', sorry: '미안해', excuse_me: '실례합니다', you_re_welcome: '천만에요', good_morning: '아침 인사', good_afternoon: '낮 인사', good_night: '밤 인사' }
 const thing = (w: string, home: [number, number], size: number, more: Partial<FThing> = {}): FThing => ({ id: w, w, name: NAME[w], pic: item(w), size, home, ...more })
-/** 풀밭에 셋이 나란히 서 있다 */
-const row = (ws: string[], size = 18, y = 60): FindLook => ({ cls: 'room', bg: YARD, things: ws.map((w, k) => thing(w, [22 + k * 28, y], size)) })
 /** 선반 두 줄에 늘어놓는다. 셋이면 아랫줄에만 놓는다 (휴대폰 가로에서 문장 칸이 윗줄을 가리기 때문) */
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = ws.length > 3 ? grid(xs, ROW) : xs.map((x) => [x, ROW[1]]); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
 const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
 /* ── 1일째: 이모·삼촌·사촌 ── */
-export const KIN = row(['aunt', 'uncle', 'cousin'])
 /* ── 2일째: 생일 케이크·잔치 고깔·선물 ── */
 export const REVIEW1 = shelf(['aunt', 'uncle', 'cousin', 'birthday', 'party', 'gift', 'candle', 'balloon', 'invitation'], FIVE, 13)
 /* ── 5일째: 음악·노래·북 ── */
@@ -112,3 +109,11 @@ export const BDAY: TalkLook = {
   bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }, { x: 31, y: on('birthday', SIDE, 10), w: 10, z: 4, pic: item('birthday') }],
   items: { gift: { ...onSide('gift', 15), name: '선물', pic: item('gift') } },
 }
+
+/** 친구를 끌어 풀밭에 선 세 사람 곁(왼쪽)으로 데려가 소개하는 마당 */
+function meetRow(ws: string[], size: number): PlaceLook {
+  return { bg: YARD, mover: { name: '친구', pic: FRIEND, w: 10, home: [30, 73] },
+    spots: ws.map((w, k) => ({ w, x: 14 + k * 32, y: 67 })), deco: ws.map((w, k) => ({ x: 24 + k * 32, y: on(w, 71, size), w: size, z: 3, pic: item(w) })) }
+}
+/* ── 1일째: 친구를 끌어 이모·삼촌·사촌에게 데려가 소개한다 (자리에 놓기 틀) ── */
+export const KIN = meetRow(['aunt', 'uncle', 'cousin'], 17)

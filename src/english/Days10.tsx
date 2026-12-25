@@ -1,5 +1,5 @@
 // 10단계 "내 영어 세상"(L10, 127~140일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
-// 1일은 자리에 놓기(Place): 친구를 끌어 가게·시장·빵집으로 데려간다. 5일은 역할놀이(Talk): 과일 가게에서 원하는 과일을 말하고 바구니에 담는다. 10·12일은 문질러 하기(Rub): 카드를 고른 다음 토끼나 강아지를 문지르면 바뀐다. 7·9일은 순서 맞추기(Order): 케이크 만들기·소풍 준비 카드를 이야기판에 차례대로 놓는다.
+// 1·3일은 자리에 놓기(Place): 친구를 끌어 가게·시장·빵집으로 데려가고, 의사·소방관·운전사에게 소개한다. 5일은 역할놀이(Talk): 과일 가게에서 원하는 과일을 말하고 바구니에 담는다. 10·12일은 문질러 하기(Rub): 카드를 고른 다음 토끼나 강아지를 문지르면 바뀐다. 7·9일은 순서 맞추기(Order): 케이크 만들기·소풍 준비 카드를 이야기판에 차례대로 놓는다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look11.tsx.
 import type { ReactNode } from 'react'
 import type { SceneProps } from './kit'
@@ -23,7 +23,6 @@ const HOW: Record<string, string> = { fast: 'The rabbit is fast.', slow: 'The tu
 const ALL = { ...PLACE, ...JOB, ...WANT, ...DO, ...HOW }
 const FIND: Record<string, FindCfg> = {
   L10D02: { look: JOBS1, meet: true, tray: true, line: JOB, asks: ['artist', 'farmer', 'chef'], sentence: { s: 'I am a chef.', w: 'chef' }, say: { meet: MEET('일하는 사람들이야!', 'People at work!'), ask: LISTEN, sent: WHO } },
-  L10D03: { look: JOBS2, meet: true, tray: true, line: JOB, asks: ['firefighter', 'doctor', 'driver'], sentence: { s: 'This is a driver.', w: 'driver' }, say: { meet: MEET('우리를 돕는 사람들이야!', 'People who help us!'), ask: LISTEN, sent: WHO } },
   L10D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L10D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L10D11: { look: REVIEW3, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
@@ -48,6 +47,7 @@ const TALK: Record<string, TalkCfg> = {
     turns: [SHOP('grape', '포도'), SHOP('lemon', '레몬'), SHOP('peach', '복숭아')] },
 }
 const PLACES: Record<string, PlaceCfg> = {
+  L10D03: { look: JOBS2, words: ['doctor', 'firefighter', 'driver'], asks: ['firefighter', 'doctor', 'driver'], line: JOB, sentence: { s: 'This is a driver.', w: 'driver' }, say: { ask: ['친구를 끌어서, 들리는 사람에게 데려가 줘!', 'Drag your friend to the person you hear!'], sent: ['누구일까? 맞는 말을 눌러 줘!', 'Who is it? Tap the right word.'] } },
   L10D01: { look: SHOPS, words: ['market', 'shop', 'bakery'], asks: ['market', 'shop', 'bakery'], line: PLACE, sentence: { s: "Let's go to the bakery.", w: 'bakery' }, say: { ask: ['친구를 끌어서, 들리는 곳으로 데려가 줘!', 'Drag your friend to the place you hear!'], sent: ['어디로 갈까? 맞는 말을 눌러 줘!', 'Where do we go? Tap the right word.'] } },
 }
 const MINE: HomeCfg = { look: MYPICNIC, line: (w) => WANT[w], say: [['소풍을 차리자! 아래 그림을 눌러서 담요 위에 놓아 봐.', "Let's set up a picnic! Tap the pictures below to put them on the blanket."], ['멋진 소풍이야! 끌어서 옮겨 봐. 다 놀면 초록 단추를 눌러.', 'What a lovely picnic! Drag things to move them. Tap the green button when you finish.']] }

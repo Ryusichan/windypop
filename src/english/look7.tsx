@@ -21,7 +21,12 @@ const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at
 
 /* ── 3일째: 블록, 냇물 위의 다리, 계단 ── */
 const POND = svg('0 0 200 60', <><ellipse cx="100" cy="30" rx="98" ry="28" fill="#a9dcf2" /><ellipse cx="100" cy="27" rx="84" ry="20" fill="#cdeefb" /></>)
-export const LINK: FindLook = { cls: 'room', bg: YARD, deco: [{ x: 50, y: 71, w: 36, z: 3, pic: POND }], things: [thing('block', [20, 62], 15), thing('bridge', [50, 61], 24), thing('stairs', [80, 60], 17)] }
+/* 친구를 끌어 블록 위에 서고, 냇물 위 다리를 건너고, 계단을 오른다 (자리에 놓기 틀). 친구는 그 위에 올라선다 */
+export const LINK: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: pic('l6-friend', PICS.friend), w: 9, home: [8, 72] },
+  spots: [{ w: 'block', x: 20, y: 55, z: 8 }, { w: 'bridge', x: 50, y: 56, z: 8 }, { w: 'stairs', x: 84, y: 49, z: 8 }],
+  deco: [{ x: 50, y: 71, w: 36, z: 2, pic: POND }, { x: 20, y: 62, w: 15, z: 3, pic: item('block') }, { x: 50, y: 61, w: 24, z: 3, pic: item('bridge') }, { x: 80, y: 60, w: 17, z: 3, pic: item('stairs') }],
+}
 export const REVIEW1 = shelf(['house', 'castle', 'tower', 'wall', 'roof', 'gate', 'block', 'bridge', 'stairs'], [14, 32, 50, 68, 86], 13)
 /* ── 5일째: 놀이터 ── */
 /* ── 7일째: 나무, 풀, 풀밭에 떨어진 나뭇잎 ── */
