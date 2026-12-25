@@ -5,9 +5,11 @@ const p = await open('http://localhost:5190/', { w: W, h: H, out })
 const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`v${W}_${n}`)
 const cap = () => p.js("document.querySelector('.caption')?.textContent??''")
 const glow = (l) => p.js(`document.querySelector('[aria-label="${l}"]')?.className.includes('call')??false`)
-const heard = async (t, ms = 30000) => { try { await p.until(`(document.querySelector('.caption')?.textContent??'').includes(${JSON.stringify(t)})`, ms); return true } catch { return false } }
+const heard = (t, ms = 30000) => p.until(`(document.querySelector('.caption')?.textContent??'').includes(${JSON.stringify(t)})`, ms) // until 은 못 기다리면 false 를 준다 (던지지 않는다)
 const enter = async (arg) => { await p.js("game.getState().go('home')"); await p.sleep(800); await p.js(`game.getState().go('pets'${arg ? `,${JSON.stringify(arg)}` : ''})`); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(600) }
 await p.until('!!window.game && game.getState().ready')
+// 안내는 한국어 자막으로 본다 (배울 영어는 sayEn 이라 언제나 영어)
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
 // 기분이 좋아서 '놀아 주기'가 저절로 반짝이지 않게 해 둔다
 await p.js("game.getState().edit(s=>{s.pets=s.pets.map(p=>({...p,joy:100,food:100,clean:100,love:25}))})")
 
@@ -17,7 +19,7 @@ ok('공 날: 놀아 주기가 반짝인다', await glow('놀아 주기'))
 await p.tap('[aria-label="놀아 주기"]'); await p.sleep(400)
 ok('공 날: 공놀이 단추가 반짝인다', await glow('공놀이'))
 await p.tap('[aria-label="공놀이"]'); await p.until('!brain.m.moving', 30000); await p.sleep(800); await p.tap([W * 0.7, H * 0.72])
-ok('공 날: 물어 오면 영어로 칭찬한다', await heard('Ball!', 60000)); await shot('ball1')
+ok('공 날: 물어 오면 영어로 칭찬한다', await heard('공을 물어 왔어', 60000)); await shot('ball1')
 await p.until('brain.step===0', 30000); await p.tap('[aria-label="뒤로"]'); await p.sleep(500)
 ok('공 날: 한 번 하면 반짝임이 꺼진다', !(await glow('놀아 주기')))
 
@@ -30,7 +32,7 @@ ok('재주 날: 폴짝 손 그림을 보여 준다', await p.js("!!document.quer
 await p.until('!brain.trick&&!brain.m.moving', 30000); await p.sleep(400)
 const line = (a, b) => Array.from({ length: 12 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 11, a[1] + ((b[1] - a[1]) * i) / 11])
 await p.path(line([W * 0.3, H * 0.6], [W * 0.3, H * 0.25]), 16)
-ok('재주 날: 폴짝 뛰면 영어로 칭찬한다', await heard('Great moves!', 8000)); await shot('trick1')
+ok('재주 날: 폴짝 뛰면 영어로 칭찬한다', await heard('몸을 움직였어', 8000)); await shot('trick1')
 
 await enter(null)
 ok('그냥 오면 놀이를 이끌지 않는다', !(await glow('놀아 주기')) && !(await cap()).includes('영어 모험'))
@@ -43,12 +45,15 @@ await p.tap('[data-day="L01D02"]'); await p.until(`!!document.querySelector('[ar
 await p.tap('[aria-label="다 놀았어요"]'); await p.until(`!!document.querySelector('[aria-label="놀러 가기"]')`, 10000); await p.sleep(400)
 await p.tap('[aria-label="놀러 가기"]'); await p.sleep(800)
 ok('놀러 가기를 누르면 정원에 날 이름을 들고 간다', (await p.js('game.getState().room')) === 'garden' && (await p.js('game.getState().arg')) === 'en:L01D02')
-let seen = false; try { await p.until("!!document.querySelector('.evisit')", 12000); seen = true } catch { }
+ok('정원: 그날 놀이(덤불)가 있어서 낱말 그림은 띄우지 않는다', await p.until("document.querySelectorAll('[data-peek]').length===3", 20000) && !(await p.until("!!document.querySelector('.evisit')", 7000)))
+// 그날 놀이가 없는 방에 오면 낱말 그림이 잠깐 뜬다 (1일 낱말을 들고 정원에)
+await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('garden','en:L01D01')")
+const seen = await p.until("!!document.querySelector('.evisit')", 12000)
 await p.sleep(1500); await shot('garden')
 ok('정원에 그날 낱말 그림이 잠깐 뜬다', seen && (await p.js("document.querySelectorAll('.evisit .evisitw').length")) === 3)
 ok('낱말 그림은 손가락을 막지 않는다', await p.js("getComputedStyle(document.querySelector('.evisit')).pointerEvents==='none'"))
-ok('낱말을 영어로 들려준다', (await cap()).includes('!'))
-try { await p.until("!document.querySelector('.evisit')", 12000); ok('조금 뒤 사라진다', true) } catch { ok('조금 뒤 사라진다', false) }
+ok('낱말을 영어로 들려준다', await heard('Apple! Ball! Cat!', 3000))
+ok('조금 뒤 사라진다', await p.until("!document.querySelector('.evisit')", 12000))
 
 // 그림방: 3일(red·blue·yellow)에서 오면 바로 빈 종이, 세 색이 반짝이고 영어로 말한다
 await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('art','en:L01D03')")
