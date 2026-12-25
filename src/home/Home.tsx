@@ -44,6 +44,8 @@ export default function Home() {
   }
   const tap = (e: { clientX: number; clientY: number }) => {
     const r = rayAt(eye.current, e)?.ray; if (!r) return
+    // 앞마당의 글자 블록 (1층 방보다 앞에 있어서 먼저 본다)
+    const [bx, bz] = abcAt(land); if (r.distanceToPoint(new THREE.Vector3(bx, 0.45, bz)) < 0.85) return enter('english', [bx, 0.6, bz], ['영어 모험! 영어로 놀러 가자!', "Let's play in English!"])
     // 집 앞면(z = RD/2)과 만나는 곳이 어느 방인가
     const u = (RD / 2 - r.origin.z) / r.direction.z, x = r.origin.x + r.direction.x * u, y = r.origin.y + r.direction.y * u
     for (let i = 0; i < list.length; i++) { const [cx, cy] = at(i); if (Math.abs(x - cx) < RW / 2 + 0.07 && y > cy - 0.05 && y < cy + RH + 0.05) return enter(list[i], [cx, cy + 1.1, 0], ROOMS[list[i]].say) }
@@ -60,6 +62,7 @@ export default function Home() {
   return <div className="room full home"><div className="stage"><Touch view={view} eye={eye} onTap={tap}><Stage3D fov={34} at={[0, 4, 18]}><Rig view={view} eye={eye} speed={5} /><CalmShadows /><color attach="background" args={['#cfeafc']} /><hemisphereLight args={['#ffffff', '#ffe3d6', 2.1]} /><directionalLight position={[3.5, 7, 15]} intensity={1.45} color="#fff3e2" castShadow shadow-mapSize={[1536, 1536]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-6} shadow-camera-far={40} />
       <Still key={String(land)}>{list.map((k, i) => { const [x, y] = at(i); return <group key={k} position={[x, y, 0]}><Cell k={k} p={{ s, doll }} /></group> })}
       <Shell s={s} W={W} H={H} cols={cols} rows={rows} /><Yard s={s} W={W} land={land} /></Still>
+      <AbcStack at={abcAt(land)} />
     </Stage3D></Touch></div>
     <div className="bar"><Btn label="보호자 방" className="small gear" onTap={() => go('parent')}><svg viewBox="0 0 64 64"><path d="M32 6l5 8 9-2 2 9 9 5-5 8 2 10-9 2-4 8-9-3-9 3-4-8-9-2 2-10-5-8 9-5 2-9 9 2z" fill="#d8c8be" stroke="#d8c8be" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="32" r="9" fill="#fffdf8" /></svg></Btn><div className="bar-mid"><Btn label="영어 모험" className="abc" onTap={() => { say('영어 모험! 영어로 놀러 가자!', "Let's play in English!"); go('english') }}><AbcIcon /></Btn></div><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
     {hint && !into && !Object.keys(s.stickers).length && <svg className="homehand" viewBox="-60 -20 120 130"><Hand x={0} y={0} /></svg>}
@@ -152,5 +155,24 @@ function Patch({ s, W, land }: { s: Save; W: number; land: boolean }) {
   return <group position={[x, 0, z]} scale={K} rotation-y={land ? 0.12 : 0}>{spots.map((p, i) => <group key={i} position={p}><Box p={[0, 0.14, 0]} s={[1.62, 0.28, 1.62]} c="#e3b98a" e={0.1} /><Box p={[0, 0.25, 0]} s={[1.38, 0.12, 1.38]} c="#a9775a" e={0.04} /></group>)}
     <group position-y={0.3}><Blocks list={list} /></group>
     <group position={[land ? 3.9 : 4.5, 0, 2]} rotation-y={-0.5}><Cyl p={[0, 0.42, 0]} a={0.36} b={0.44} h={0.84} c="#7fbde6" /><Cyl p={[0.6, 0.55, 0]} a={0.07} b={0.1} h={0.8} c="#7fbde6" r={[0, 0, -0.9]} n={12} /><Ball p={[0.93, 0.82, 0]} s={[0.12, 0.16, 0.16]} c="#a9d8f5" /><mesh position={[-0.45, 0.5, 0]}><torusGeometry args={[0.26, 0.06, 8, 18]} /><meshLambertMaterial color="#5aa2d2" /></mesh></group>
+  </group>
+}
+
+/** 앞마당의 글자 블록 A·B·C: 누르면 영어 모험으로 간다 (위쪽 '영어 모험' 단추와 같은 곳). 땅 위에 쌓여 있다 */
+const abcAt = (land: boolean): [number, number] => (land ? [2.7, 3.5] : [-1.7, 4.4])
+const ABC_C = ['#ff9db5', '#8fcdf4', '#8fe0b0']
+const abcMat = (t: string, c: string) => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128
+  const g = cv.getContext('2d')!; g.fillStyle = c; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffffff'; g.font = '900 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 70)
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace
+  return new THREE.MeshLambertMaterial({ map: tx })
+}
+function AbcStack({ at }: { at: [number, number] }) {
+  const mats = useMemo(() => ['A', 'B', 'C'].map((t, i) => abcMat(t, ABC_C[i])), [])
+  useEffect(() => () => mats.forEach((m) => { m.map?.dispose(); m.dispose() }), [mats])
+  const S = 0.5, cube = useMemo(() => new THREE.BoxGeometry(S, S, S), [])
+  return <group position={[at[0], -0.06, at[1]]} userData={LIVE}>
+    <mesh rotation-x={-Math.PI / 2} position-y={0.012}><circleGeometry args={[0.72, 28]} /><meshLambertMaterial color="#d9f0bd" /></mesh>
+    {[[-0.23, S / 2, 0, 0.15], [0.23, S / 2, 0.02, -0.2], [0, S * 1.5, 0.01, 0.1]].map(([x, y, z, r], i) => <mesh key={i} geometry={cube} material={mats[i]} position={[x, y, z]} rotation-y={r} castShadow />)}
   </group>
 }
