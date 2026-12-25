@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react'
 import { COLORS, COLOR_NAMES, hex, shade } from '../core/colors'
 import { Btn, CheckIcon, DragCard, Hand, UndoIcon, svgPoint } from '../core/ui'
-import { say } from '../core/voice'
+import { lastLine, say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import type { Dish, Placed, Stroke } from '../core/types'
 import { ToolIcon } from '../fashion/art'
@@ -28,7 +28,12 @@ function Table({ children, down, move, up }: { children: ReactNode; down?: (p: P
 /** 정원에서 딴 재료면 하나 꺼내 쓰고 자랑한다. 없으면 평소처럼 */
 function useHarvest(foods: string[], ko: string, en: string) {
   const [mine, setMine] = useState<string[]>([]), did = useRef(false)
-  useEffect(() => { if (did.current) return; did.current = true; const got = take([...new Set(foods)]); setMine(got); say(got.length ? `우리 정원에서 딴 ${FOOD[got[0]].name[0]}네! ${ko}` : ko, en) }, [])
+  useEffect(() => { if (did.current) return; did.current = true; const got = take([...new Set(foods)]); setMine(got)
+    if (!got.length) { say(ko, en); return }
+    // 두 말로 나누어 하나씩 녹음할 수 있게: 자랑 → (끝나면, 그사이 다른 말이 없었을 때만) 할 일
+    const brag = `우리 정원에서 딴 ${FOOD[got[0]].name[0]}네!`
+    say(brag, undefined, () => { if (lastLine() === brag) say(ko, en) })
+  }, [])
   return mine
 }
 /** 정원에서 왔다는 표시: 작은 바구니 */
