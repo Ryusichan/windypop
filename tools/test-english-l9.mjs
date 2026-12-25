@@ -35,9 +35,21 @@ const place = async (n, words, asks, sent) => {
   await phase(4); await p.sleep(1800); await p.shot(`l9_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use >= 1)); await end(n, id)
 }
-if (go(1)) await find(1, ['forest', 'river', 'mountain'], ['river', 'mountain', 'forest'], 'forest')
+/** 순서 맞추기 날: 다른 카드를 칸에 놓아 보고(돌아온다), 차례대로 끌어다 놓고, 문장을 채우고, 마음대로 칸에서 자리를 바꿔 본다 */
+const near = async (a, b) => { const [x, y] = await p.at(a), [u, v] = await p.at(b); return Math.hypot(x - u, y - v) < W * 0.03 }
+const orderDay = async (n, words, sent) => {
+  const id = await day(n); await chips(words); await phase(1); await p.sleep(1900)
+  await p.drag(T(words[1]), await p.at(T('slot-0'))); await p.sleep(2600)
+  ok(`${n}일째: 다른 카드를 놓으면 넘어가지 않고 탁자로 돌아간다`, await p.js("document.querySelector('.sbox').dataset.phase==='1'") && !(await near(T(words[1]), T('slot-0'))))
+  for (let k = 0; k < 3; k++) { await p.drag(T(words[k]), await p.at(T('slot-' + k))); await phase(2 + k); await p.sleep(700); ok(`${n}일째: ${words[k]} 카드가 ${k + 1}번째 칸에 들어간다`, await near(T(words[k]), T('slot-' + k))); if (!k) await p.shot(`l9_${W}_${n}_order`); await p.sleep(1200) }
+  await p.shot(`l9_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5); await p.sleep(1500)
+  await p.drag(T(words[2]), await p.at(T('slot-0'))); await p.sleep(900)
+  ok(`${n}일째: 마음대로 칸에서는 카드 자리를 서로 바꿀 수 있다`, await near(T(words[2]), T('slot-0')) && await near(T(words[0]), T('slot-2')))
+  e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
+if (go(1)) await place(1, ['river', 'mountain', 'forest'], ['river', 'mountain', 'forest'], 'forest')
 if (go(2)) await find(2, ['beach', 'sea', 'island'], ['sea', 'beach', 'island'], 'island')
-if (go(3)) await find(3, ['boat', 'train', 'bus'], ['train', 'boat', 'bus'], 'bus')
+if (go(3)) await place(3, ['train', 'boat', 'bus'], ['train', 'boat', 'bus'], 'bus')
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['map', 'road', 'town'], ['road', 'town', 'map'], 'map')
 if (go(6)) await place(6, ['find', 'follow', 'stop'], ['follow', 'stop', 'find'], 'follow')
@@ -47,7 +59,7 @@ if (go(9)) await place(9, ['first', 'next', 'last'], ['last', 'first', 'next'], 
 if (go(10)) await find(10, ['lost', 'safe', 'ready'], ['safe', 'lost', 'ready'], 'ready')
 if (go(11)) await review(11)
 if (go(12)) await find(12, ['before', 'after', 'then'], ['before', 'after', 'then'], 'then')
-if (go(13)) await find(13, ['read', 'write', 'tell'], ['tell', 'write', 'read'], 'read')
+if (go(13)) await orderDay(13, ['write', 'read', 'tell'], 'read')
 if (go(14)) { // 내 모험 지도
   const id = await day(14); await p.sleep(1500); for (const w of ['mountain', 'town', 'bus']) { await p.tap(C(w)); await p.sleep(700) }
   ok('14일째: 그림 단추를 누르면 그림 안에 놓인다', await has(T('mountain')) && await has(T('town')) && await has(T('bus'))); await phase(1); await p.sleep(800)

@@ -10,6 +10,7 @@ import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall, type PlaceLook } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
+import { orderLook } from './Order'
 
 const YARD = wall(artSrc('l9-yard-bg') ? 'l9-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l9-room-bg') ? 'l9-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l9-' + w, PICS[w])
@@ -21,12 +22,8 @@ const row = (ws: string[], size = 18, y = 60): FindLook => ({ cls: 'room', bg: Y
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = ws.length > 3 ? grid(xs, ROW) : xs.map((x) => [x, ROW[1]]); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
 const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
-/* ── 1일째: 숲·강·산 ── */
-export const WILD = row(['forest', 'river', 'mountain'], 22, 57)
 /* ── 2일째: 바닷가·바다·섬 ── */
 export const SHORE = row(['beach', 'sea', 'island'], 22, 57)
-/* ── 3일째: 장난감 배·기차·버스 ── */
-export const RIDES = shelf(['boat', 'train', 'bus'], THREE, 16)
 export const REVIEW1 = shelf(['forest', 'river', 'mountain', 'beach', 'sea', 'island', 'boat', 'train', 'bus'], FIVE, 13)
 /* ── 5일째: 지도·길·마을 ── */
 export const WAYS = shelf(['map', 'road', 'town'], THREE, 16)
@@ -58,11 +55,28 @@ export const STATE = shelf(['lost', 'safe', 'ready'], THREE, 16)
 export const REVIEW3 = shelf(['first', 'next', 'last', 'lost', 'safe', 'ready'], [20, 50, 80], 14)
 /* ── 12일째: 앞에·뒤에·그다음 ── */
 export const SEQ = shelf(['before', 'after', 'then'], THREE, 16)
-/* ── 13일째: 읽고, 쓰고, 이야기한다 ── */
-export const STORY = shelf(['read', 'write', 'tell'], THREE, 16)
 /* ── 14일째: 내 모험 지도. 풀밭에 산·숲·마을을 세우고 버스와 기차를 놓는다 (집 꾸미기 틀) ── */
 const AT: [string, number, number, number][] = [['mountain', 17, 52, 20], ['town', 50, 55, 16], ['forest', 83, 54, 18], ['bus', 33, 69, 11], ['train', 67, 69, 12]]
 export const TRIP = {
   bg: YARD, deco: [] as Deco[],
   items: AT.map(([w, x, y, size]) => ({ w, x, y, size, pic: item(w) })),
 }
+
+/* ── 1일째: 친구를 끌어 산·강·숲으로 데려간다 (자리에 놓기 틀). 산·강·숲은 풀밭 안쪽(경계 64보다 아래)에 서 있다 ── */
+const KID = pic('l9-friend', PICS.friend), GROUND = 70
+const RIVER = svg('0 0 100 40', <path d="M0 22C18 10 34 30 52 20s34-12 48-2v14C84 24 70 38 52 32S16 26 0 36z" fill="#9fd8f2" />)
+export const WILD: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: KID, w: 10, home: [33, 71] },
+  spots: [{ w: 'mountain', x: 17, y: 64 }, { w: 'river', x: 52, y: 68 }, { w: 'forest', x: 83, y: 64 }],
+  deco: [{ x: 17, y: on('mountain', GROUND, 22), w: 22, z: 3, pic: item('mountain') }, { x: 52, y: 70, w: 34, z: 2, pic: RIVER }, { x: 83, y: on('forest', GROUND, 20), w: 20, z: 3, pic: item('forest') }],
+}
+/* ── 3일째: 친구를 끌어 버스·기차·배에 태운다 (자리에 놓기 틀). 버스·기차는 풀밭 위, 배는 연못 위에 있다 ── */
+const POND = svg('0 0 100 40', <ellipse cx="50" cy="20" rx="48" ry="17" fill="#9fd8f2" />)
+export const RIDES: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: KID, w: 9, home: [66, 72] },
+  spots: [{ w: 'bus', x: 18, y: 65, z: 8 }, { w: 'train', x: 46, y: 65, z: 8 }, { w: 'boat', x: 84, y: 66, z: 8 }],
+  deco: [{ x: 18, y: on('bus', GROUND, 20), w: 20, z: 3, pic: item('bus') }, { x: 46, y: on('train', GROUND, 22), w: 22, z: 3, pic: item('train') }, { x: 84, y: 70, w: 24, z: 2, pic: POND }, { x: 84, y: on('boat', 71, 15), w: 15, z: 3, pic: item('boat') }],
+}
+/* ── 13일째: 이야기를 쓰고, 읽고, 친구에게 들려준다. 이야기판에 차례대로 카드를 놓는다 (순서 맞추기 틀) ── */
+const STORYW = ['write', 'read', 'tell']
+export const STORY = orderLook(ROOM, STORYW, STORYW.map(item))
