@@ -187,6 +187,7 @@ g.plop[transform] { animation: none; }
 .tag { position: absolute; right: 8px; bottom: 8px; width: 46px; height: 46px; padding: 6px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #a8604033; }
 .side.low { top: auto; bottom: calc(12px + var(--sb)); transform: none; }
 .foot.right { justify-content: flex-end; }
+.foot.clearl { padding-left: calc(var(--b) + 12px); } /* 왼쪽 아래 되돌리기 단추를 덮지 않게 (블록 고른 때, 좁은 화면) */
 .card.want { animation: call 1.2s ease-in-out infinite; box-shadow: 0 0 0 5px #ffd166; }
 .faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .faces .card { width: min(34vmin, 170px); height: min(34vmin, 170px); max-height: none; border-radius: 50%; padding: 16px; background: #fff; }

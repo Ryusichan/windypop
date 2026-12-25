@@ -18,7 +18,8 @@ if (has) { await p.tap('[aria-label="돌리기"]'); await p.sleep(700); ok('돌�
   await p.tap('[aria-label="다 했어요"]').catch(() => {}); await p.sleep(300)
   await p.drag([cx + sw * 0.17, cy + sh * 0.04], [cx - sw * 0.22, cy + sh * 0.12], 14, 40); await p.sleep(700); ok('끌어서 옮기기 (수는 그대로, 자리는 바뀜)', (await n()) === a && (await pos()) !== was)
   const st = await p.js("(()=>{const r=document.querySelector('.stage').getBoundingClientRect();return [r.left+r.width/2,r.bottom-66]})()")
-  await p.drag([cx - sw * 0.22, cy + sh * 0.12], st, 14, 40); await p.sleep(700); ok('통에 넣어서 빼기', (await n()) === a - 1); await p.shot(`b${w}_bin`)
+  // 옮긴 블록은 손가락보다 20px 위 자리에 놓인다 (Blocks.tsx 의 onDrag). 그 자리를 잡는다
+  await p.drag([cx - sw * 0.22, cy + sh * 0.12 - 24], st, 14, 40); await p.sleep(700); ok('통에 넣어서 빼기', (await n()) === a - 1); await p.shot(`b${w}_bin`)
   await p.tap('[aria-label="되돌리기"]'); await p.sleep(600); ok('뺀 블록 되돌리기', (await n()) === a); await p.tap('[aria-label="다 했어요"]').catch(() => {}); await p.sleep(300) }
 await p.drag([cx - sw * 0.3, cy], [cx + sw * 0.1, cy + 20]); await p.pinch([cx, cy], 40, 90); await p.sleep(900); await p.shot(`b${w}_orbit`)
 // 따라 짓기
