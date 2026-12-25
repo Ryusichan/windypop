@@ -93,7 +93,10 @@ export function toEnglish(ko: string, en?: string): string | null {
 type Cap = { t: string; n: number; ms: number }
 let cap: Cap = { t: '', n: 0, ms: 0 }
 const subs = new Set<(c: Cap) => void>()
-function caption(t: string) { cap = { t, n: cap.n + 1, ms: Math.max(3500, t.length * 90 + 1500) }; subs.forEach((f) => f(cap)) }
+let capAt = 0
+function caption(t: string) { cap = { t, n: cap.n + 1, ms: Math.max(3500, t.length * 90 + 1500) }; capAt = Date.now(); subs.forEach((f) => f(cap)) }
+/** 방금 시작한 말이 끝나려면 대강 몇 ms 남았나 (글자 수로 어림, 많아야 2.5초). 스티커 안내가 칭찬을 끊지 않게 기다릴 때 쓴다 */
+export const talking = () => (cap.t ? Math.max(0, Math.min(2500, capAt + cap.t.length * 120 + 300 - Date.now())) : 0)
 /** 자막 받기 (core/Caption.tsx) */
 export const onCaption = (f: (c: Cap) => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const english = () => save().set.english

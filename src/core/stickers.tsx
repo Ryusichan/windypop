@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useGame } from './store'
 import { Deco } from '../doll/deco'
-import { say } from './voice'
+import { say, talking } from './voice'
 import { sfx } from './sfx'
 
 /** 처음 해 본 일의 기념 스티커. 뽑기가 아니라 한 일에 정해져 있다 */
@@ -37,6 +37,7 @@ export const StickerArt = ({ id }: { id: string }) => {
 /** 스티커를 받았을 때 화면 위로 폴짝 */
 export function StickerToast() {
   const got = useGame((s) => s.got)
-  useEffect(() => { if (got) { sfx.twinkle(); say(STICKERS[got].say) } }, [got])
+  // 받은 일에 대한 말(칭찬)을 끊지 않게, 그 말이 끝날 즈음 안내한다
+  useEffect(() => { if (!got) return; sfx.twinkle(); const t = window.setTimeout(() => say(STICKERS[got].say), talking()); return () => clearTimeout(t) }, [got])
   return got ? <div className="got" key={got}><StickerArt id={got} /></div> : null
 }
