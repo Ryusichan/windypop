@@ -14,7 +14,25 @@ await p.until('!!window.game && game.getState().ready')
 await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 
-// 지도: 새로 넣은 날 마무리에 '놀러 가기'가 있는지는 data.ts 의 VISIT 로 본다 (여기서는 방만 본다)
+// 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지 (MAP=1 이면 이것만)
+const MAPS = [['L02D01', 'blocks'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village']]
+const went = []
+for (const [d, r] of MAPS) {
+  await p.js("game.getState().go('home')"); await p.sleep(600)
+  await p.js(`game.getState().edit(s=>{s.english={...s.english,at:{day:'${d}',step:99,m:1}}})`)
+  await p.js("game.getState().go('english')"); await p.until("!!document.querySelector('.emap')", 20000); await p.sleep(500)
+  // 그날의 단계 지도가 나올 때까지 화살표를 누른다 (앞 단계면 앞으로)
+  for (let k = 0; k < 10 && !(await p.js(`!!document.querySelector('[data-day="${d}"]')`)); k++) {
+    const lv = +(await p.js("document.querySelector('.emap')?.dataset.level?.slice(1)??'1'"))
+    await p.tap(`[aria-label="${lv < +d.slice(1, 3) ? '다음 단계' : '앞 단계'}"]`); await p.sleep(600)
+  }
+  await p.tap(`[data-day="${d}"]`); await p.until(`!!document.querySelector('[aria-label="다 놀았어요"]')`, 20000); await p.sleep(500)
+  await p.tap('[aria-label="다 놀았어요"]'); const has = await p.until(`!!document.querySelector('[aria-label="놀러 가기"]')`, 10000); await p.sleep(400)
+  if (has) { await p.tap('[aria-label="놀러 가기"]'); await p.sleep(800) }
+  went.push(has && (await p.js('game.getState().room')) === r && (await p.js('game.getState().arg')) === 'en:' + d)
+}
+ok(`지도: 마무리의 놀러 가기를 누르면 그 방으로 간다 (${marks(went)})`, went.every(Boolean))
+if (process.env.MAP) process.exit(0)
 
 // 블록 왕국: 2단계 1일(seven·eight·nine)에서 오면 블록을 놓을 때마다 아홉까지 센다
 await room('blocks', 'L02D01')
