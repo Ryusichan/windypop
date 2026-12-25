@@ -39,7 +39,7 @@ if (go(1)) await find(1, ['house', 'castle', 'tower'], ['tower', 'house', 'castl
 if (go(2)) await find(2, ['roof', 'wall', 'gate'], ['roof', 'wall', 'gate'], 'gate')
 if (go(3)) await find(3, ['block', 'bridge', 'stairs'], ['stairs', 'block', 'bridge'], 'bridge')
 if (go(4)) await review(4)
-if (go(5)) await find(5, ['playground', 'slide', 'swing'], ['slide', 'playground', 'swing'], 'swing')
+if (go(5)) await place(5, ['slide', 'playground', 'swing'], ['slide', 'swing', 'playground'], 'swing')
 if (go(6)) await find(6, ['park', 'garden', 'path'], ['garden', 'path', 'park'], 'park')
 if (go(7)) await find(7, ['tree', 'grass', 'leaf'], ['grass', 'leaf', 'tree'], 'tree')
 if (go(8)) await review(8)

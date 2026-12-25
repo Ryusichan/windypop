@@ -48,7 +48,7 @@ const orderDay = async (n, words, sent) => {
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
 if (go(1)) await place(1, ['river', 'mountain', 'forest'], ['river', 'mountain', 'forest'], 'forest')
-if (go(2)) await find(2, ['beach', 'sea', 'island'], ['sea', 'beach', 'island'], 'island')
+if (go(2)) await place(2, ['sea', 'beach', 'island'], ['sea', 'beach', 'island'], 'island')
 if (go(3)) await place(3, ['train', 'boat', 'bus'], ['train', 'boat', 'bus'], 'bus')
 if (go(4)) await review(4)
 if (go(5)) await find(5, ['map', 'road', 'town'], ['road', 'town', 'map'], 'map')

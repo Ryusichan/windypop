@@ -30,7 +30,6 @@ const POND = svg('0 0 200 60', <><ellipse cx="100" cy="30" rx="98" ry="28" fill=
 export const LINK: FindLook = { cls: 'room', bg: YARD, deco: [{ x: 50, y: 71, w: 36, z: 3, pic: POND }], things: [thing('block', [20, 62], 15), thing('bridge', [50, 61], 24), thing('stairs', [80, 60], 17)] }
 export const REVIEW1 = shelf(['house', 'castle', 'tower', 'wall', 'roof', 'gate', 'block', 'bridge', 'stairs'], [14, 32, 50, 68, 86], 13)
 /* ── 5일째: 놀이터 ── */
-export const PLAY = row(['playground', 'slide', 'swing'])
 /* ── 6일째: 마을의 공원·정원·길 ── */
 export const SPACE = row(['park', 'garden', 'path'])
 /* ── 7일째: 나무, 풀, 풀밭에 떨어진 나뭇잎 ── */
@@ -64,4 +63,10 @@ export const SIZES: FindLook = { cls: 'room', bg: YARD, things: [thing('tall', [
 export const MAP = {
   bg: YARD, deco: [] as Deco[],
   items: ['castle', 'house', 'tower', 'bridge', 'slide', 'tree'].map((w, k) => ({ w, x: 10 + k * 14.6, y: 60, size: 13, pic: item(w) })),
+}
+/* ── 5일째: 친구를 끌어 미끄럼틀·놀이터·그네로 데려간다 (자리에 놓기 틀). 모두 풀밭 안쪽에 있다 ── */
+export const PLAY: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: pic('l6-friend', PICS.friend), w: 10, home: [33, 72] },
+  spots: [{ w: 'slide', x: 17, y: 65 }, { w: 'playground', x: 50, y: 65 }, { w: 'swing', x: 83, y: 65 }],
+  deco: (['slide', 'playground', 'swing'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 70, 20), w: 20, z: 3, pic: item(w) })),
 }

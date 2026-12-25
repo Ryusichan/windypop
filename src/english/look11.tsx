@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { artSrc } from './kit'
 import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
-import { grid, pic, wall } from './look3'
+import { grid, pic, wall, type PlaceLook } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
 import { orderLook } from './Order'
 import type { TalkLook } from './Talk'
@@ -24,7 +24,6 @@ const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at
 const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
 /* ── 1일째: 가게·시장·빵집 ── */
-export const SHOPS = row(['shop', 'market', 'bakery'], 21, 58)
 /* ── 2일째: 농부·요리사·화가 ── */
 export const JOBS1 = row(['farmer', 'chef', 'artist'])
 /* ── 3일째: 의사·소방관·운전사 ── */
@@ -86,4 +85,10 @@ export const SPEED = {
   bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: SMALL }, { x: 70, y: 80, w: 44, z: 2, pic: SMALL }] as Deco[],
   target: { x: 70, y: on('rabbit', TOP(80, 44), 22), w: 22, name: '토끼', draw: (did: string[]) => BUNS[did[did.length - 1]] ?? BUN },
   tools: cards(['fast', 'slow', 'quiet']),
+}
+/* ── 1일째: 친구를 끌어 가게·시장·빵집으로 데려간다 (자리에 놓기 틀). 가게들은 풀밭 안쪽(경계 64보다 아래)에 서 있다 ── */
+export const SHOPS: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: pic('l8-friend', PICS.friend), w: 10, home: [33, 72] },
+  spots: [{ w: 'market', x: 17, y: 65 }, { w: 'shop', x: 50, y: 65 }, { w: 'bakery', x: 83, y: 65 }],
+  deco: (['market', 'shop', 'bakery'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 70, 21), w: 21, z: 3, pic: item(w) })),
 }

@@ -16,14 +16,11 @@ const YARD = wall(artSrc('l9-yard-bg') ? 'l9-yard-bg' : 'l2-yard-bg', '#dff1fc',
 const item = (w: string) => pic('l9-' + w, PICS[w])
 const NAME: Record<string, string> = { forest: '숲', river: '강', mountain: '산', beach: '바닷가', sea: '바다', island: '섬', boat: '배', train: '기차', bus: '버스', map: '지도', road: '길', town: '마을', find: '찾기', follow: '따라가기', stop: '멈추기', go: '가기', come: '오기', bring: '가져오기', first: '첫째', next: '다음', last: '마지막', lost: '길을 잃었어', safe: '안전해', ready: '준비됐어', before: '앞에', after: '뒤에', then: '그다음', read: '읽기', write: '쓰기', tell: '이야기하기' }
 const thing = (w: string, home: [number, number], size: number, more: Partial<FThing> = {}): FThing => ({ id: w, w, name: NAME[w], pic: item(w), size, home, ...more })
-/** 풀밭에 셋이 나란히 서 있다 */
-const row = (ws: string[], size = 18, y = 60): FindLook => ({ cls: 'room', bg: YARD, things: ws.map((w, k) => thing(w, [22 + k * 28, y], size)) })
 /** 선반 두 줄에 늘어놓는다. 셋이면 아랫줄에만 놓는다 (휴대폰 가로에서 문장 칸이 윗줄을 가리기 때문) */
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = ws.length > 3 ? grid(xs, ROW) : xs.map((x) => [x, ROW[1]]); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
 const THREE = [22, 50, 78], FIVE = [14, 32, 50, 68, 86]
 
 /* ── 2일째: 바닷가·바다·섬 ── */
-export const SHORE = row(['beach', 'sea', 'island'], 22, 57)
 export const REVIEW1 = shelf(['forest', 'river', 'mountain', 'beach', 'sea', 'island', 'boat', 'train', 'bus'], FIVE, 13)
 /* ── 5일째: 지도·길·마을 ── */
 export const WAYS = shelf(['map', 'road', 'town'], THREE, 16)
@@ -80,3 +77,9 @@ export const RIDES: PlaceLook = {
 /* ── 13일째: 이야기를 쓰고, 읽고, 친구에게 들려준다. 이야기판에 차례대로 카드를 놓는다 (순서 맞추기 틀) ── */
 const STORYW = ['write', 'read', 'tell']
 export const STORY = orderLook(ROOM, STORYW, STORYW.map(item))
+/* ── 2일째: 친구를 끌어 바닷가·바다·섬으로 데려간다 (자리에 놓기 틀). 셋 다 풀밭 안쪽에 있다 ── */
+export const SHORE: PlaceLook = {
+  bg: YARD, mover: { name: '친구', pic: KID, w: 10, home: [33, 71] },
+  spots: [{ w: 'beach', x: 17, y: 67 }, { w: 'sea', x: 50, y: 67 }, { w: 'island', x: 83, y: 67 }],
+  deco: (['beach', 'sea', 'island'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 74, 21), w: 21, z: 3, pic: item(w) })),
+}

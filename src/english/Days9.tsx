@@ -1,5 +1,5 @@
 // 9단계 "영어로 떠나는 모험"(L09, 113~126일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
-// 1·3일은 자리에 놓기(Place): 친구를 끌어 산·강·숲으로 데려가고, 버스·기차·배에 태운다. 13일은 순서 맞추기(Order): 이야기 쓰기·읽기·들려주기 카드.
+// 1·2·3일은 자리에 놓기(Place): 친구를 끌어 산·강·숲, 바닷가·바다·섬으로 데려가고, 버스·기차·배에 태운다. 13일은 순서 맞추기(Order): 이야기 쓰기·읽기·들려주기 카드.
 // 6·7·9일도 자리에 놓기: 강아지를 끌어 길을 따라가고, 친구에게 오고·공을 가져오고·집으로 가고, 이야기 카드를 첫째·다음·마지막 자리에 놓는다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look10.tsx.
 // 10일째의 lost 는 낱말로만 만난다. 길을 잃어 무섭거나 불안한 장면은 만들지 않는다.
@@ -21,7 +21,6 @@ const DO: Record<string, string> = { find: 'Find the map.', follow: 'Follow the 
 const WHEN: Record<string, string> = { first: 'First, open the door.', next: 'Next, go to the park.', last: 'Last, say bye.', before: 'Wash before you eat.', after: 'Play after lunch.', then: 'Wash, then play.', lost: 'I am lost.', safe: 'I am safe.', ready: "I'm ready." }
 const ALL = { ...GOTO, ...TAKE, ...DO, ...WHEN }
 const FIND: Record<string, FindCfg> = {
-  L09D02: { look: SHORE, meet: true, tray: true, line: GOTO, asks: ['sea', 'beach', 'island'], sentence: { s: 'I see an island.', w: 'island' }, say: { meet: MEET('바닷가에 왔어!', "We're at the beach!"), ask: LISTEN, sent: SEE } },
   L09D04: { look: REVIEW1, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L09D05: { look: WAYS, meet: true, tray: true, line: { ...TAKE, ...GOTO }, asks: ['road', 'town', 'map'], sentence: { s: 'I have a map.', w: 'map' }, say: { meet: MEET('길을 찾아보자!', "Let's find the way!"), ask: LISTEN, sent: ['무엇을 가지고 있을까? 맞는 것을 눌러 줘!', 'What do you have? Tap the right one.'] } },
   L09D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
@@ -31,6 +30,7 @@ const FIND: Record<string, FindCfg> = {
 }
 const PLACE: Record<string, PlaceCfg> = {
   L09D01: { look: WILD, words: ['river', 'mountain', 'forest'], asks: ['river', 'mountain', 'forest'], line: GOTO, sentence: { s: "Let's go to the forest.", w: 'forest' }, say: { ask: ['친구를 끌어서, 들리는 곳으로 데려가 줘!', 'Drag your friend to the place you hear!'], sent: WHERE } },
+  L09D02: { look: SHORE, words: ['sea', 'beach', 'island'], asks: ['sea', 'beach', 'island'], line: { sea: "Let's go to the sea.", beach: "Let's go to the beach.", island: "Let's go to the island." }, sentence: { s: 'I see an island.', w: 'island' }, say: { ask: ['친구를 끌어서, 들리는 곳으로 데려가 줘!', 'Drag your friend to the place you hear!'], sent: SEE } },
   L09D03: { look: RIDES, words: ['train', 'boat', 'bus'], asks: ['train', 'boat', 'bus'], line: TAKE, sentence: { s: "Let's take the bus.", w: 'bus' }, say: { ask: ['친구를 끌어서, 들리는 탈것에 태워 줘!', 'Drag your friend onto the ride you hear!'], sent: ['무엇을 타고 갈까? 맞는 말을 눌러 줘!', 'What do we ride? Tap the right word.'] } },
   L09D06: { look: TRAIL, words: ['find', 'follow', 'stop'], asks: ['follow', 'stop', 'find'], line: { follow: 'Follow the path.', stop: 'Stop at the sign.', find: 'Find the ball.' }, sentence: { s: 'Follow the path.', w: 'follow' }, say: { ask: ['강아지를 끌어서, 들리는 대로 움직여 줘!', 'Drag the dog and do what you hear!'], sent: ['길을 어떻게 갈까? 맞는 말을 눌러 줘!', 'How do we go on the path? Tap the right word.'] } },
   L09D07: { look: MOVES, words: ['go', 'come', 'bring'], asks: ['come', 'bring', 'go'], line: { come: 'Come here!', bring: 'Bring the ball.', go: 'Go to your house.' }, sentence: { s: 'Come here!', w: 'come' }, say: { ask: ['강아지를 끌어서, 들리는 대로 움직여 줘!', 'Drag the dog and do what you hear!'], sent: ['강아지에게 뭐라고 할까? 맞는 말을 눌러 줘!', 'What do we say to the dog? Tap the right word.'] } },
