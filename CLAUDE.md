@@ -54,6 +54,7 @@ node tools/test-english-known.mjs <사진 폴더> [폭 높이]  # 영어 모험 
 node tools/test-english-photo.mjs <사진 폴더> [폭 높이]  # 영어 모험: 공연 사진이 사진첩에 남고 열리고 지워지는지
 node tools/test-english-abc.mjs <사진 폴더> [폭 높이]    # 영어 모험 글자 놀이: 글자 칠하기·낱말 만들기·문장 만들기
 node tools/test-english-visit.mjs <사진 폴더> [폭 높이]  # '놀러 가기'로 동물 방(공놀이·재주)·정원(낱말 그림)에 갔을 때
+node tools/test-english-visit2.mjs <사진 폴더> [폭 높이] # '놀러 가기' 둘째 묶음: 정원 덤불·집 가방·살롱 화장 색·요리 세기
 node tools/test-english-home.mjs <사진 폴더> [폭 높이]   # 집 앞마당 글자 블록을 눌러 영어 모험에 들어가기
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳

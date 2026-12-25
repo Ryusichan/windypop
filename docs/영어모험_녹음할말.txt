@@ -1159,3 +1159,17 @@ Ball! Good job!
 Let's move! Show me a trick!
 Jump! Great moves!
 # 글자 놀이 (Abc.tsx): 글자 이름 26개 ("S."), 글자마다 "S is for six." 같은 문장, 철자 "B, A, L, L. Ball!" — 낱말에 따라 바뀌므로 녹음 때 목록을 코드에서 뽑는다. 글자의 대표 소리(/s/ /a/ /t/…)도 이때 녹음한다.
+
+# 2026-12-25 '놀러 가기' 둘째 묶음 (정원·살롱·요리·집)
+I see a rabbit!
+I see a bird!
+I see a dog!
+I see a rabbit, a bird, and a dog!
+Colors!
+Pink, Green, and White! Beautiful!
+Strawberry! One!
+Three! One, two, three!
+Three! Yummy!
+A book! In the bag!
+A cup! In the bag!
+A book, a cup, and a bag! All in the bag!
