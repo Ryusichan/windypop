@@ -49,8 +49,10 @@ export default function Kingdom() {
 type Tab = 'free' | 'plan' | 'start'
 const TAB_SAY: Record<Tab, [string, string]> = { free: ['마음대로 짓기! 어느 나라에 지어 볼까?', 'Build what you like!'], plan: ['따라 짓기! 그림처럼 똑같이 지어 보자.', 'Build the same!'], start: ['이어 짓기! 짓다 만 것을 네가 마저 지어 줘.', 'Finish it!'] }
 /** 따라 짓기(놓을 자리가 점선으로 보인다), 이어 짓기(더하기) 그림 */
-const MARK1 = <svg viewBox="0 0 64 64"><rect x="8" y="30" width="26" height="26" rx="7" fill="#ff9db5" /><rect x="30" y="8" width="26" height="26" rx="7" fill="none" stroke="#ff9db5" strokeWidth="5" strokeDasharray="7 6" strokeLinecap="round" /></svg>
-const MARK2 = <svg viewBox="0 0 64 64"><path d="M32 13v38M13 32h38" stroke="#7fcf9a" strokeWidth="13" strokeLinecap="round" /></svg>
+// 따라 짓기: 집 그림 카드를 보고 옆에 똑같이 블록 집을 짓는다
+const MARK1 = <svg viewBox="0 0 64 64"><rect x="4" y="8" width="30" height="34" rx="6" fill="#dff0fb" /><path d="M10 24 19 15 28 24" fill="none" stroke="#7fbde6" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /><rect x="12" y="24" width="14" height="12" rx="2" fill="none" stroke="#7fbde6" strokeWidth="4" strokeLinejoin="round" /><path d="M33 30 46 19 59 30z" fill="#ffd866" stroke="#ffd866" strokeWidth="4" strokeLinejoin="round" /><rect x="36" y="30" width="20" height="10" rx="3" fill="#ff9db5" /><rect x="36" y="42" width="20" height="14" rx="3" fill="#9fd6f5" /></svg>
+// 이어 짓기: 반쯤 지은 집에 빈자리(점선)가 있고 지붕이 올라온다
+const MARK2 = <svg viewBox="0 0 64 64"><path d="M16 30 32 17 48 30z" fill="#ffd866" stroke="#ffd866" strokeWidth="4" strokeLinejoin="round" /><path d="M32 6v5M25 8l2 4M39 8l-2 4" stroke="#ffd866" strokeWidth="3.5" strokeLinecap="round" /><rect x="14" y="34" width="36" height="10" rx="3" fill="none" stroke="#ff9db5" strokeWidth="3.5" strokeDasharray="5 4" strokeLinecap="round" /><rect x="14" y="46" width="17" height="12" rx="3" fill="#9fd6f5" /><rect x="33" y="46" width="17" height="12" rx="3" fill="#7fcf9a" /></svg>
 /** 본보기 칸 */
 const PlanCard = ({ id, p, onTap }: { id: string; p: Plan; onTap: () => void }) => <button className="card" aria-label={p.name[0]} style={{ background: THEMES[p.theme].far }} onClick={onTap}><BuildPic id={id} blocks={p.blocks} /></button>
 
