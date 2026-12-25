@@ -1,0 +1,25 @@
+/* 정원 덤불 숨바꼭질 (Peek.tsx). 덤불 아래 가운데가 땅 위 자리에 닿는다 */
+.peekw { pointer-events: none; }
+.peek { pointer-events: auto; position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); width: clamp(100px, 14vmin, 150px); height: clamp(96px, 13.4vmin, 144px); padding: 0; border: 0; background: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.peek .peekb { position: absolute; left: 0; bottom: 0; width: 100%; height: 66%; animation: peekrub .3s ease-out, peekwig 2.4s ease-in-out .3s infinite; filter: drop-shadow(0 5px 5px #2e6b3533); }
+.peek .peekf { position: absolute; left: 18%; bottom: 22%; width: 64%; height: 64%; transform: translateY(34%) scale(.8); opacity: 0; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+.peek .peekf svg, .peek .peekf img { width: 100%; height: 100%; display: block; }
+.peek.out .peekf { transform: translateY(-18%) scale(1.05); opacity: 1; }
+.peek.out .peekb { animation: none; }
+@keyframes peekwig { 0%, 76%, 100% { transform: none; } 82% { transform: rotate(-4deg) translateX(-3px); } 92% { transform: rotate(3deg) translateX(3px); } } /* 가끔 흔들려서 무엇이 숨었는지 궁금하게 한다. 문지르면 처음부터 다시 흔들린다 */
+@keyframes peekrub { 30% { transform: rotate(-5deg) translateX(-4px); } 70% { transform: rotate(4deg) translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .peek .peekb { animation: none; } }
+
+/* 집 앞마당 정리하기 (Tidy.tsx): 왼쪽 낮은 탁자 위에 책·컵, 오른쪽 땅 위에 가방 */
+.tidy { pointer-events: none; position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); width: clamp(260px, 36vmin, 360px); aspect-ratio: 5 / 3; }
+.tidy .tidyt { position: absolute; left: 0; bottom: 0; width: 64%; height: 58%; filter: drop-shadow(0 5px 5px #7a4a2a33); }
+.tidy button { pointer-events: auto; position: absolute; padding: 0; border: 0; background: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tidy button svg, .tidy button img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.tidy .tidyi { bottom: 40%; width: 26%; height: 43%; transition: opacity .25s; filter: drop-shadow(0 4px 4px #7a4a2a33); }
+.tidy .tidyi.held { transition: none; z-index: 2; filter: drop-shadow(0 12px 10px #7a4a2a44); }
+.tidy .tidy0 { left: 4%; }
+.tidy .tidy1 { left: 33%; }
+.tidy .tidyi.gone { opacity: 0; pointer-events: none; }
+.tidy .tidyb { right: 0; bottom: 0; width: 32%; height: 53%; filter: drop-shadow(0 5px 5px #7a4a2a33); }
+.tidy .tidyb.hop { animation: tidyhop .45s ease-out; }
+@keyframes tidyhop { 40% { transform: translateY(-12%) scale(1.06); } }

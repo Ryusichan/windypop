@@ -17,7 +17,7 @@ export const MK: { cat: MkCat; name: [string, string]; list: [string, string][] 
   { cat: 'l', name: ['입술', 'Lips'], list: [['l1', '#ff4f86'], ['l2', '#e8344e'], ['l3', '#ff8a6b'], ['l4', '#b56cff'], ['l5', '#ff9ec8'], ['l6', '#d0215f']] },
   { cat: 'b', name: ['볼터치', 'Blush'], list: [['b1', '#ff7fa8'], ['b2', '#ff9a6b'], ['b3', '#ff5c7c'], ['b4', '#c89bff'], ['b5', '#ffb3c7']] },
   { cat: 'y', name: ['눈 화장', 'Eyeshadow'], list: [['y1', '#ff8fc8'], ['y2', '#a879ff'], ['y3', '#6fb8ff'], ['y4', '#f2bd3a'], ['y5', '#4fd1a8'], ['y6', '#ff9f62']] },
-  { cat: 'g', name: ['반짝이', 'Glitter'], list: [['g1', '#ffd23f'], ['g2', '#ff8fc8'], ['g3', '#8fd3ff']] },
+  { cat: 'g', name: ['반짝이', 'Glitter'], list: [['g1', '#ffd23f'], ['g2', '#ff8fc8'], ['g3', '#8fd3ff'], ['g4', '#ffffff']] },
   // 얼굴 스티커: 보호자가 준 그림 30개 (tools/salon-stickers.py → aNN.webp)
   { cat: 'a', name: ['얼굴 스티커', 'Face stickers'], list: Array.from({ length: 30 }, (_, i) => ['a' + String(i + 1).padStart(2, '0'), '#ff8fb1'] as [string, string]) },
   // 예전에 그린 스티커 (고르는 칸에는 없고, 예전 화장에 남은 것만 그린다)

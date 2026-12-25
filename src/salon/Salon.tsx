@@ -33,7 +33,9 @@ const SLOTS: { k: Slot; name: [string, string]; list: string[]; icon: string }[]
 ]
 
 /** 영어 모험에서 놀러 온 날: 그날 낱말인 칸 단추가 반짝이고, 누르면 영어로 말한다 (살롱에는 모자가 없어서 hat 은 뺀다) */
-const EN_TABS: Record<string, Partial<Record<Slot, string>>> = { 'en:L01D10': { d: 'A dress!', f: 'Shoes!' } }
+const EN_TABS: Record<string, Partial<Record<Slot | 'm', string>>> = { 'en:L01D10': { d: 'A dress!', f: 'Shoes!' }, 'en:L01D05': { m: 'Colors!' } }
+/** 영어 모험 1단계 5일(green·pink·white)에서 놀러 오면 화장 도구 가운데 그 색이 반짝이고, 고르면 영어로 색 이름을 말한다 */
+const EN_MK: Record<string, Record<string, string>> = { 'en:L01D05': { y1: 'Pink', y5: 'Green', g4: 'White' } }
 
 /** 초대장 다섯 장. 그날에 어울리는 드레스가 먼저 나오지만, 무엇을 입어도 된다 */
 export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: string[]; ask: [string, string]; done: [string, string] }[] = [
@@ -363,8 +365,15 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   const catOf = (t: string) => (t === 'x' ? 'x' : mkCat(t).cat) as MkCat | 'x'
   const inPaint = (t: string, q: number[]) => { const [x, y, w, h] = paintZone(catOf(t), lookRef.current); if (!(q[0] > x && q[0] < x + w && q[1] > y && q[1] < y + h)) return false
     const c = catOf(t); return c === 'l' || c === 'y' || c === 'x' || onFace(lookRef.current, q[0], q[1], c === 'a' || c === 's' ? PEN.a * 0.4 : 0) } // 볼터치·반짝이·스티커는 얼굴 안에만
+  const enMk = EN_MK[useGame((g) => g.arg) ?? ''], [mkUsed, setMkUsed] = useState<string[]>([])
   const pickTool = (t: string) => {
     setTool(t); sfx.pop(); const c = catOf(t); lastC.current[c] = t
+    const en = enMk?.[t]
+    if (en) {
+      const all = enMk!, u = mkUsed.includes(t) ? mkUsed : [...mkUsed, t]; setMkUsed(u)
+      sayEn(u.length === Object.keys(all).length && !mkUsed.includes(t) ? `${Object.values(all).slice(0, -1).join(', ')}, and ${Object.values(all).slice(-1)[0]}! Beautiful!` : en + '!')
+      setAim((a) => ({ n: (a?.n ?? 0) + 1, box: paintZone(c, lookRef.current) })); return
+    }
     say(...({ l: ['입술을 손가락으로 칠해 봐!', 'Paint the lips!'], y: ['눈 위를 손가락으로 칠해 봐!', 'Paint above the eyes!'], b: ['볼을 톡톡 두드려 봐!', 'Tap tap the cheeks!'], g: ['꾹 누르고 있으면 반짝이가 뿌려져!', 'Hold to sprinkle glitter!'], s: ['붙이고 싶은 곳을 톡 눌러 봐!', 'Tap where you want the sticker!'], a: ['끌어서 얼굴에 붙여 봐!', 'Put it on the face!'], x: ['지우고 싶은 곳을 문질러 봐!', 'Rub to wipe it off!'] } as Record<string, [string, string]>)[c])
     setAim((a) => ({ n: (a?.n ?? 0) + 1, box: paintZone(c, lookRef.current) }))
   }
@@ -372,7 +381,8 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   const openTool = (c: MkCat | 'x') => {
     setMcat(c)
     if (c === 'a') { setTool(null); sfx.pop(); say('붙이고 싶은 스티커를 골라 봐!', 'Pick a sticker!'); return }
-    pickTool(c === 'x' ? 'x' : lastC.current[c] ?? MK.find((m) => m.cat === c)!.list[0][0])
+    const want = enMk && Object.keys(enMk).find((k) => k[0] === c && !mkUsed.includes(k)) // 영어 색이 있는 도구는 그 색부터 든다
+    pickTool(c === 'x' ? 'x' : want ?? lastC.current[c] ?? MK.find((m) => m.cat === c)!.list[0][0])
   }
   const addPt = (q: number[]) => { const c = cur.current!, [x, y] = toRef(lookRef.current, q[0], q[1]); c.m.p.push(Math.round(x * 2) / 2, Math.round(y * 2) / 2) }
   const spray = (q: number[]) => { for (let i = 0; i < 2; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * 34; const x = q[0] + Math.cos(a) * r, y = q[1] + Math.sin(a) * r; if (onFace(lookRef.current, x, y, 3) && !onEye(lookRef.current, x, y)) addPt([x, y]) } }
@@ -486,9 +496,9 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     {hover && !hover.in && <div className="fly" style={{ left: hover.x, top: hover.y + 24 }}>{artOf(hover.id)}</div>}
     <RoomBar back={mk ? leave : back}>{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
     {mk && <div className="tray mini mkpanel">
-      {mcat && mcat !== 'x' && mcat !== 'a' && <div className="dots">{MK.find((m) => m.cat === mcat)!.list.map(([id, col], i) => <button key={id} type="button" className={`dot ${tool === id ? 'on' : ''}`} aria-label={`${MK.find((m) => m.cat === mcat)!.name[0]} 색 ${i + 1}`} style={{ background: col }} onClick={() => pickTool(id)} />)}</div>}
+      {mcat && mcat !== 'x' && mcat !== 'a' && <div className="dots">{MK.find((m) => m.cat === mcat)!.list.map(([id, col], i) => <button key={id} type="button" className={`dot ${tool === id ? 'on' : ''} ${enMk?.[id] && !mkUsed.includes(id) ? 'call' : ''}`} aria-label={`${MK.find((m) => m.cat === mcat)!.name[0]} 색 ${i + 1}`} style={{ background: col }} onClick={() => pickTool(id)} />)}</div>}
       {mcat === 'a' && <div className="cards">{MK.find((m) => m.cat === 'a')!.list.map(([id]) => <DragCard key={id} on={tool === id} label="얼굴 스티커" art={<MkThumb id={id} />} onTap={() => pickTool(id)} onMove={(e) => overStk(id, e)} onDrop={(e) => dropStk(id, e)} />)}</div>}
-      <div className="mktools">{MK_TOOLS.map(([c, name]) => <button key={c} type="button" className={`mktool ${mcat === c ? 'on' : ''}`} aria-label={name} onClick={() => openTool(c)}><img src={SRC + 'mk_' + c + '.webp'} alt="" draggable={false} /></button>)}</div>
+      <div className="mktools">{MK_TOOLS.map(([c, name]) => <button key={c} type="button" className={`mktool ${mcat === c ? 'on' : ''} ${enMk && Object.keys(enMk).some((k) => k[0] === c && !mkUsed.includes(k)) ? 'call' : ''}`} aria-label={name} onClick={() => openTool(c)}><img src={SRC + 'mk_' + c + '.webp'} alt="" draggable={false} /></button>)}</div>
     </div>}
     {!mk && <div className="tray">
       <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={k === 'g' ? '친구 고르기' : k === 'm' ? '화장' : SLOTS.find((x) => x.k === k)!.name[0]} on={slot === k} className={enTab(k) && !enSeen.includes(k) ? 'call' : ''} onTap={() => { setSlot(k); const en = enTab(k); if (en) { setEnSeen((a) => (a.includes(k) ? a : [...a, k])); return sayEn(en) } const n = k === 'm' ? ['예쁘게 화장해 볼까?', "Let's do makeup!"] as [string, string] : SLOTS.find((x) => x.k === k)?.name; if (n) say(...n); else say('누구를 꾸며 줄까?', 'Who shall we dress?') }}>{icon}</Btn>)}</div>

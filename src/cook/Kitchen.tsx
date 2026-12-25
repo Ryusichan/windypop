@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { award, edit, go, uid, upsert, useGame } from '../core/store'
 import type { Dish } from '../core/types'
 import { Btn, Confetti, RoomBar, Hand, HomeIcon } from '../core/ui'
-import { say, named } from '../core/voice'
+import { say, sayEn, named } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DollArt, type Mood } from '../doll/Doll'
-import { DishArt, DishSvg } from './food'
+import { DishArt, DishSvg, TOP } from './food'
 import { RECIPES } from './recipes'
 import { STEPS, WITH_TRAY, type StepProps } from './steps'
 import type { Step } from './recipes'
@@ -35,11 +35,19 @@ export default function Kitchen() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
   const [pick, setPick] = useState<string | null>(null), [i, setI] = useState(0), [dish, setDish] = useState<Dish | null>(null)
   const [served, setServed] = useState<Dish | null>(() => s.dishes.find((d) => d.id === arg) ?? null), [party, setParty] = useState(0)
-  useEffect(() => { if (!served) say('무엇을 만들어 볼까? 골라 봐!', 'What shall we cook?') }, [])
+  // 영어 모험 6일(one·two·three)에서 놀러 오면: 올리고 쌓는 것을 셋까지 영어로 센다. 다 만들어 먹을 때도 한 입씩 센다 (Serve)
+  const en = arg === 'en:L01D06', seen = useRef(0)
+  useEffect(() => { if (!served) say(en ? '영어 모험에서 배운 수! 반짝이는 접시에 하나씩 올리면서 영어로 세어 보자.' : '무엇을 만들어 볼까? 골라 봐!', en ? "Let's count in English!" : 'What shall we cook?') }, [])
+  const many = dish ? (dish.toppings?.length ?? 0) + (dish.layers?.length ?? 0) : 0
+  useEffect(() => {
+    if (!en || !dish) { seen.current = 0; return }
+    if (many > seen.current && seen.current < 3) { const k = Math.min(3, many), top = dish.toppings?.[dish.toppings.length - 1], nm = top && TOP[top.k] ? TOP[top.k].name[1].replace(/^(A|An) /, '') + '! ' : ''; sayEn(k === 3 ? nm + 'Three! One, two, three!' : nm + ['One!', 'Two!'][k - 1]) } // 요리 단계가 한 말(한국어일 수 있다) 위에 영어로 센다
+    seen.current = Math.max(seen.current, many)
+  }, [many, dish?.id])
 
-  if (served) return <Serve dish={served} again={() => { setServed(null); setPick(null); setDish(null); say('또 무엇을 만들까?', 'What next?') }} k={party} />
+  if (served) return <Serve dish={served} count={en} again={() => { setServed(null); setPick(null); setDish(null); say('또 무엇을 만들까?', 'What next?') }} k={party} />
   if (!pick || !dish) return <div className="room full"><Wall /><RoomBar />
-    <div className="menu">{Object.entries(RECIPES).map(([k, r]) => <button key={k} className="card" aria-label={r.name[0]} onClick={() => { sfx.pop(); say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
+    <div className="menu">{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${en && k === 'free' ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
 
   const steps = RECIPES[pick].steps, step = steps[i], S = STEPS[step.t] as unknown as ComponentType<StepProps<Step['t']>>
   const done = () => {
@@ -59,13 +67,14 @@ export default function Kitchen() {
 
 // ---------------------------------------------------------------- 같이 먹기
 const BITES = [[300, 150, 62], [96, 190, 60], [210, 300, 70], [250, 210, 80], [130, 260, 90], [200, 160, 130]]
-function Serve({ dish, again, k }: { dish: Dish; again: () => void; k: number }) {
+function Serve({ dish, again, k, count }: { dish: Dish; again: () => void; k: number; count?: boolean }) {
   const s = useGame((g) => g.s), [who, setWho] = useState(s.doll), [n, setN] = useState(0), [mood, setMood] = useState<Mood>('open'), t = useRef(0)
   const d = s.dolls.find((x) => x.id === who) ?? s.dolls[0]
   useEffect(() => () => clearTimeout(t.current), [])
   const eat = () => {
     if (n >= BITES.length) return
     setN(n + 1); setMood('eat'); sfx.munch(); clearTimeout(t.current)
+    if (count && n < 3) { sayEn(['One!', 'Two!', 'Three! Yummy!'][n]); t.current = window.setTimeout(() => setMood('joy'), 900); return } // 영어 모험 6일: 세 입까지 영어로 센다
     t.current = window.setTimeout(() => { setMood('joy'); if (n + 1 === BITES.length) { sfx.yay(); say('냠냠, 정말 맛있었어! 고마워!', 'Thank you! It was delicious!') } else if (n === 0) say('음! 맛있다!', 'Yum!') }, 900)
   }
   const next = () => { const i = s.dolls.findIndex((x) => x.id === d.id); const x = s.dolls[(i + 1) % s.dolls.length]; setWho(x.id); setN(0); setMood('open'); sfx.pop(); say(x.name ? `${named(x.name)}도 먹고 싶대!` : '나도 먹을래!', 'Me too!') }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { go, useGame, type Room } from '../core/store'
@@ -23,8 +23,11 @@ const T = 0.14
 /** 세로 화면: 휴대폰은 폭에 맞추면 되지만, 아이패드처럼 덜 길쭉하면 지붕과 마당이 잘린다. 높이도 22만큼은 담는다 */
 const tallDist = () => Math.max(11.6, 22 / Math.max(1, 1.02 / (innerWidth / innerHeight)))
 
+// 영어 모험 9일(book·cup·bag)에서 놀러 오면 앞마당 정리하기 (그때만 받아 온다)
+const Tidy = lazy(() => import('../english/Tidy'))
+
 export default function Home() {
-  const s = useGame((g) => g.s), [land, setLand] = useState(innerWidth > innerHeight), [into, setInto] = useState(false), [hint, setHint] = useState(false)
+  const s = useGame((g) => g.s), arg = useGame((g) => g.arg), [land, setLand] = useState(innerWidth > innerHeight), [into, setInto] = useState(false), [hint, setHint] = useState(false)
   const cols = land ? 3 : 2, rows = land ? 2 : 3, list = land ? WIDE : TALL, W = cols * RW + (cols + 1) * T, H = rows * (RH + T)
   const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.78 / (innerWidth / innerHeight)) : tallDist(), at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 23, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
   const view = useRef(base), eye = useRef<Eye | null>(null), busy = useRef(false)
@@ -63,6 +66,7 @@ export default function Home() {
       <Still key={String(land)}>{list.map((k, i) => { const [x, y] = at(i); return <group key={k} position={[x, y, 0]}><Cell k={k} p={{ s, doll }} /></group> })}
       <Shell s={s} W={W} H={H} cols={cols} rows={rows} /><Yard s={s} W={W} land={land} /></Still>
       <AbcStack at={abcAt(land)} />
+      {arg === 'en:L01D09' && <Suspense fallback={null}><Tidy at={land ? [-1.3, 0, 4.7] : [1.2, 0, 6.6]} /></Suspense>}
     </Stage3D></Touch></div>
     <div className="bar"><Btn label="보호자 방" className="small gear" onTap={() => go('parent')}><svg viewBox="0 0 64 64"><path d="M32 6l5 8 9-2 2 9 9 5-5 8 2 10-9 2-4 8-9-3-9 3-4-8-9-2 2-10-5-8 9-5 2-9 9 2z" fill="#d8c8be" stroke="#d8c8be" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="32" r="9" fill="#fffdf8" /></svg></Btn><div className="bar-mid"><Btn label="영어 모험" className="abc" onTap={() => { say('영어 모험! 영어로 놀러 가자!', "Let's play in English!"); go('english') }}><AbcIcon /></Btn></div><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
     {hint && !into && !Object.keys(s.stickers).length && <svg className="homehand" viewBox="-60 -20 120 130"><Hand x={0} y={0} /></svg>}

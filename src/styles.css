@@ -28,6 +28,7 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
 .btn.off { opacity: .35; pointer-events: none; }
 .btn.cloud { padding: 6px; }
 .btn.call { animation: call 1.4s ease-in-out infinite; }
+.card.call { animation: call 1.4s ease-in-out infinite; outline: 4px solid #ffd166; outline-offset: 3px; } /* 영어 모험에서 온 날 권하는 카드 */
 @keyframes call { 50% { transform: scale(1.1); } }
 .hold::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(#ff7f9c calc(var(--k, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 86%); mask: radial-gradient(closest-side, transparent 84%, #000 86%); pointer-events: none; }
 .hold { touch-action: none; }
@@ -103,7 +104,7 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
 @keyframes flash { to { opacity: 0; } }
 .fly { position: fixed; z-index: 40; width: 110px; height: 110px; margin: -70px 0 0 -55px; pointer-events: none; filter: drop-shadow(0 8px 10px #a8604055); }
 .fly svg { width: 100%; height: 100%; }
-@media (prefers-reduced-motion: reduce) { .sway, .btn.call, .wait svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sway, .btn.call, .card.call, .mktool.call, .dot.call, .wait svg { animation: none; } }
 
 /* ---- 예쁜이 방 ---- */
 .stage .bgart { pointer-events: none; }
@@ -350,6 +351,7 @@ g.plop[transform] { animation: none; }
 @keyframes mkup { from { transform: translate(-50%, 100%); } }
 .mktools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 22px); width: 100%; padding: clamp(10px, 1.6vw, 20px) clamp(12px, 3vw, 44px); background: linear-gradient(#fffaf0, #fbeedb); border-radius: clamp(30px, 5vmin, 48px); box-shadow: inset 0 0 0 3px #fff, 0 0 0 5px #efcf8d, 0 8px 22px #a8604030; }
 .mktool { min-width: 0; height: clamp(84px, 15vmin, 150px); padding: clamp(6px, 1.2vmin, 14px); border-radius: clamp(22px, 3.6vmin, 34px); background: linear-gradient(#fffdf7, #f7ead8); box-shadow: inset 0 -4px 0 #ecdcc6, 0 3px 8px #a8604022; transition: transform .15s, background .15s; }
+.mktool.call { animation: call 1.2s ease-in-out infinite; outline: 4px solid #ffd166; outline-offset: 3px; } /* 영어 모험에서 온 날 그날 색이 든 도구 */
 .mktool img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 4px 5px #a8604033); }
 .mktool.on { background: linear-gradient(#ffe6ee, #ffc9d9); box-shadow: inset 0 0 0 4px #ff9dba, 0 0 0 3px #ffd6e2, 0 4px 12px #f2769a44; }
 .mktool:active { transform: scale(.95); }

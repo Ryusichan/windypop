@@ -1,5 +1,5 @@
 // 정원: 씨앗을 심고, 물을 주고, 자라면 딴다. 시들거나 죽는 일은 없다.
-import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Bed, Block } from '../core/types'
@@ -19,6 +19,8 @@ import { usePic } from '../blocks/pic'
 import { Outdoors } from '../home/Home'
 import { KINDS, PetModel, newAct } from '../pets/PetModel'
 import { Frame, Plant, many, places } from './Beds'
+// 영어 모험 2일(dog·rabbit·bird)에서 놀러 오면 덤불 숨바꼭질 (그때만 받아 온다)
+const Peek = lazy(() => import('../english/Peek'))
 
 const I = (c: ReactNode) => <svg viewBox="0 0 64 64">{c}</svg>
 const CAN = I(<><path d="M18 26H44L46 54Q46 58 42 58H20Q16 58 16 54Z" fill="#7fbde6" /><path d="M17 36 4 20M2 24 10 15" stroke="#7fbde6" strokeWidth="7" strokeLinecap="round" /><path d="M44 30Q60 28 57 42 55 50 45 48" fill="none" stroke="#5aa2d2" strokeWidth="6" strokeLinecap="round" /><path d="M22 26Q22 12 32 12T42 26" fill="none" stroke="#5aa2d2" strokeWidth="6" /><rect x="15" y="23" width="32" height="7" rx="3.500" fill="#a9d8f5" /><path d="M31 37q-7 9 0 12 7-3 0-12z" fill="#fff" /></>)
@@ -32,7 +34,7 @@ export const basketItem = (key: string) => { const [k, c] = key.split(':'); retu
 
 interface Fly { id: number; k: string; c: string; p: V3; t: number }
 export default function Garden() {
-  const s = useGame((g) => g.s), [land] = useState(innerWidth > innerHeight), spots = useMemo(() => places(land), [land]), beds = s.garden
+  const s = useGame((g) => g.s), arg = useGame((g) => g.arg), [land] = useState(innerWidth > innerHeight), spots = useMemo(() => places(land), [land]), beds = s.garden
   const [seed, setSeed] = useState<string | null>(null), [color, setColor] = useState<string | null>(null), [can, setCan] = useState(false), [aim, setAim] = useState(-1), [open, setOpen] = useState(false), [tip, setTip] = useState<{ x: number; y: number } | null>(null)
   const [puff, setPuff] = useState({ k: 0, at: [0, 0, 0] as V3, c: '#8fd0f5', heart: false }), [grew, setGrew] = useState(0), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
   const view = useRef<View>({ yaw: 0, pitch: land ? 0.6 : 0.72, dist: land ? 10.5 : 10.4, at: [0, land ? -0.1 : -0.9, land ? 0.5 : 0.1], min: 5, max: 16, lo: 0.25, hi: 1.2, roam: 3, swing: 0.7 }), eye = useRef<Eye | null>(null)
@@ -134,6 +136,7 @@ if (left <= 0) { setSeed(null); setCan(true); setTimeout(() => say('다 심었�
       {spots.map((p, i) => <group key={i} position={p}><Frame wet={wet} i={i} want={aim === i || (!!seed && !can && !beds[i])} />{beds[i] && <group position-y={0.3}><Plant bed={beds[i]!} /></group>}{beds[i] && beds[i]!.g < 3 && <Thirst wet={wet} i={i} y={[0.95, 1.1, 1.35][beds[i]!.g]} />}</group>)}
       <Soak wet={wet} water={water} grow={grow} /><Rain at={target} /><Flies list={flies} done={() => draw((v) => v + 1)} /><Bugs spots={spots} beds={beds} />
       <group position={KIDAT(land)} rotation-y={land ? -0.6 : 0.2}><Kid pose={kid} h={1.3} /></group><Buddy kind={pet.id} wear={pet.wear} land={land} treat={treat} ate={() => { sfx.munch(); edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, food: Math.min(100, p.food + 12), joy: Math.min(100, p.joy + 6), love: p.love + 1 } : p)) }); say('아삭아삭! 정말 맛있대!', 'Crunch, crunch!') }} />
+      {arg === 'en:L01D02' && <Suspense fallback={null}><Peek land={land} /></Suspense>}
       <group position={puff.at}><Puff k={puff.k} c={puff.c} heart={puff.heart} at={[0, 0, 0]} n={9} /></group>
     </Stage3D></Touch></div>
     <RoomBar />
