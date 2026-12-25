@@ -52,7 +52,7 @@ const orderDay = async (n, words, sent) => {
   ok(`${n}일째: 마음대로 칸에서는 카드 자리를 서로 바꿀 수 있다`, await near(T(words[2]), T('slot-0')) && await near(T(words[0]), T('slot-2')))
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
 }
-if (go(1)) await find(1, ['sun', 'cloud', 'moon'], ['cloud', 'moon', 'sun'], 'sun')
+if (go(1)) await rubDay(1, ['sun', 'cloud', 'moon'], ['cloud', 'moon', 'sun'], 'sun')
 if (go(2)) await rubDay(2, ['rain', 'snow', 'wind'], ['rain', 'snow', 'wind'], 'snow')
 if (go(3)) await rubDay(3, ['sunny', 'cloudy', 'rainy'], ['rainy', 'cloudy', 'sunny'], 'sunny')
 if (go(4)) await review(4)

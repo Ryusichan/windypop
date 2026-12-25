@@ -1123,3 +1123,9 @@ Let's go on the swing.
 Let's play at the playground.
 Build the wall.
 Put on the roof.
+Let's go to the house.
+Let's go to the castle.
+Let's go to the tower.
+Let's go to the park.
+Let's go to the garden.
+Let's walk on the path.

@@ -16,20 +16,14 @@ const item = (w: string) => pic('l6-' + w, PICS[w])
 const NAME: Record<string, string> = { house: '집', castle: '성', tower: '탑', wall: '벽', roof: '지붕', gate: '문', block: '블록', bridge: '다리', stairs: '계단', playground: '놀이터', slide: '미끄럼틀', swing: '그네', park: '공원', garden: '정원', path: '길', tree: '나무', grass: '풀', leaf: '나뭇잎', left: '왼쪽', right: '오른쪽', straight: '앞으로', beside: '옆', behind: '뒤', between: '사이', near: '가까이', far: '멀리', over: '위로', tall: '높은 탑', wide: '넓은 길', narrow: '좁은 길' }
 const thing = (w: string, home: [number, number], size: number, more: Partial<FThing> = {}): FThing => ({ id: w, w, name: NAME[w], pic: item(w), size, home, ...more })
 const svg = (vb: string, kids: ReactNode) => <svg viewBox={vb} style={{ display: 'block', width: '100%' }}>{kids}</svg>
-/** 풀밭에 셋이 나란히 서 있다 */
-const row = (ws: string[], size = 18, y = 60): FindLook => ({ cls: 'room', bg: YARD, things: ws.map((w, k) => thing(w, [22 + k * 28, y], size)) })
 /** 복습 날: 장난감 선반 두 줄에 늘어놓는다 (물어볼 다섯만 보인다) */
 const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at = grid(xs, ROW); return { cls: 'room', bg: ROOM, deco: [RACK_AT], things: ws.map((w, k) => thing(w, [at[k][0], on(w, at[k][1], size)], size)) } }
 
-/* ── 1일째: 풀밭의 집·성·탑 ── */
-export const TOWN = row(['house', 'castle', 'tower'], 20, 58)
 /* ── 3일째: 블록, 냇물 위의 다리, 계단 ── */
 const POND = svg('0 0 200 60', <><ellipse cx="100" cy="30" rx="98" ry="28" fill="#a9dcf2" /><ellipse cx="100" cy="27" rx="84" ry="20" fill="#cdeefb" /></>)
 export const LINK: FindLook = { cls: 'room', bg: YARD, deco: [{ x: 50, y: 71, w: 36, z: 3, pic: POND }], things: [thing('block', [20, 62], 15), thing('bridge', [50, 61], 24), thing('stairs', [80, 60], 17)] }
 export const REVIEW1 = shelf(['house', 'castle', 'tower', 'wall', 'roof', 'gate', 'block', 'bridge', 'stairs'], [14, 32, 50, 68, 86], 13)
 /* ── 5일째: 놀이터 ── */
-/* ── 6일째: 마을의 공원·정원·길 ── */
-export const SPACE = row(['park', 'garden', 'path'])
 /* ── 7일째: 나무, 풀, 풀밭에 떨어진 나뭇잎 ── */
 export const NATURE: FindLook = { cls: 'room', bg: YARD, things: [thing('tree', [24, 53], 26), thing('grass', [54, 64], 15), thing('leaf', [81, 65], 12)] }
 export const REVIEW2 = shelf(['playground', 'slide', 'swing', 'park', 'garden', 'path', 'tree', 'grass', 'leaf'], [14, 32, 50, 68, 86], 13)
@@ -62,12 +56,17 @@ export const MAP = {
   bg: YARD, deco: [] as Deco[],
   items: ['castle', 'house', 'tower', 'bridge', 'slide', 'tree'].map((w, k) => ({ w, x: 10 + k * 14.6, y: 60, size: 13, pic: item(w) })),
 }
-/* ── 5일째: 친구를 끌어 미끄럼틀·놀이터·그네로 데려간다 (자리에 놓기 틀). 모두 풀밭 안쪽에 있다 ── */
-export const PLAY: PlaceLook = {
-  bg: YARD, mover: { name: '친구', pic: pic('l6-friend', PICS.friend), w: 10, home: [33, 72] },
-  spots: [{ w: 'slide', x: 17, y: 65 }, { w: 'playground', x: 50, y: 65 }, { w: 'swing', x: 83, y: 65 }],
-  deco: (['slide', 'playground', 'swing'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 70, 20), w: 20, z: 3, pic: item(w) })),
+/** 친구를 끌어 풀밭 안쪽(경계 64보다 아래)에 선 세 곳으로 데려가는 마당 */
+function goTo(ws: string[], size: number): PlaceLook {
+  return { bg: YARD, mover: { name: '친구', pic: pic('l6-friend', PICS.friend), w: 10, home: [33, 72] },
+    spots: ws.map((w, k) => ({ w, x: 17 + k * 33, y: 65 })), deco: ws.map((w, k) => ({ x: 17 + k * 33, y: on(w, 70, size), w: size, z: 3, pic: item(w) })) }
 }
+/* ── 5일째: 친구를 끌어 미끄럼틀·놀이터·그네로 데려간다 (자리에 놓기 틀). 모두 풀밭 안쪽에 있다 ── */
+export const PLAY = goTo(['slide', 'playground', 'swing'], 20)
+/* ── 1일째: 친구를 끌어 집·성·탑으로 데려간다 (자리에 놓기 틀) ── */
+export const TOWN = goTo(['house', 'castle', 'tower'], 21)
+/* ── 6일째: 친구를 끌어 공원·정원·길로 데려간다 (자리에 놓기 틀) ── */
+export const SPACE = goTo(['park', 'garden', 'path'], 20)
 
 /* ── 2일째: 벽·지붕·문 카드를 골라 풀밭의 빈 땅을 문지르면 차례로 지어진다 (문질러 하기 틀). 한 번 지은 것은 그대로 남는다 ── */
 const SIDE_TABLE = pic('l2-table', ph('table', 1))
