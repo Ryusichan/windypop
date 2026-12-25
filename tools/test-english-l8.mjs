@@ -84,7 +84,7 @@ if (go(9)) await rubDay(9, ['tired', 'excited', 'surprised'], ['excited', 'tired
 if (go(10)) await talkDay(10, ['share', 'wait', 'help'], [{ w: 'share', post: 'cookie' }, { w: 'wait', post: 'ball' }, { w: 'help', post: 'book' }], 'help')
 if (go(11)) await review(11)
 if (go(12)) await talkDay(12, ['excuse_me', 'you_re_welcome', 'sorry'], [{ w: 'excuse_me', pre: 'friend' }, { w: 'you_re_welcome', pre: 'gift' }, { w: 'sorry', pre: 'ball' }], 'sorry')
-if (go(13)) await find(13, ['good_morning', 'good_afternoon', 'good_night'], ['good_night', 'good_afternoon', 'good_morning'], 'good_morning')
+if (go(13)) await rubDay(13, ['good_morning', 'good_afternoon', 'good_night'], ['good_morning', 'good_afternoon', 'good_night'], 'good_morning')
 if (go(14)) { // 생일 잔칫상
   const id = await day(14); await p.sleep(1500); for (const w of ['birthday', 'gift', 'balloon']) { await p.tap(C(w)); await p.sleep(700) }
   ok('14일째: 그림 단추를 누르면 그림 안에 놓인다', await has(T('birthday')) && await has(T('gift')) && await has(T('balloon'))); await phase(1); await p.sleep(800)

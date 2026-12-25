@@ -11,6 +11,7 @@ import type { TalkLook } from './Talk'
 import { BELL, type CountLook, type Deco, type FThing, type FindLook } from './look2'
 import { grid, pic, wall } from './look3'
 import { RACK_AT, ROW, TOP, on } from './look4'
+import { SKYS, WEATHER, WINDOW } from './look8'
 
 const YARD = wall(artSrc('l8-yard-bg') ? 'l8-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l8-room-bg') ? 'l8-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l8-' + w, PICS[w])
@@ -58,7 +59,6 @@ export const MOOD = {
 }
 export const REVIEW3 = shelf(['tired', 'excited', 'surprised', 'help', 'share', 'wait'], [20, 50, 80], 14)
 /* ── 13일째: 아침·낮·밤 인사 ── */
-export const GREET = shelf(['good_morning', 'good_afternoon', 'good_night'], THREE, 16)
 /* ── 14일째: 생일 잔칫상. 상 위에 케이크·초·선물을 올리고, 풍선을 띄우고, 바닥에 북을 놓는다 (집 꾸미기 틀) ── */
 const TABLE = pic(artSrc('l8-table') ? 'l8-table' : 'l2-table', ph('table', 1))
 const AT: [string, number, number, number][] = [['candle', 32, 44, 10], ['birthday', 50, 42.5, 13], ['gift', 68, 44, 10], ['balloon', 10, 36, 13], ['drum', 90, 68, 11]]
@@ -105,3 +105,6 @@ export const HEARTS: TalkLook = {
   bg: ROOM, friend: BUDDY, deco: [{ x: 24, y: 74, w: 36, z: 2, pic: SMALL }],
   items: { cake: { ...onSide('cake', 16, 10), name: '케이크', pic: pic('l8-cake', PICS.cake) }, water: { ...onSide('water', 30), name: '물', pic: pic('l8-water', PICS.water) } },
 }
+/* ── 13일째: 인사 카드를 골라 창문을 문지르면 그때의 하늘이 된다: 아침 해·한낮 해·밤 달 (문질러 하기 틀. 7단계 창문을 같이 쓴다) ── */
+const WHEN: Record<string, string> = { good_morning: 'morning', good_afternoon: 'afternoon', good_night: 'night' }
+export const GREET = { ...WEATHER, target: { ...WEATHER.target, draw: (did: string[]) => SKYS[WHEN[did[did.length - 1]]] ?? WINDOW('#bfe6fb', null) }, tools: cards(['good_morning', 'good_afternoon', 'good_night']) }

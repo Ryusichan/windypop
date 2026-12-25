@@ -35,8 +35,20 @@ const place = async (n, words, asks, sent) => {
   await phase(4); await p.sleep(1800); await p.shot(`l6_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
   e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use >= 1)); await end(n, id)
 }
+/** 문질러 주기: 그 물건 위에서 동그랗게 세 바퀴 */
+const rub = async (id) => { const [x, y] = await p.at(T(id)), r = W * 0.06; for (let n = 0; n < 3; n++) await p.path(Array.from({ length: 17 }, (_, k) => [x + Math.cos(k / 16 * Math.PI * 2) * r, y + Math.sin(k / 16 * Math.PI * 2) * r])) }
+/** 문질러 하는 날: 다른 것을 눌러 보고, 고르기 전에 문질러 보고, 차례대로 고르고 문지른 뒤 문장을 채운다 */
+const rubDay = async (n, words, asks, sent) => {
+  const id = await day(n); await chips(words); await phase(1); await p.sleep(1900)
+  await p.tap(T(asks[1])); await p.sleep(2600); ok(`${n}일째: 다른 것을 눌러도 넘어가지 않는다 (꾸중 없이 다시 묻는다)`, await p.js("document.querySelector('.sbox').dataset.phase==='1'"))
+  await rub('target'); await p.sleep(400); ok(`${n}일째: 고르기 전에는 문질러도 넘어가지 않는다`, await p.js("document.querySelector('.sbox').dataset.phase==='1'"))
+  const before = await p.js(`document.querySelector('${T('target')}').innerHTML`)
+  for (let k = 0; k < 3; k++) { await p.tap(T(asks[k])); await p.sleep(700); if (!k) ok(`${n}일째: 고르면 고른 표시가 난다`, await has(T(asks[0]) + '.pick')); await rub('target'); await phase(2 + k); if (!k) { ok(`${n}일째: 문지르면 그림이 바뀐다`, before !== await p.js(`document.querySelector('${T('target')}').innerHTML`)); await p.shot(`l6_${W}_${n}_rub`) } await p.sleep(1800) }
+  await p.shot(`l6_${W}_${n}_sent`); await p.tap(C(sent)); await p.sleep(600); ok(`${n}일째: 문장의 빈자리가 찬다`, await has('.sslot.has')); await phase(5)
+  e = await E(); ok(`${n}일째: 낱말 셋을 듣고 해 본 것으로 적힌다`, words.every((w) => e.words[w]?.use + e.words[w]?.help >= 1)); await end(n, id)
+}
 if (go(1)) await find(1, ['house', 'castle', 'tower'], ['tower', 'house', 'castle'], 'castle')
-if (go(2)) await find(2, ['roof', 'wall', 'gate'], ['roof', 'wall', 'gate'], 'gate')
+if (go(2)) await rubDay(2, ['wall', 'roof', 'gate'], ['wall', 'roof', 'gate'], 'gate')
 if (go(3)) await find(3, ['block', 'bridge', 'stairs'], ['stairs', 'block', 'bridge'], 'bridge')
 if (go(4)) await review(4)
 if (go(5)) await place(5, ['slide', 'playground', 'swing'], ['slide', 'swing', 'playground'], 'swing')

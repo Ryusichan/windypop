@@ -1,9 +1,11 @@
 // 6단계 "내가 만드는 마을"(L06, 71~84일째)의 장면 놀이. 새 틀 없이 찾기(Find)·자리에 놓기(Place)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
+// 2일은 문질러 하기(Rub): 벽·지붕·문 카드를 골라 빈 땅을 문지르면 집이 차례로 지어진다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look7.tsx.
 import type { ReactNode } from 'react'
 import type { SceneProps } from './kit'
 import { Find, findN, type FindCfg } from './Days'
 import { MyHome, Place, WHAT, placeN, type HomeCfg, type PlaceCfg } from './Days2'
+import { Rub, type RubCfg } from './Days5'
 import { LINK, MAP, NATURE, PARTS, PLAY, REACH, REVIEW1, REVIEW2, REVIEW3, SIZES, SPACE, TOWN, TURN, WHERE } from './look7'
 
 type Line = [string, string]
@@ -14,7 +16,6 @@ const WAY: Record<string, string> = { left: 'Turn left.', right: 'Turn right.', 
 const DOG_AT: Record<string, string> = { beside: 'The dog is beside the tree.', behind: 'The dog is behind the tree.', between: 'The dog is between the trees.' }
 const FIND: Record<string, FindCfg> = {
   L06D01: { look: TOWN, meet: true, tray: true, asks: ['tower', 'house', 'castle'], sentence: { s: 'There is a castle.', w: 'castle' }, say: { meet: MEET6('작은 마을이야!', "It's a little village!"), ask: LISTEN, sent: THERE } },
-  L06D02: { look: PARTS, meet: true, tray: true, asks: ['roof', 'wall', 'gate'], sentence: { s: 'Open the gate.', w: 'gate' }, say: { meet: MEET6('성을 짓고 있어!', "We're building a castle!"), ask: LISTEN, sent: ['무엇을 열까? 맞는 것을 눌러 줘!', 'What do we open? Tap the right one.'] } },
   L06D03: { look: LINK, meet: true, tray: true, asks: ['stairs', 'block', 'bridge'], sentence: { s: 'I see a bridge.', w: 'bridge' }, say: { meet: MEET6('블록으로 만든 것들이야!', 'Things made of blocks!'), ask: LISTEN, sent: ['무엇이 보일까? 맞는 것을 눌러 줘!', 'What do you see? Tap the right one.'] } },
   L06D04: { look: REVIEW1, meet: false, asks: 5, say: { ask: SHELF } },
   L06D06: { look: SPACE, meet: true, tray: true, asks: ['garden', 'path', 'park'], sentence: { s: 'Walk in the park.', w: 'park' }, say: { meet: MEET6('마을을 둘러보자!', "Let's look around the village!"), ask: LISTEN, sent: ['어디를 걸을까? 맞는 곳을 눌러 줘!', 'Where do we walk? Tap the right place.'] } },
@@ -22,6 +23,9 @@ const FIND: Record<string, FindCfg> = {
   L06D08: { look: REVIEW2, meet: false, asks: 5, say: { ask: SHELF } },
   L06D11: { look: REVIEW3, meet: false, asks: 5, line: { ...WAY, beside: 'Beside!', behind: 'Behind!', between: 'Between!' }, say: { ask: SHELF } },
   L06D13: { look: SIZES, meet: true, tray: true, line: { tall: 'A tall tower.', wide: 'A wide road.', narrow: 'A narrow road.' }, asks: ['wide', 'narrow', 'tall'], sentence: { s: 'A tall tower.', w: 'tall' }, say: { meet: MEET6('크기가 서로 달라!', 'They are different sizes!'), ask: LISTEN, sent: WHAT } },
+}
+const RUB: Record<string, RubCfg> = {
+  L06D02: { look: PARTS, words: ['wall', 'roof', 'gate'], asks: ['wall', 'roof', 'gate'], line: { wall: 'Build the wall.', roof: 'Put on the roof.', gate: 'Open the gate.' }, sentence: { s: 'Open the gate.', w: 'gate' }, say: { ask: ['집을 지어 보자! 들리는 것을 고른 다음, 빈 땅을 쓱쓱 문질러 봐.', "Let's build a house! Pick the one you hear, then rub the empty ground."], free: ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.'] } },
 }
 const PLACE: Record<string, PlaceCfg> = {
   L06D05: { look: PLAY, words: ['slide', 'playground', 'swing'], asks: ['slide', 'swing', 'playground'], line: { slide: "Let's go down the slide.", swing: "Let's go on the swing.", playground: "Let's play at the playground." }, sentence: { s: 'There is a swing.', w: 'swing' }, say: { ask: ['친구를 끌어서, 들리는 곳으로 데려가 줘!', 'Drag your friend to the place you hear!'], sent: THERE } },
@@ -35,6 +39,7 @@ const scene = (n: number, cls: string, C: (p: SceneProps) => ReactNode) => ({ n,
 /** 6단계의 장면들 (Mission.tsx 의 SCENES 에 더해진다) */
 export const MORE6: Record<string, { n: number; cls: string; C: (p: SceneProps) => ReactNode }> = {
   ...Object.fromEntries(Object.entries(FIND).map(([d, cfg]) => [d, scene(findN(cfg), cfg.look.cls, (p) => <Find {...p} cfg={cfg} />)])),
+  ...Object.fromEntries(Object.entries(RUB).map(([d, cfg]) => [d, scene(6, 'room', (p) => <Rub {...p} cfg={cfg} />)])),
   ...Object.fromEntries(Object.entries(PLACE).map(([d, cfg]) => [d, scene(placeN(cfg), 'room', (p) => <Place {...p} cfg={cfg} />)])),
   L06D14: scene(2, 'room', (p) => <MyHome {...p} cfg={TOWNMAP} />),
 }

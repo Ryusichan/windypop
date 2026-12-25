@@ -1,5 +1,5 @@
 // 8단계 "친구와 행복한 잔치"(L08, 99~112일째)의 장면 놀이. 새 틀 없이 찾기(Find)·꾸미기(MyHome) 틀에 그림과 말만 바꿨다.
-// 6·9일은 문질러 하기(Rub): 노래·손뼉·웃음, 기분 카드를 고른 다음 친구나 인형 얼굴을 문지르면 바뀐다.
+// 6·9·13일은 문질러 하기(Rub): 노래·손뼉·웃음, 기분, 인사 카드를 고른 다음 친구나 인형 얼굴, 창문을 문지르면 바뀐다.
 // 7·10·12일은 역할놀이(Talk): 친구와 말을 주고받고 물건을 건넨다.
 // 3일은 세어 담기(Count): 들리는 수만큼 초를 끌어다 탁자 위 케이크에 꽂고 종을 친다.
 // 차례는 어느 날이나 같다: 만나기 → 영어를 듣고 해 보기 → 문장 → 마음대로. 틀림·점수·시간 제한이 없다. 생김새는 look9.tsx.
@@ -29,10 +29,10 @@ const FIND: Record<string, FindCfg> = {
   L08D05: { look: MUSIC, meet: true, tray: true, line: FUN, asks: ['drum', 'song', 'music'], sentence: { s: 'I like music.', w: 'music' }, say: { meet: MEET8('음악회가 열렸어!', "It's a music show!"), ask: LISTEN, sent: ['무엇을 좋아할까? 맞는 것을 눌러 줘!', 'What do you like? Tap the right one.'] } },
   L08D08: { look: REVIEW2, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
   L08D11: { look: REVIEW3, meet: false, asks: 5, line: ALL, say: { ask: SHELF } },
-  L08D13: { look: GREET, meet: true, tray: true, line: NICE, asks: ['good_night', 'good_afternoon', 'good_morning'], sentence: { s: 'Good morning, friends!', w: 'good_morning' }, say: { meet: MEET8('때마다 하는 인사야!', 'Hellos for each time of day!'), ask: LISTEN, sent: ['아침에는 뭐라고 인사할까? 맞는 것을 눌러 줘!', 'What do we say in the morning? Tap the right one.'] } },
 }
 const RUB_FREE: Line = ['다 했어! 마음대로 골라서 문질러 봐. 다 놀면 초록 단추를 눌러.', 'All done! Pick and rub as you like. Tap the green button when you finish.']
 const RUB: Record<string, RubCfg> = {
+  L08D13: { look: GREET, words: ['good_morning', 'good_afternoon', 'good_night'], asks: ['good_morning', 'good_afternoon', 'good_night'], line: NICE, sentence: { s: 'Good morning, friends!', w: 'good_morning' }, say: { ask: ['창문 하늘을 바꿔 보자! 들리는 인사를 고른 다음, 창문을 쓱쓱 문질러 봐.', "Let's change the sky! Pick the hello you hear, then rub the window."], free: RUB_FREE } },
   L08D06: { look: JOIN, words: ['sing', 'clap', 'laugh'], asks: ['sing', 'clap', 'laugh'], line: LETS, sentence: { s: "Let's sing.", w: 'sing' }, say: { ask: ['친구와 같이 놀자! 들리는 것을 고른 다음, 친구를 쓱쓱 문질러 봐.', "Let's play with our friend! Pick the one you hear, then rub our friend."], free: RUB_FREE } },
   L08D09: { look: MOOD, words: ['tired', 'excited', 'surprised'], asks: ['excited', 'tired', 'surprised'], line: FEEL, sentence: { s: 'I am excited.', w: 'excited' }, say: { ask: ['인형 얼굴을 바꿔 보자! 들리는 기분을 고른 다음, 얼굴을 쓱쓱 문질러 봐.', "Let's change the doll's face! Pick the feeling you hear, then rub the face."], free: RUB_FREE } },
 }

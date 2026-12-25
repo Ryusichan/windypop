@@ -56,7 +56,7 @@ if (go(1)) await find(1, ['sun', 'cloud', 'moon'], ['cloud', 'moon', 'sun'], 'su
 if (go(2)) await rubDay(2, ['rain', 'snow', 'wind'], ['rain', 'snow', 'wind'], 'snow')
 if (go(3)) await rubDay(3, ['sunny', 'cloudy', 'rainy'], ['rainy', 'cloudy', 'sunny'], 'sunny')
 if (go(4)) await review(4)
-if (go(5)) await find(5, ['hot', 'cold', 'warm'], ['hot', 'warm', 'cold'], 'cold')
+if (go(5)) await rubDay(5, ['hot', 'warm', 'cold'], ['hot', 'cold', 'warm'], 'cold')
 if (go(6)) await rubDay(6, ['seed', 'root', 'stem'], ['seed', 'root', 'stem'], 'seed')
 if (go(7)) await rubDay(7, ['plant', 'grow', 'pick'], ['plant', 'grow', 'pick'], 'plant')
 if (go(8)) await review(8)

@@ -29,11 +29,11 @@ const TABLE = pic('l2-table', ph('table', 1))
 const cards = (ws: string[]) => ws.map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) }))
 const svg = (vb: string, kids: ReactNode) => <svg viewBox={vb} style={{ display: 'block', width: '100%' }}>{kids}</svg>
 /** 창문 너머 작은 마을. sky 는 하늘빛, more 는 하늘과 땅 위에 얹을 것 */
-const WINDOW = (sky: string, more: ReactNode, ground = '#bfe5a8') => svg('0 0 100 80', <><rect x="4" y="4" width="92" height="72" rx="8" fill="#fff" /><g clipPath="url(#lwh-win)"><defs><clipPath id="lwh-win"><rect x="10" y="10" width="80" height="60" rx="4" /></clipPath></defs><rect x="10" y="10" width="80" height="60" fill={sky} /><path d="M10 54q40-10 80 0v16H10z" fill={ground} /><rect x="22" y="44" width="16" height="13" rx="2" fill="#ffe2a8" /><path d="M19 46l11-9 11 9z" fill="#f08fae" /><rect x="58" y="40" width="14" height="17" rx="2" fill="#d3e9fb" /><path d="M55 42l10-10 10 10z" fill="#7fbde6" />{more}</g><path d="M50 10v60M10 40h80" stroke="#fff" strokeWidth="4" /><rect x="10" y="10" width="80" height="60" rx="4" fill="none" stroke="#f3dccf" strokeWidth="3" /></>)
+export const WINDOW = (sky: string, more: ReactNode, ground = '#bfe5a8') => svg('0 0 100 80', <><rect x="4" y="4" width="92" height="72" rx="8" fill="#fff" /><g clipPath="url(#lwh-win)"><defs><clipPath id="lwh-win"><rect x="10" y="10" width="80" height="60" rx="4" /></clipPath></defs><rect x="10" y="10" width="80" height="60" fill={sky} /><path d="M10 54q40-10 80 0v16H10z" fill={ground} /><rect x="22" y="44" width="16" height="13" rx="2" fill="#ffe2a8" /><path d="M19 46l11-9 11 9z" fill="#f08fae" /><rect x="58" y="40" width="14" height="17" rx="2" fill="#d3e9fb" /><path d="M55 42l10-10 10 10z" fill="#7fbde6" />{more}</g><path d="M50 10v60M10 40h80" stroke="#fff" strokeWidth="4" /><rect x="10" y="10" width="80" height="60" rx="4" fill="none" stroke="#f3dccf" strokeWidth="3" /></>)
 const rain = [18, 30, 42, 54, 66, 78].flatMap((x) => [[x, 16], [x + 6, 30]]).map(([x, y]) => <path key={x + '.' + y} d={`M${x} ${y}l-2 6`} stroke="#5fa8e0" strokeWidth="2.4" strokeLinecap="round" />)
 const flakes = [[20, 18], [36, 26], [52, 16], [68, 28], [82, 18], [28, 36], [74, 38]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.4" fill="#fff" />)
 const gust = <path d="M14 22h40a6 6 0 1 0-6-6M14 32h56a6 6 0 1 1-6 6" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".9" />
-const SKYS: Record<string, ReactNode> = {
+export const SKYS: Record<string, ReactNode> = {
   rain: WINDOW('#c5d3e2', <><path d="M30 14a8 8 0 0 1 14-4 7 7 0 0 1 12 6H28z" fill="#eef3f8" />{rain}</>),
   snow: WINDOW('#d8e6f2', flakes, '#fff'),
   wind: WINDOW('#bfe6fb', <>{gust}<path d="M80 50c4-2 6 0 8-2M84 44c3-2 5 0 7-2" stroke="#7fcf9a" strokeWidth="3" strokeLinecap="round" /></>),
@@ -57,8 +57,6 @@ const DAYSKYS: Record<string, ReactNode> = {
 }
 export const DAYSKY = { ...WEATHER, target: { ...WEATHER.target, draw: (did: string[]) => DAYSKYS[did[did.length - 1]] ?? WINDOW('#bfe6fb', null) }, tools: cards(['sunny', 'cloudy', 'rainy']) }
 export const REVIEW1 = shelf(['sun', 'moon', 'cloud', 'rain', 'snow', 'wind', 'sunny', 'rainy', 'cloudy'], FIVE, 13)
-/* ── 5일째: 덥고 춥고 따뜻한 것 ── */
-export const TEMP = shelf(['hot', 'cold', 'warm'], THREE, 16)
 /* ── 7일째: 화분에 씨앗을 심고(plant), 물을 주어 키우고(grow), 꽃을 딴다(pick) (문질러 하기 틀) ── */
 const POT = (kids: ReactNode) => svg('0 0 100 100', <>{kids}<path d="M26 66h48l-6 28H32z" fill="#f3b48f" /><rect x="22" y="60" width="56" height="10" rx="5" fill="#e89f78" /><ellipse cx="50" cy="61" rx="24" ry="4" fill="#a9744a" /></>)
 const BLOOM = <><circle cx="50" cy="16" r="7" fill="#ffd166" />{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="50" cy="5" rx="6" ry="8" fill="#ff9db5" transform={`rotate(${a} 50 16)`} />)}<circle cx="50" cy="16" r="6" fill="#ffd166" /></>
@@ -84,6 +82,19 @@ export const PLANT = {
   bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: TABLE }, { x: 70, y: 80, w: 44, z: 2, pic: TABLE }] as Deco[],
   target: { x: 70, y: on('jar', TOP(80, 44), 26), w: 26, name: '유리병', draw: JAR },
   tools: cards(['seed', 'root', 'stem']),
+}
+/* ── 5일째: 더워·따뜻해·추워 카드를 골라 탁자 위 컵을 문지르면 김이 나거나(hot), 포근하게 빛나거나(warm), 얼음이 생긴다(cold) (문질러 하기 틀) ── */
+const MUG = (kids: ReactNode) => svg('0 0 100 100', <>{kids}<path d="M24 40h46v34a14 14 0 0 1-14 14H38a14 14 0 0 1-14-14z" fill="#fff" stroke="#f3dccf" strokeWidth="3" /><path d="M70 48h6a10 10 0 0 1 0 20h-6" fill="none" stroke="#f3dccf" strokeWidth="5" /><ellipse cx="47" cy="41" rx="21" ry="4" fill="#f6c9a8" /><circle cx="47" cy="64" r="6" fill="#ffd1dc" /></>)
+const ICE = <>{[[36, 36], [52, 33]].map(([x, y]) => <rect key={x} x={x - 6} y={y - 6} width="12" height="12" rx="3" fill="#d6f0ff" stroke="#9fd2f0" strokeWidth="1.500" />)}</>
+const MUGS: Record<string, ReactNode> = {
+  hot: MUG(<path d="M36 30c-4-6 4-10 0-16M48 30c-4-6 4-10 0-16M60 30c-4-6 4-10 0-16" fill="none" stroke="#f7a1a1" strokeWidth="3.500" strokeLinecap="round" />),
+  warm: MUG(<><circle cx="47" cy="60" r="40" fill="#ffe3b3" opacity=".55" /><path d="M42 28c0-6 4-8 5-12M53 28c0-5 3-7 4-10" fill="none" stroke="#ffc98a" strokeWidth="2.500" strokeLinecap="round" /></>),
+  cold: MUG(<>{ICE}{[[14, 30], [84, 26], [88, 80]].map(([x, y]) => <path key={x} d={`M${x} ${y - 6}v12M${x - 6} ${y}h12M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8`} stroke="#9fd2f0" strokeWidth="1.800" strokeLinecap="round" />)}</>),
+}
+export const TEMP = {
+  bg: ROOM, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: TABLE }, { x: 70, y: 80, w: 44, z: 2, pic: TABLE }] as Deco[],
+  target: { x: 70, y: on('mug', TOP(80, 44), 22), w: 22, name: '컵', draw: (did: string[]) => MUGS[did[did.length - 1]] ?? MUG(null) },
+  tools: cards(['hot', 'warm', 'cold']),
 }
 export const REVIEW2 = shelf(['hot', 'cold', 'warm', 'seed', 'root', 'stem', 'plant', 'grow', 'pick'], FIVE, 13)
 /* ── 9일째: 아침·낮·밤 카드를 골라 창문을 문지르면 하늘이 바뀐다 (문질러 하기 틀) ── */

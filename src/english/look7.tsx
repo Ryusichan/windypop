@@ -6,10 +6,10 @@
 // 물건은 허공에 흩어 두지 않는다: 건물과 나무는 풀밭에 서 있고, 복습 날의 장난감은 선반 위에 놓는다.
 import type { ReactNode } from 'react'
 import { artSrc } from './kit'
-import { PICS } from './pics'
+import { PICS, ph } from './pics'
 import type { Deco, FThing, FindLook } from './look2'
 import { grid, pic, wall, type PlaceLook } from './look3'
-import { RACK_AT, ROW, on } from './look4'
+import { RACK_AT, ROW, TOP, on } from './look4'
 
 const YARD = wall(artSrc('l6-yard-bg') ? 'l6-yard-bg' : 'l2-yard-bg', '#dff1fc', '#cfe9c0'), ROOM = wall(artSrc('l6-room-bg') ? 'l6-room-bg' : 'l2-home-bg', '#fdeee4', '#f3d9c0')
 const item = (w: string) => pic('l6-' + w, PICS[w])
@@ -23,8 +23,6 @@ const shelf = (ws: string[], xs: number[], size: number): FindLook => { const at
 
 /* ── 1일째: 풀밭의 집·성·탑 ── */
 export const TOWN = row(['house', 'castle', 'tower'], 20, 58)
-/* ── 2일째: 지붕을 얹은 벽, 그 옆의 문 ── */
-export const PARTS: FindLook = { cls: 'room', bg: YARD, things: [thing('roof', [36, 44.5], 26, { z: 31 }), thing('wall', [36, 63], 26, { z: 30 }), thing('gate', [74, 59], 20)] }
 /* ── 3일째: 블록, 냇물 위의 다리, 계단 ── */
 const POND = svg('0 0 200 60', <><ellipse cx="100" cy="30" rx="98" ry="28" fill="#a9dcf2" /><ellipse cx="100" cy="27" rx="84" ry="20" fill="#cdeefb" /></>)
 export const LINK: FindLook = { cls: 'room', bg: YARD, deco: [{ x: 50, y: 71, w: 36, z: 3, pic: POND }], things: [thing('block', [20, 62], 15), thing('bridge', [50, 61], 24), thing('stairs', [80, 60], 17)] }
@@ -69,4 +67,19 @@ export const PLAY: PlaceLook = {
   bg: YARD, mover: { name: '친구', pic: pic('l6-friend', PICS.friend), w: 10, home: [33, 72] },
   spots: [{ w: 'slide', x: 17, y: 65 }, { w: 'playground', x: 50, y: 65 }, { w: 'swing', x: 83, y: 65 }],
   deco: (['slide', 'playground', 'swing'] as const).map((w, k) => ({ x: 17 + k * 33, y: on(w, 70, 20), w: 20, z: 3, pic: item(w) })),
+}
+
+/* ── 2일째: 벽·지붕·문 카드를 골라 풀밭의 빈 땅을 문지르면 차례로 지어진다 (문질러 하기 틀). 한 번 지은 것은 그대로 남는다 ── */
+const SIDE_TABLE = pic('l2-table', ph('table', 1))
+const LOT = svg('0 0 100 20', <ellipse cx="50" cy="10" rx="48" ry="8" fill="#d9c49a" opacity=".7" />)
+/** 빈 땅 위에 지은 것들. 칸 안에서 가운데 자리(%)와 폭(%)으로 놓는다 */
+const PART: Record<string, [number, number, number]> = { wall: [36, 66, 56], roof: [36, 35, 64], gate: [82, 72, 30] }
+const BUILD = (did: string[]) => <div style={{ position: 'relative', width: '100%', paddingTop: '80%' }}>
+  <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>{LOT}</div>
+  {(['wall', 'gate', 'roof'] as const).filter((w) => did.includes(w)).map((w) => <div key={w} style={{ position: 'absolute', left: `${PART[w][0]}%`, top: `${PART[w][1]}%`, width: `${PART[w][2]}%`, transform: 'translate(-50%,-50%)' }}>{item(w)}</div>)}
+</div>
+export const PARTS = {
+  bg: YARD, deco: [{ x: 22, y: 70, w: 40, z: 2, pic: SIDE_TABLE }] as Deco[],
+  target: { x: 68, y: 56, w: 42, name: '빈 땅', draw: BUILD },
+  tools: (['wall', 'roof', 'gate'] as const).map((w, k) => ({ w, name: NAME[w], x: 10 + k * 12, y: on(w, TOP(70, 40), 11), size: 11, pic: item(w) })),
 }
