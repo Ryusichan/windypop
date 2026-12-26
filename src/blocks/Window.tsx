@@ -7,7 +7,7 @@ import type { Block } from '../core/types'
 import { Btn, CheckIcon, Confetti, DragCard, RoomBar, TurnIcon } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { award } from '../core/store'
+import { award, edit, useGame } from '../core/store'
 import { SHAPES } from './shapes'
 import { usePic } from './pic'
 import './window.css'
@@ -45,7 +45,8 @@ function Frame({ k, rot, put, glass, glow }: { k: string; rot: number; put?: { k
 
 export default function Window({ back }: { back: () => void }) {
   const [n, setN] = useState(0), [put, setPut] = useState<{ k: string; rot: number; bad?: boolean } | null>(null), [miss, setMiss] = useState(0), [busy, setBusy] = useState(false), [yay, setYay] = useState(0)
-  const [glass, setGlass] = useState<number[]>(ROUNDS.map(() => 0)), frame = useRef<HTMLDivElement>(null), timers = useRef<number[]>([])
+  // 유리 색은 저장에 남는다
+  const kept = useGame((g) => g.s.glass), glass = ROUNDS.map((_, i) => kept?.[i] ?? 0), frame = useRef<HTMLDivElement>(null), timers = useRef<number[]>([])
   const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const free = n >= ROUNDS.length, r = ROUNDS[Math.min(n, ROUNDS.length - 1)], fit = !!put && !put.bad && (put.rot - r.rot + 8) % FACE[r.k].sym === 0
@@ -88,7 +89,7 @@ export default function Window({ back }: { back: () => void }) {
       <div className="tray wtray"><div className="cards">{r.pick.map((k) => <DragCard key={n + k} className={miss >= 2 && k === r.k && !put ? 'want' : ''} label={SHAPES[k].name[0]} art={<One k={k} />} onTap={() => choose(k)} onDrop={(e) => { if (over(e)) choose(k); else { sfx.tap(); say('창문에 대 봐!', 'Put it in the window!') } }} />)}</div></div>
       <div className="wdots">{ROUNDS.map((_, i) => <i key={i} className={i < n ? 'on' : i === n ? 'now' : ''} />)}</div>
     </> : <>
-      <div className="wall5">{ROUNDS.map((w, i) => <button key={i} type="button" className="wsmall" aria-label={`${FACE[w.k].ko} 창문 유리 색 바꾸기`} onClick={() => { sfx.twinkle(); setGlass((g) => g.map((c, j) => (j === i ? (c + 1) % GLASS.length : c))) }}><Frame k={w.k} rot={w.rot} glass={GLASS[glass[i]]} /></button>)}</div>
+      <div className="wall5">{ROUNDS.map((w, i) => <button key={i} type="button" className="wsmall" aria-label={`${FACE[w.k].ko} 창문 유리 색 바꾸기`} onClick={() => { sfx.twinkle(); edit((s) => { s.glass = glass.map((c, j) => (j === i ? (c + 1) % GLASS.length : c)) }) }}><Frame k={w.k} rot={w.rot} glass={GLASS[glass[i]]} /></button>)}</div>
       <div className="wfloor5">{ROUNDS.map((w, i) => <svg key={i} viewBox="0 0 100 100" preserveAspectRatio="none"><g transform={`rotate(${w.rot * 90} 50 50)`}><path d={FACE[w.k].d} fill={GLASS[glass[i]]} /></g></svg>)}</div>
     </>}
     <Confetti k={yay} />

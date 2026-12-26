@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Btn, CheckIcon, Confetti, RoomBar } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { award } from '../core/store'
+import { award, edit, useGame } from '../core/store'
 import { art, blink } from '../english/kit'
 import { wall } from '../english/look3'
 import '../english/days.css' // 눈 깜박이는 동물 그림(sblink)
@@ -39,7 +39,8 @@ const trail = (to: 0 | 1) => Array.from({ length: 6 }, (_, i) => { const u = (i 
 
 export default function Tracks({ back }: { back: () => void }) {
   const [n, setN] = useState(0), [step, setStep] = useState(0), [phase, setPhase] = useState<'walk' | 'cards' | 'out'>('walk'), [miss, setMiss] = useState(0), [shake, setShake] = useState(-1)
-  const [found, setFound] = useState<Kind[]>([]), [yay, setYay] = useState(0), timers = useRef<number[]>([])
+  // 찾은 친구 도감은 저장에 남는다 (다음에 와도 그대로)
+  const found = (useGame((g) => g.s.tracks) ?? []) as Kind[], [yay, setYay] = useState(0), timers = useRef<number[]>([])
   const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const done = n >= ROUNDS.length, r = ROUNDS[Math.min(n, ROUNDS.length - 1)], t = trail(r.to)
@@ -65,7 +66,7 @@ export default function Tracks({ back }: { back: () => void }) {
     if (k !== r.k) { sfx.pop(); setMiss((m) => m + 1); return say(`${KO[k]} 발자국은 ${LOOK[k]}. 길에 있는 발자국을 다시 볼까?`, 'Look again!') }
     setPhase('out'); setShake(r.to); later(() => setShake(-1), 600); VOICE[k](); setYay((y) => y + 1)
     say(`${KO[k]}였구나! ${LOOK[k]}.`, EN[k])
-    if (!found.includes(k)) setFound((f) => [...f, k])
+    if (!found.includes(k)) edit((s) => { s.tracks = [...(s.tracks ?? []), k] })
     later(() => setN((x) => x + 1), 4200)
   }
   if (import.meta.env.DEV) (window as unknown as { tracks: unknown }).tracks = { n, step, phase, miss, want: r.k, to: r.to }
