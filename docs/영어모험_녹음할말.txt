@@ -1288,3 +1288,10 @@ Happy birthday! What a fun party!
 Candles and balloons!
 A candle!
 A balloon! Pop! Candles and balloons! What a party!
+
+# 2026-12-26 '놀러 가기' 일곱째 묶음 (동물 방 4단계 1일 친구 만나기, PetRoom.tsx 의 MEET)
+Puppy, kitten, unicorn!
+A puppy! Woof, woof!
+A kitten! Meow!
+A unicorn! Sparkle, sparkle!
+A puppy, a kitten, and a unicorn! So cute!
