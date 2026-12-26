@@ -44,7 +44,7 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
 .dots.wrap { flex-wrap: wrap; justify-content: center; overflow: visible; }
 .dot { flex: none; width: 48px; height: 48px; border-radius: 50%; box-shadow: inset 0 0 0 3px #fff, 0 2px 6px #a8604044; }
 .dot.on { box-shadow: inset 0 0 0 3px #fff, 0 0 0 4px var(--pink); transform: scale(1.06); }
-.dot.call { animation: call 1.2s ease-in-out infinite; outline: 4px solid #ffd166; outline-offset: 3px; } /* 영어 모험에서 온 날 그날 색 */
+.dot.call, .chip.call { animation: call 1.2s ease-in-out infinite; outline: 4px solid #ffd166; outline-offset: 3px; } /* 영어 모험에서 온 날 그날 색 */
 /* 하얀색은 바탕과 구별되게 연한 테두리를 준다 */
 .dot.white { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px #f3d9df, 0 2px 6px #a8604044; } .dot.white.on { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px #f3d9df, 0 0 0 4px var(--pink); }
 .dot.rainbow { background: conic-gradient(#ff8fb0, #ffb48a, #ffe08a, #9fe0c4, #8fcdf5, #c0a6f0, #ff8fb0); }
@@ -104,7 +104,7 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
 @keyframes flash { to { opacity: 0; } }
 .fly { position: fixed; z-index: 40; width: 110px; height: 110px; margin: -70px 0 0 -55px; pointer-events: none; filter: drop-shadow(0 8px 10px #a8604055); }
 .fly svg { width: 100%; height: 100%; }
-@media (prefers-reduced-motion: reduce) { .sway, .btn.call, .card.call, .mktool.call, .dot.call, .wait svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sway, .btn.call, .card.call, .mktool.call, .dot.call, .chip.call, .wait svg { animation: none; } }
 
 /* ---- 예쁜이 방 ---- */
 .stage .bgart { pointer-events: none; }

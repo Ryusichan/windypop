@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE, type Re
 import { useGame, edit, upsert, newDoll, award, keepPhoto, go } from '../core/store'
 import type { Doll, Slot, Stroke, Worn } from '../core/types'
 import { COLORS, COLOR_NAMES } from '../core/colors'
-import { named, say } from '../core/voice'
+import { named, say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Btn, CameraIcon, DragCard, Hand, RoomBar, UndoIcon, PlusIcon, svgPoint, CheckIcon } from '../core/ui'
 import { DollArt, DollSvg, EYE_COLORS, POSES, SKINS, faceBox, line, toFace } from '../doll/Doll'
@@ -29,6 +29,12 @@ const MAKE_SAY: Record<string, [string, string]> = {
   lip: ['립스틱! 입술에 문질러 봐.', 'Lipstick!'], blush: ['볼터치! 볼을 톡톡 해 봐.', 'Blush!'], lid: ['눈을 감았어! 눈 위를 문질러 봐.', 'Eyeshadow!'], art: ['얼굴에 그림을 그려 봐!', 'Face paint!'],
   glitter: ['반짝이 가루를 뿌려 봐!', 'Glitter!'], sticker: ['스티커를 콕 붙여 봐!', 'Stickers!'], sponge: ['스펀지로 문지르면 지워져!', 'Wipe, wipe!'],
 }
+/** 영어 모험에서 놀러 온 날 → 그날 낱말 옷·도구. 반짝이고, 처음 입히거나 고를 때마다 영어로 한 번, 다 하면 이어서 말한다 (lip·comb 은 화장·머리 도구) */
+const EN_WEAR: Record<string, { ko: string; en: string; items: Record<string, string>; all: string }> = {
+  'en:L05D01': { ko: '영어 모험에서 만난 옷이야! 반짝이는 티셔츠, 치마, 바지를 입혀 봐.', en: 'Shirt, skirt, pants!', items: { tee: 'A shirt!', pleat: 'A skirt!', jeans: 'Pants!' }, all: 'A shirt, a skirt, and pants! Looking good!' },
+  'en:L05D02': { ko: '영어 모험에서 만난 옷이야! 반짝이는 양말, 장화, 가운을 입혀 봐.', en: 'Socks, boots, coat!', items: { ankle: 'Socks!', boots: 'Boots!', doctor: 'A coat!' }, all: 'Socks, boots, and a coat! Ready to go!' },
+  'en:L05D05': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 립스틱, 빗, 큰 리본을 찾아 봐.', en: 'Lipstick, comb, ribbon!', items: { lip: 'Lipstick!', comb: 'A comb! Brush, brush!', ribbon: 'A ribbon!' }, all: 'Lipstick, a comb, and a ribbon! So pretty!' },
+}
 type Change = (f: (d: Doll) => Doll, keep?: boolean) => void
 const doll = (id: string) => useGame.getState().s.dolls.find((x) => x.id === id)!
 
@@ -39,6 +45,11 @@ export default function Studio() {
   const [asked] = useState(() => Object.keys(BACKDROPS)[1 + Math.floor(Math.random() * 7)])
   const [bg, setBg] = useState(asked)
   const [hop, setHop] = useState(0)
+  const en = EN_WEAR[useGame((g) => g.arg) ?? ''], [got, setGot] = useState<string[]>([])
+  const want = (k: string) => !!en?.items[k] && !got.includes(k)
+  const hit = (k: string) => { if (!want(k)) return false; const u = [...got, k]; setGot(u); const e = en!; sayEn(u.length === Object.keys(e.items).length ? e.items[k] + ' ' + e.all : e.items[k]); return true }
+  if (import.meta.env.DEV) (window as unknown as { enWear: unknown }).enWear = got
+  const calls: Partial<Record<Tab, boolean>> = { makeup: want('lip'), hair: want('comb'), clothes: CLOTHES.some((sl) => bySlot(sl).some(want)), acc: ACC.some((sl) => bySlot(sl).some(want)) }
 
   const change: Change = (f, keep = true) => {
     const cur = doll(d.id)
@@ -47,7 +58,7 @@ export default function Studio() {
   }
   const undo = () => { const last = past.current.pop(); if (last) { edit((g) => { g.dolls = upsert(g.dolls, last) }); sfx.pop() } }
   const open = (t: Tab) => { setTab(t); say(...HELLO[t]) }
-  useEffect(() => { say(BACKDROPS[asked].ask, BACKDROPS[asked].en) }, [asked])
+  useEffect(() => { if (en) say(en.ko, en.en); else say(BACKDROPS[asked].ask, BACKDROPS[asked].en) }, [asked])
 
   const wear = (id: string, c?: string) => {
     const w = WEAR[id]
@@ -64,7 +75,7 @@ export default function Studio() {
     })
     sfx.wear(); setHop((n) => n + 1)
     const now = doll(d.id).wear[w.slot], cn = w.fixed ? undefined : COLOR_NAMES[now?.c ?? '']
-    if (now) say(cn ? `${cn[0]} ${w.name[0]}!` : `${w.name[0]}!`, cn ? `${cn[1]} ${w.name[1].replace(/^An? /, '')}!` : `${w.name[1]}!`)
+    if (now && !hit(id)) say(cn ? `${cn[0]} ${w.name[0]}!` : `${w.name[0]}!`, cn ? `${cn[1]} ${w.name[1].replace(/^An? /, '')}!` : `${w.name[1]}!`)
     award('style')
   }
   const pickDoll = (id: string) => { past.current = []; edit((g) => { g.doll = id }) }
@@ -81,7 +92,7 @@ export default function Studio() {
         : <DollStage d={d} tab={tab} tool={tab === 'makeup' ? tool : tab === 'hair' ? hairTool : null} color={color} deco={deco} change={change} hop={hop} bg={asked} nextHair={setHairTool} />}
     {tab !== 'photo' && <div className="cam"><Btn label={HELLO.photo[0]} className="snap" onTap={() => open('photo')}><CameraIcon /></Btn></div>}
     <div className="tray">
-      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={HELLO[k][0]} on={tab === k} onTap={() => open(k)}>{icon}</Btn>)}</div>
+      <div className="tabs">{tabs.map(([k, icon]) => <Btn key={k} label={HELLO[k][0]} className={calls[k] ? 'call' : ''} on={tab === k} onTap={() => open(k)}>{icon}</Btn>)}</div>
 
       {tab === 'doll' && <>
         <div className="cards">
@@ -98,7 +109,7 @@ export default function Studio() {
 
       {tab === 'hair' && <>
         <div className="cards">
-          {Object.keys(HAIR_SAY).map((k) => <button key={k} className={`card tool ${hairTool === k ? 'on' : ''}`} aria-label={HAIR_SAY[k]} onClick={() => { sfx.tap(); setHairTool(k); say(HAIR_SAY[k]) }}><ToolIcon k={k} /></button>)}
+          {Object.keys(HAIR_SAY).map((k) => <button key={k} className={`card tool ${hairTool === k ? 'on' : ''} ${want(k) ? 'call' : ''}`} aria-label={HAIR_SAY[k]} onClick={() => { sfx.tap(); setHairTool(k); if (!hit(k)) say(HAIR_SAY[k]) }}><ToolIcon k={k} /></button>)}
           {Object.entries(HAIR).map(([k, h]) => <button key={k} className={`card ${d.hair.id === k ? 'on' : ''}`} aria-label={h.name[0]} onClick={() => { sfx.wear(); say(`${h.name[0]}!`, `${h.name[1]}!`); change((x) => ({ ...x, hair: { ...x.hair, id: k } })) }}><DollSvg d={{ ...d, hair: { ...d.hair, id: k }, wear: {}, stickers: [], makeup: [] }} box="-20 -50 440 410" /></button>)}
         </div>
         <div className="dots">{Object.entries(HAIR_COLORS).map(([k, c]) => <button key={k} className={`dot ${k === 'rainbow' ? 'rainbow' : ''} ${d.hair.c === k ? 'on' : ''}`} aria-label={HAIR_COLOR_NAMES[k][0]} style={k === 'rainbow' ? undefined : { background: c }} onClick={() => { sfx.twinkle(); say(`${HAIR_COLOR_NAMES[k][0]}!`, `${HAIR_COLOR_NAMES[k][1]}!`); change((x) => ({ ...x, hair: { ...x.hair, c: k } })) }} />)}</div>
@@ -106,7 +117,7 @@ export default function Studio() {
 
       {tab === 'makeup' && <>
         <div className="cards">
-          {Object.entries(MAKE_SAY).map(([k, [ko, en]]) => <button key={k} className={`card tool ${tool === k ? 'on' : ''}`} aria-label={ko} onClick={() => { sfx.tap(); setTool(k); say(ko, en) }}>{k === 'sticker' ? <DecoIcon k={deco} c={color} /> : <ToolIcon k={k} c={color} />}</button>)}
+          {Object.entries(MAKE_SAY).map(([k, [ko, en]]) => <button key={k} className={`card tool ${tool === k ? 'on' : ''} ${want(k) ? 'call' : ''}`} aria-label={ko} onClick={() => { sfx.tap(); setTool(k); if (!hit(k)) say(ko, en) }}>{k === 'sticker' ? <DecoIcon k={deco} c={color} /> : <ToolIcon k={k} c={color} />}</button>)}
           {tool === 'sticker' && Object.keys(DECO).map((k) => <button key={k} className={`card ${deco === k ? 'on' : ''}`} aria-label={DECO_NAMES[k][0]} onClick={() => { sfx.pop(); setDeco(k); say(DECO_NAMES[k][0] + '!', DECO_NAMES[k][1] + '!') }}><DecoIcon k={k} c={color} /></button>)}
         </div>
         {tool !== 'sponge' ? <Dots list={PAINT} at={color} name="색" pick={setColor} /> : <i />}
@@ -123,7 +134,7 @@ export default function Studio() {
         <Dots list={PAINT} at={color} name="색" pick={setColor} />
       </>}
 
-      {(tab === 'clothes' || tab === 'acc') && <Closet key={tab} slots={tab === 'clothes' ? CLOTHES : ACC} d={d} wear={wear} />}
+      {(tab === 'clothes' || tab === 'acc') && <Closet key={tab} slots={tab === 'clothes' ? CLOTHES : ACC} d={d} wear={wear} want={want} />}
 
       {tab === 'photo' && <>
         <div className="cards">
@@ -140,8 +151,8 @@ const Dots = ({ list, at, name, pick }: { list: string[]; at: string; name: stri
 const NailIcon = () => <svg viewBox="0 0 64 64"><rect x="18" y="26" width="28" height="32" rx="9" fill="#ff6f91" /><rect x="23" y="4" width="18" height="26" rx="6" fill="#8a6a7a" /><ellipse cx="26" cy="38" rx="3" ry="6" fill="#fff" opacity=".7" /></svg>
 
 // ---------------------------------------------------------------- 옷장
-function Closet({ slots, d, wear }: { slots: Slot[]; d: Doll; wear: (id: string, c?: string) => void }) {
-  const [slot, setSlot] = useState<Slot>(slots[0])
+function Closet({ slots, d, wear, want }: { slots: Slot[]; d: Doll; wear: (id: string, c?: string) => void; want: (id: string) => boolean }) {
+  const [slot, setSlot] = useState<Slot>(() => slots.find((k) => bySlot(k).some(want)) ?? slots[0]) // 영어 모험 날이면 그날 옷이 있는 칸부터
   const on: Worn | undefined = d.wear[slot], beads = useGame((g) => g.s.beads)
   // 끌어다 입히기: 판 밖으로 끌면 옷이 손가락을 따라온다
   const [fly, setFly] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -161,9 +172,9 @@ function Closet({ slots, d, wear }: { slots: Slot[]; d: Doll; wear: (id: string,
   }
   return <>
     <div className="cards">
-      <div className="slots">{slots.map((k) => <button key={k} className={`chip ${slot === k ? 'on' : ''}`} aria-label={WEAR[FACE_OF[k]].name[0] + ' 종류'} onClick={() => { sfx.tap(); setSlot(k) }}><WearIcon id={FACE_OF[k]} /></button>)}</div>
+      <div className="slots">{slots.map((k) => <button key={k} className={`chip ${slot === k ? 'on' : ''} ${slot !== k && bySlot(k).some(want) ? 'call' : ''}`} aria-label={WEAR[FACE_OF[k]].name[0] + ' 종류'} onClick={() => { sfx.tap(); setSlot(k) }}><WearIcon id={FACE_OF[k]} /></button>)}</div>
       {slot === 'neck' && [...beads].reverse().map((b) => { const c = b.list.join(), me = on?.id === 'beads' && on.c === c; return <button key={b.id} className={`card ${me ? 'on' : ''}`} aria-label="내가 만든 목걸이" onClick={() => wear('beads', c)}><WearIcon id="beads" c={c} /></button> })}
-      {bySlot(slot).map((id) => <button key={id} className={`card ${on?.id === id ? 'on' : ''}`} aria-label={WEAR[id].name[0]}
+      {bySlot(slot).map((id) => <button key={id} className={`card ${on?.id === id ? 'on' : ''} ${want(id) ? 'call' : ''}`} aria-label={WEAR[id].name[0]}
         onPointerDown={(e) => { grab.current = { id, x: e.clientX, y: e.clientY, go: false } }} onPointerMove={move} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}
         onClick={() => { if (!skip.current) wear(id) }}><WearIcon id={id} c={on?.id === id ? on.c : undefined} /></button>)}
     </div>

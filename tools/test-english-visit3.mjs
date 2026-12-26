@@ -14,10 +14,11 @@ await p.until('!!window.game && game.getState().ready')
 await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 
-// 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지 (MAP=1 이면 이것만)
+// MAP=1·PIECE=1·WEAR=1 을 주면 그 부분만 돌고 끝난다
+const only = ['MAP', 'PIECE', 'WEAR'].find((k) => process.env[k]), part = (k) => !only || only === k
 // 블록 낱말 날 (2단계 3·5일, 6단계 2·3·5·7일): 그날 블록이 상자 맨 앞에서 반짝이고, 처음 놓을 때마다 영어로 말한다 (PIECE=1 이면 이것만)
 const PIECES = [['L02D03', '문, 창문, 침대', ['A door!', 'A window!', 'A bed! A door, a window, and a bed!']], ['L02D05', '식탁, 의자, 등불', ['A table!', 'A chair!', 'A lamp! A table, a chair, and a lamp!']], ['L06D02', '벽, 지붕, 성문', ['A wall!', 'A roof!', 'A gate! A wall, a roof, and a gate!']], ['L06D03', '블록, 다리, 계단', ['A block!', 'A bridge!', 'Stairs! Up, up! A block, a bridge, and stairs!']], ['L06D05', '놀이터를 만들어', ['A slide! Whee!', 'A swing!', 'Jump, jump! A slide and a swing!']], ['L06D07', '나무와 풀밭', ['A tree! Green leaves!', 'Grass! A tree and grass!']]]
-if (!process.env.MAP) for (const [d, ko, lines] of PIECES) {
+if (part('PIECE')) for (const [d, ko, lines] of PIECES) {
   await room('blocks', d)
   await p.until("document.querySelectorAll('.menu .card img').length>=6", 30000); await p.sleep(400)
   await p.tap('[aria-label="공주 나라"]'); await p.until("!!document.querySelector('.touch canvas')", 20000); await p.sleep(3200)
@@ -28,9 +29,28 @@ if (!process.env.MAP) for (const [d, ko, lines] of PIECES) {
   await shot('piece_' + d)
   ok(`블록 ${d}: 놓을 때마다 영어로, 다 놓으면 이어서 (${marks(got)})`, got.every(Boolean))
 }
-if (process.env.PIECE) process.exit(0)
 
-const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'],['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village']]
+// 인형 옷 날 (5단계 1·2·5일): 그날 옷·도구가 반짝이고, 처음 입히거나 고를 때마다 영어로 말한다 (WEAR=1 이면 이것만)
+const card = async (l) => { await fresh(); await p.tap(`.tray .card[aria-label="${l}"]`); await p.sleep(300) }, chip = async (l) => { await p.tap(`.chip[aria-label="${l} 종류"]`); await p.sleep(400) }, tabTo = async (l) => { await p.tap(`.tabs [aria-label^="${l}"]`); await p.sleep(900) }
+const dress = async (d, ko) => { await room('fashion', d); await p.js("game.getState().edit(s=>{s.dolls=s.dolls.map(x=>({...x,wear:{}}))})"); await p.until("!!document.querySelector('.tray .card')", 20000); await p.sleep(600); ok(`인형 ${d}: ${ko}… 하고 안내한다`, await heard(ko, 5000)) }
+if (part('WEAR')) {
+  await dress('L05D01', '티셔츠, 치마, 바지')
+  ok('인형 L05D01: 티셔츠가 반짝이고, 아래옷 칸이 반짝인다', await glow('티셔츠') && await p.js(`!!document.querySelector('.chip[aria-label="청바지 종류"]')?.className.includes('call')`))
+  const a = []; await card('티셔츠'); a.push(await heard('A shirt!', 3000)); await chip('청바지'); await card('주름치마'); a.push(await heard('A skirt!', 3000)); await card('청바지'); a.push(await heard('Pants! A shirt, a skirt, and pants!', 3000)); await shot('wear1')
+  ok(`인형 L05D01: 입힐 때마다 영어로, 다 하면 이어서 (${marks(a)})`, a.every(Boolean))
+  await dress('L05D02', '양말, 장화, 가운')
+  const b = []; ok('인형 L05D02: 의사 가운이 반짝인다', await glow('의사 가운')); await card('의사 가운'); b.push(await heard('A coat!', 3000)); await chip('줄무늬 양말'); await card('발목 양말'); b.push(await heard('Socks!', 3000)); await chip('구두'); await card('장화'); b.push(await heard('Boots! Socks, boots, and a coat!', 3000)); await shot('wear2')
+  ok(`인형 L05D02: 입힐 때마다 영어로, 다 하면 이어서 (${marks(b)})`, b.every(Boolean))
+  await dress('L05D05', '립스틱, 빗, 큰 리본')
+  const tg = (l) => p.js(`!!document.querySelector('.tabs [aria-label^="${l}"]')?.className.includes('call')`)
+  ok('인형 L05D05: 화장·머리·장신구 칸이 반짝이고 옷 칸은 아니다', await tg('손가락으로') && await tg('머리를 감고') && await tg('반짝반짝') && !(await tg('옷을 끌어다가')))
+  const c = []; await tabTo('손가락으로'); await card('립스틱! 입술에 문질러 봐.'); c.push(await heard('Lipstick!', 3000)); await tabTo('머리를 감고'); await card('빗으로 살살 빗어 줘!'); c.push(await heard('A comb! Brush, brush!', 3000)); await tabTo('반짝반짝'); await card('큰 리본'); c.push(await heard('A ribbon! Lipstick, a comb, and a ribbon!', 3000)); await shot('wear5')
+  ok(`인형 L05D05: 고를 때마다 영어로, 다 하면 이어서 (${marks(c)})`, c.every(Boolean))
+}
+if (only && only !== 'MAP') process.exit(0)
+
+// 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지
+const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village']]
 const went = []
 for (const [d, r] of MAPS) {
   await p.js("game.getState().go('home')"); await p.sleep(600)
@@ -47,7 +67,7 @@ for (const [d, r] of MAPS) {
   went.push(has && (await p.js('game.getState().room')) === r && (await p.js('game.getState().arg')) === 'en:' + d)
 }
 ok(`지도: 마무리의 놀러 가기를 누르면 그 방으로 간다 (${marks(went)})`, went.every(Boolean))
-if (process.env.MAP) process.exit(0)
+if (only) process.exit(0)
 
 // 블록 왕국: 2단계 1일(seven·eight·nine)에서 오면 블록을 놓을 때마다 아홉까지 센다
 await room('blocks', 'L02D01')
