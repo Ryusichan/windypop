@@ -42,6 +42,8 @@ export interface Pet {
   love: number
   wear: Partial<Record<'hat' | 'neck' | 'body', Worn>>
   seen: number
+  /** 아이가 짠 작은 공연 (재주 차례, 셋까지). 없으면 아직 안 짰다 */
+  show?: ('down' | 'spin' | 'paw' | 'jump' | 'roll')[]
 }
 
 /** 정원의 한 자리. g 는 자란 만큼 (0 씨앗, 1 새싹, 2 봉오리·어린잎, 3 다 자람) */

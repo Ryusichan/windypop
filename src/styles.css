@@ -213,6 +213,16 @@ g.plop[transform] { animation: none; }
 .washbar i { width: 52px; height: 52px; padding: 6px; border-radius: 50%; background: #f6ece4; opacity: .5; transition: .3s; }
 @media (min-height: 600px) { .washbar i { width: 72px; height: 72px; padding: 7px; opacity: .65; } }
 .washbar i.ok { background: #d4f0dd; opacity: 1; } .washbar i.now { background: #ffe1e9; opacity: 1; box-shadow: 0 0 0 4px var(--pink); transform: scale(1.14); }
+/* 작은 공연: 위쪽 가운데 재주 세 칸과 공연 시작 단추. 빈 칸에는 번호, 다음에 채울 칸은 살짝 뛴다 */
+.pets .showrow { position: absolute; z-index: 16; left: 50%; top: calc(var(--b) + 64px + var(--st)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 30px; background: #fffaf3ee; box-shadow: 0 6px 20px #a8604022; }
+.pets .showrow .slot { width: 76px; height: 76px; padding: 6px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 3px #f3d9c8; }
+.pets .showrow .slot b { font: 800 28px/1 system-ui, sans-serif; color: #e4c3ae; }
+.pets .showrow .slot.full { box-shadow: inset 0 0 0 3px #ffb3c6; }
+.pets .showrow .slot.next { animation: call 1.4s ease-in-out infinite; box-shadow: inset 0 0 0 3px #ffd166; }
+.pets .showrow .btn.go { width: 76px; height: 76px; }
+.pets .showrow .btn.go.off { opacity: .45; }
+.pets .showbtn { background: #fff3d6; }
+@media (max-height: 480px) { .pets .showrow { top: calc(var(--b) + 24px + var(--st)); left: calc(12px + var(--sl, 0px)); transform: none; flex-direction: column; padding: 6px; gap: 5px; } .pets .showrow .slot, .pets .showrow .btn.go { width: 58px; height: 58px; } }
 /* 하루의 펫 친구: 친구 머리 위 생각 말풍선 (누르는 곳이 아니다) */
 .wishbub { position: fixed; z-index: 17; width: 84px; height: 84px; margin: -84px 0 0 -10px; padding: 14px; border-radius: 50%; background: #fffaf3; box-shadow: 0 4px 0 #f3e2d6, 0 8px 18px #a8604033; pointer-events: none; animation: wishbob 2.2s ease-in-out infinite; }
 .wishbub::before, .wishbub::after { content: ''; position: absolute; border-radius: 50%; background: #fffaf3; box-shadow: 0 2px 0 #f3e2d6; }

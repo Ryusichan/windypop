@@ -10,7 +10,7 @@ await p.until('!!window.game && game.getState().ready')
 await p.js(`game.getState().edit(s=>{s.pet=${JSON.stringify(process.env.PET ?? 'choco')};s.pets=s.pets.map(p=>({...p,love:0}))})`) // PET=moka 처럼 주면 그 친구로 논다
 await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
 await p.tap('[aria-label="놀아 주기"]'); await p.sleep(400); await p.tap('[aria-label="재주 부리기"]'); await calm(); await p.sleep(600); await shot('0')
-ok('친해지기 전에는 재주 그림이 셋', (await p.js("document.querySelectorAll('.pets .tray .btn').length")) === 3)
+ok('친해지기 전에는 재주 그림이 셋', (await p.js("document.querySelectorAll('.pets .tray .btn:not(.showbtn)').length")) === 3)
 // 엎드려: 위에서 아래로
 const l0 = await P('love'); let c = await where()
 await p.path(line([W * 0.3, H * 0.25], [W * 0.3, H * 0.6]), 16); await p.sleep(900); await shot('down')
@@ -28,7 +28,7 @@ ok('아직 안 생긴 재주는 하지 않는다 (' + was + ')', was === 'paw');
 await p.sleep(3800); await p.tap('[aria-label="손가락으로 동그라미를 그려 봐."]'); await p.sleep(500); ok('재주 그림을 누르면 손이 보여 준다', await p.js("!!document.querySelector('.trickdemo .hand.circle')")); await shot('demo')
 // 친해지면 폴짝·데굴데굴이 생긴다
 await p.js("game.getState().edit(s=>{s.pets=s.pets.map(p=>({...p,love:30}))})"); await p.sleep(400)
-ok('친해지면 재주 그림이 다섯', (await p.js("document.querySelectorAll('.pets .tray .btn').length")) === 5)
+ok('친해지면 재주 그림이 다섯', (await p.js("document.querySelectorAll('.pets .tray .btn:not(.showbtn)').length")) === 5)
 await p.path(line([W * 0.3, H * 0.6], [W * 0.3, H * 0.25]), 16); await p.sleep(700); await shot('jump'); ok('위로 쓸면 폴짝 뛴다', (await p.js('brain.last')) === 'jump'); await calm()
 await p.path(line([W * 0.15, H * 0.4], [W * 0.5, H * 0.42]), 16); await p.sleep(900); await shot('roll'); ok('옆으로 밀면 데굴데굴 구른다', (await p.js('brain.last')) === 'roll'); await calm()
 // 고양이도

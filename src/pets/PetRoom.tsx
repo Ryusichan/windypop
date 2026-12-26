@@ -103,6 +103,9 @@ function readTrick(pts: { x: number; y: number }[]): Trick | null {
 }
 /** 재주 그림: 손가락이 갈 길과 그때 친구가 하는 몸짓 (trick/재주.webp). 그림이 없는 재주는 화살표로 그린다 */
 const TRICK_ART = import.meta.glob('./trick/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+/** 작은 공연 단추: 막이 열린 무대와 별 */
+const StageIcon = () => I(<><path d="M8 12h48v40H8z" fill="#ffe7a8" /><path d="M8 10h48v8H8z" fill="#e0607e" /><path d="M8 18c6 10 8 22 4 34H8zM56 18c-6 10-8 22-4 34h4z" fill="#ff8fab" /><path d="M32 24l3.5 7 7.5 1-5.5 5 1.5 7.5L32 41l-7 3.5 1.5-7.5-5.5-5 7.5-1z" fill="#ffb347" /></>)
+const PlayIcon = () => <svg viewBox="0 0 64 64"><path d="M22 14v36l30-18z" fill="#fff" strokeLinejoin="round" stroke="#fff" strokeWidth="6" /></svg>
 const TrickArt = ({ k }: { k: Trick }) => {
   const got = TRICK_ART[`./trick/${k}.webp`]
   if (got) return <img src={got} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
@@ -209,7 +212,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
       case 'asleep': give({ joy: 12, love: 1 }); sfx.ding(); sfx.purr(); if (!hit('sleep')) say(`쉿, ${named(name)}가 코 잠들었어.`, 'Good night.'); wishDo('asleep'); break
       case 'woke': setMode('idle'); setCover(false); setReady(false); voice(); if (!hit('wake')) say('잘 잤다! 기지개 쭉!', 'Good morning!'); break
       case 'shaken': say(WASH[2][1], WASH[2][2]); setWash(2); break
-      case 'trick': { const k = brain.last; const t = TRICKS.find((x) => x.k === k); give({ joy: 8, love: 1, food: -2 }); love(); voice(); if (quest?.toy === 'trick') { sfx.yay(); say(quest.done[0], t ? `${t.en} ${quest.done[1]}` : quest.done[1]); setQuest(null) } else if (!hit('play') && t) say(t.ko, t.en); wishDo('play'); if (k) done.current.add(k); miss.current = 0; award('trick'); break }
+      case 'trick': { if (showQ.current) { showNext(); break } const k = brain.last; const t = TRICKS.find((x) => x.k === k); give({ joy: 8, love: 1, food: -2 }); love(); voice(); if (quest?.toy === 'trick') { sfx.yay(); say(quest.done[0], t ? `${t.en} ${quest.done[1]}` : quest.done[1]); setQuest(null) } else if (!hit('play') && t) say(t.ko, t.en); wishDo('play'); if (k) done.current.add(k); miss.current = 0; award('trick'); break }
       case 'tilt': { voice(); const t = TRICKS.find((x) => x.love <= me().love && !done.current.has(x.k)) ?? TRICKS[Math.floor(Math.random() * 3)]; showDemo(t.k)
         // 두 번 갸웃했으면 손가락 모양이 서툴러도 친구가 알아서 해 준다 (막히는 곳이 없게)
         if (++miss.current >= 2) { miss.current = 0; setTimeout(() => { if (brain.mode === 'trick') doTrick(t.k) }, 1900) }
@@ -217,9 +220,28 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
       case 'danced': give({ joy: 12, love: 1, food: -5, clean: -3 }); love(); setMode('idle'); if (!hit('dance') && !hit('play')) say('신나게 춤췄다!', 'That was fun!'); wishDo('play')
     }
   }
+  // ---- 작은 공연 (D03): 재주 카드를 셋까지 골라 차례를 짜고, 누르면 친구가 그 차례대로 한다. 짠 차례는 친구마다 남는다
+  const [stage, setStage] = useState(false), [slots, setSlots] = useState<Trick[]>([]), [playing, setPlaying] = useState(false), showQ = useRef<Trick[] | null>(null), showAll = useRef<Trick[]>([])
+  const openStage = () => { const saved = (me().show ?? []).filter((k) => (TRICKS.find((t) => t.k === k)?.love ?? 99) <= me().love); setSlots(saved); setStage(true); setDemo(null); sfx.pop(); say(saved.length ? '지난번에 짠 공연이야! 바꾸고 싶으면 칸을 눌러서 빼 봐.' : '작은 공연을 해 보자! 재주를 하나씩 골라서 차례를 정해 줘.', "Let's put on a show!") }
+  const addSlot = (k: Trick) => { if (playing) return; if (slots.length >= 3) { sfx.tap(); say('세 칸이 다 찼어! 바꾸고 싶으면 칸을 눌러서 빼 봐.', 'Three is full!'); return } const t = TRICKS.find((x) => x.k === k)!; setSlots([...slots, k]); sfx.put(); say(t.ko.split('!')[0] + '!', t.en) }
+  const playShow = () => {
+    if (playing || !slots.length) return
+    setPlaying(true); showAll.current = slots; showQ.current = slots.slice(1); sfx.ding(); say('공연 시작! 짝짝짝!', 'Showtime!')
+    const first = slots[0], go1 = (n = 0) => { if (!brain.show(first)) { if (n < 20) window.setTimeout(() => go1(n + 1), 300); return } brain.last = first; sfx.whee() }
+    window.setTimeout(() => window.setTimeout(go1, talking()), 300)
+  }
+  /** 공연 중 재주 하나가 끝났다: 영어로 이름을 말하고 다음 재주, 다 하면 마무리 */
+  const showNext = () => {
+    const q = showQ.current!, k = brain.last, t = TRICKS.find((x) => x.k === k)
+    if (t) sayEn(t.en)
+    if (q.length) { const n = q[0]; showQ.current = q.slice(1); const go1 = (m = 0) => { if (!brain.show(n)) { if (m < 20) window.setTimeout(() => go1(m + 1), 300); return } brain.last = n; sfx.whee() }; window.setTimeout(go1, 900); return }
+    showQ.current = null; setPlaying(false); give({ joy: 10, love: 1 }); brain.cheer(2); love(); sfx.yay(); award('trick')
+    const all = showAll.current; edit((g) => { g.pets = g.pets.map((p) => (p.id === pet.id ? { ...p, show: all } : p)) })
+    window.setTimeout(() => say(`멋진 공연이었어! ${all.map((x) => TRICKS.find((y) => y.k === x)!.ko.split('!')[0]).join(', ')}!`, all.map((x) => TRICKS.find((y) => y.k === x)!.en.replace('!', '')).join(', ') + '! What a show!'), 900)
+  }
   const showDemo = (k: Trick) => { const t = TRICKS.find((x) => x.k === k)!; setDemo((d) => ({ k, n: (d?.n ?? 0) + 1 })); say(t.hint) }
   const doTrick = (k: Trick) => { if (brain.show(k)) { brain.last = k; setDemo(null); sfx.whee() } }
-  const go = (m: Mode, ko = '', en?: string) => { setToys(false); setDemo(null); setMode(m); setCover(false); setReady(false); setWash(0); setSuds(0); setTip(null); setEyes(m === 'hide'); brain.set(m); if (m === 'idle') brain.step = 1; if (ko) say(ko, en); const [dist, at]: [number, V3] = m === 'bath' ? [6.2, [0, 0.55, 0.4]] : m === 'dress' ? [6.8, [0, 0.05, 0.9]] : m === 'sleep' ? [6.4, [2, 0.3, -0.4]] : m === 'deco' ? (NEAR < 1 ? [14.2 / NEAR, [0, -0.6, 0]] : [Math.min(12, Math.max(11, 16.5 / (innerWidth / innerHeight))), [-0.35, -0.3, 0]] /* 덜 넓은 화면(1024×768)일수록 더 물리고 조금 왼쪽을 본다: 왼쪽 끝 물건이 단추 줄 밑에 가리지 않게 */) : m === 'feed' ? [6.8, [-1, 0.05, 0.5]] : m === 'trick' ? [7.2, [0, 0.5, 0.9]] : m === 'hide' ? [8.6 / NEAR ** 1.4, [0, 0.75, 0]] : [8.6, [0, 0.75, 0]]; view.current = { ...view.current, yaw: 0, pitch: 0.3, dist: dist * NEAR, at } }
+  const go = (m: Mode, ko = '', en?: string) => { setToys(false); setDemo(null); setStage(false); setPlaying(false); showQ.current = null; setMode(m); setCover(false); setReady(false); setWash(0); setSuds(0); setTip(null); setEyes(m === 'hide'); brain.set(m); if (m === 'idle') brain.step = 1; if (ko) say(ko, en); const [dist, at]: [number, V3] = m === 'bath' ? [6.2, [0, 0.55, 0.4]] : m === 'dress' ? [6.8, [0, 0.05, 0.9]] : m === 'sleep' ? [6.4, [2, 0.3, -0.4]] : m === 'deco' ? (NEAR < 1 ? [14.2 / NEAR, [0, -0.6, 0]] : [Math.min(12, Math.max(11, 16.5 / (innerWidth / innerHeight))), [-0.35, -0.3, 0]] /* 덜 넓은 화면(1024×768)일수록 더 물리고 조금 왼쪽을 본다: 왼쪽 끝 물건이 단추 줄 밑에 가리지 않게 */) : m === 'feed' ? [6.8, [-1, 0.05, 0.5]] : m === 'trick' ? [7.2, [0, 0.5, 0.9]] : m === 'hide' ? [8.6 / NEAR ** 1.4, [0, 0.75, 0]] : [8.6, [0, 0.75, 0]]; view.current = { ...view.current, yaw: 0, pitch: 0.3, dist: dist * NEAR, at } }
 
   useEffect(() => {
     // 안 온 동안에는 배부름·깨끗함·기분이 줄지 않는다 (자주 안 와도 벌이 없다). 줄어드는 것은 같이 놀 때뿐이다 (아래 give)
@@ -315,7 +337,10 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
       <div className="tray mini decotray"><div className="cards">{part === 'item' ? Object.entries(ITEMS).map(([k, w]) => { const on = home.items[spot]?.id === k; return <DragCard key={k} label={w.name[0]} on={on} art={<ItemArt id={k} c={on ? home.items[spot]!.c : w.c} />} onTap={() => place(k)} onDrop={(e) => place(k, e)} />}) : LISTS[part].map(([k, n, en]) => <button key={k} className={`card ${home[part].id === k ? 'on' : ''}`} aria-label={n} onClick={() => { change((h) => ({ ...h, [part]: { id: k, c: h[part].c } })); say(n, en) }}><PartArt part={part} id={k} c={home[part].c} /></button>)}</div>
         {(part !== 'item' || home.items[spot]) && <div className="dots">{part === 'item' && <Btn label="치우기" className="small" onTap={() => { put(spot, null); sfx.pop() }}><TrashIcon /></Btn>}{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(part === 'item' ? home.items[spot]?.c : home[part].c) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { say(...COLOR_NAMES[c]); if (part === 'item') put(spot, { ...home.items[spot]!, c }); else change((h) => ({ ...h, [part]: { ...h[part], c } })) }} />)}</div>}</div></>}
     {mode === 'feed' && <div className="tray mini"><div className="cards">{FOODS.map(([k, n]) => <DragCard key={k} label={n} className={(k === 'milk' && want('milk')) || (k === 'water' && wish === 'thirsty' && glow) ? 'call' : ''} art={ART[k]} onTap={() => { sfx.tap(); say('끌어서 그릇에 쏙 넣어 줘!', 'Drag it into the bowl!') }} onMove={(e) => { brain.treat = !!e && brain.step === 0 }} onDrop={(e) => drop(k, e)} />)}</div></div>}
-    {mode === 'trick' && <div className="tray mini"><div className="cards">{TRICKS.filter((t) => t.love <= now.love).map((t) => <Btn key={t.k} label={t.hint} className="card" on={demo?.k === t.k} onTap={() => showDemo(t.k)}><TrickArt k={t.k} /></Btn>)}</div></div>}
+    {mode === 'trick' && !stage && <div className="tray mini"><div className="cards">{TRICKS.filter((t) => t.love <= now.love).map((t) => <Btn key={t.k} label={t.hint} className="card" on={demo?.k === t.k} onTap={() => showDemo(t.k)}><TrickArt k={t.k} /></Btn>)}<Btn label="작은 공연" className="card showbtn" onTap={openStage}><StageIcon /></Btn></div></div>}
+    {mode === 'trick' && stage && <div className="showrow">{[0, 1, 2].map((i) => <Btn key={i} label={slots[i] ? `${i + 1}번째 재주 빼기` : `${i + 1}번째 칸`} className={`slot ${slots[i] ? 'full' : ''} ${!slots[i] && i === slots.length && !playing ? 'next' : ''}`} onTap={() => { if (playing || !slots[i]) return; setSlots(slots.filter((_, j) => j !== i)); sfx.pop() }}>{slots[i] ? <TrickArt k={slots[i]} /> : <b>{i + 1}</b>}</Btn>)}
+        <Btn label="공연 시작" className={`go ${slots.length && !playing ? 'call' : 'off'}`} onTap={playShow}><PlayIcon /></Btn></div>}
+    {mode === 'trick' && stage && <div className="tray mini showtray"><div className="cards">{TRICKS.filter((t) => t.love <= now.love).map((t) => <DragCard key={t.k} label={t.ko.split('!')[0]} art={<TrickArt k={t.k} />} onTap={() => addSlot(t.k)} onDrop={() => addSlot(t.k)} />)}<Btn label="공연 그만" className="card go" onTap={() => { if (!playing) { setStage(false); sfx.pop() } }}><CheckIcon /></Btn></div></div>}
     {mode === 'trick' && demo && <div className="trickdemo" key={demo.n} onAnimationEnd={() => setDemo(null)}><svg viewBox="-120 -120 240 240"><Hand x={0} y={0} d={TRICKS.find((t) => t.k === demo.k)!.d} /></svg></div>}
     {mode === 'sleep' && ready && !cover && <div className="tray mini"><div className="cards"><DragCard className="want" label="이불" art={ART.blanket} onTap={() => { setCover(true); brain.cover(); sfx.wear(); say('이불을 덮었어. 살살 쓰다듬어 줘.', 'Night night.') }} onDrop={() => { setCover(true); brain.cover(); sfx.wear(); say('이불을 덮었어. 살살 쓰다듬어 줘.', 'Night night.') }} /></div></div>}
     {mode === 'dress' && <div className="tray mini"><div className="cards">{Object.entries(PET_WEAR).map(([k, w]) => { const on = now.wear[w.slot]; return <DragCard key={k} label={w.name[0]} on={on?.id === k} art={<WearArt id={k} c={on?.id === k ? on.c : w.c} />} onTap={() => dressUp(k)} onDrop={() => { if (now.wear[w.slot]?.id !== k) dressUp(k) }} />})}</div>
