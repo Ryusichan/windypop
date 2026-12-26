@@ -14,11 +14,16 @@ import Abc, { AbcBlocks } from './Abc'
 import Hunt from './Hunt'
 import Brush from './Brush'
 import Theater from './Theater'
+import Shop from './Shop'
 import './english.css'
 
 
 /** 작은 극장 단추: 막이 열린 무대 */
 const TheaterIcon = () => <svg viewBox="0 0 64 64"><path d="M8 12h48v40H8z" fill="#ffe7a8" /><path d="M8 10h48v8H8z" fill="#e0607e" /><path d="M8 18c6 10 8 22 4 34H8zM56 18c-6 10-8 22-4 34h4z" fill="#ff8fab" /><path d="M24 40a8 8 0 0 1 16 0" fill="#fff" /><circle cx="32" cy="30" r="6" fill="#fff" /></svg>
+/** 과일 가게 단추: 차양 아래 과일 */
+const ShopIcon = () => <svg viewBox="0 0 64 64"><path d="M10 26h44v28H10z" fill="#ffe7c4" /><path d="M6 12h52l-4 14H10z" fill="#ff8fab" /><path d="M19 12l-3 14M32 12v14M45 12l3 14" stroke="#fff" strokeWidth="5" /><circle cx="22" cy="42" r="7" fill="#f4576b" /><circle cx="38" cy="43" r="7" fill="#ffa94d" /><path d="M46 34c6 2 8 8 6 14-5-1-8-6-6-14z" fill="#ffd43b" /></svg>
+/** 영어 놀이터 단추: 풍선 셋 */
+const YardIcon = () => <svg viewBox="0 0 64 64"><path d="M20 36l12 22M44 34L32 58M32 30v28" stroke="#b08a6a" strokeWidth="2.5" /><ellipse cx="18" cy="24" rx="10" ry="12" fill="#ff8fab" /><ellipse cx="46" cy="22" rx="10" ry="12" fill="#8fcdf4" /><ellipse cx="32" cy="16" rx="10" ry="12" fill="#ffd166" /><circle cx="28" cy="11" r="3" fill="#fff" opacity=".7" /></svg>
 /** 마법 붓 놀이 단추: 물감이 묻은 붓 */
 const BrushIcon = () => <svg viewBox="0 0 64 64"><path d="M40 8l16 16-20 20-8-8z" fill="#c9a37a" /><path d="M36 12l16 16-4 4-16-16z" fill="#e7c9a6" /><path d="M28 36l-6 6c-6 0-10 4-10 12 8 0 12-4 12-10l6-6z" fill="#f4576b" /><circle cx="14" cy="22" r="6" fill="#4f8fe6" /><circle cx="24" cy="12" r="5" fill="#ffd43b" /></svg>
 /** 낱말 카드: 그림 + 큰 영어 글자 */
@@ -27,7 +32,7 @@ const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{
 /** 복습 날의 그림: 그날 다시 만나는 낱말 하나 (날마다 다르게). 복습 날이 모두 같은 바구니라 가려볼 수 없었다 */
 const again = (d: Day) => { const pool = [...d.wordIds, ...(d.reviewWordIds ?? [])].filter((w) => PICS[w]); return pool.length ? PICS[pool[(d.day * 5) % pool.length]] : null }
 export default function English() {
-  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'hunt' | 'brush' | 'theater'>('map'), [day, setDay] = useState<Day | null>(null)
+  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop'>('map'), [day, setDay] = useState<Day | null>(null)
   const next = nextDay(e)
   // 보여 줄 단계: 하던 날이나 다음에 하면 좋은 날이 있는 단계부터. 잠긴 단계는 없어서 화살표로 어느 단계든 간다
   const [lv, setLv] = useState(() => Math.max(0, LEVELS.findIndex((l) => l.days.some((d) => d.id === (e.at?.day ?? next?.id))))), level = LEVELS[lv]
@@ -37,17 +42,25 @@ export default function English() {
   if (view === 'play' && day && SCENES[day.id]) return <Mission key={day.id} day={day} back={() => setView('map')} end={<End day={day} back={() => setView('map')} />} />
   if (view === 'play' && day) return <Lesson key={day.id} day={day} back={() => setView('map')} />
   if (view === 'abc') return <Abc back={() => setView('map')} />
-  if (view === 'hunt') return <Hunt back={() => setView('map')} />
-  if (view === 'brush') return <Brush back={() => setView('map')} />
-  if (view === 'theater') return <Theater back={() => setView('map')} />
-  if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">{Object.keys(WORDS).filter((w) => e.words[w] && PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); hear(w) }}><Card w={w} /></button>)}</div></div>
+  // 다시 할 수 있는 놀이들은 '영어 놀이터'에 모여 있다. 놀이를 마치면 놀이터로 돌아온다
+  const toYard = () => setView('yard')
+  if (view === 'hunt') return <Hunt back={toYard} />
+  if (view === 'brush') return <Brush back={toYard} />
+  if (view === 'theater') return <Theater back={toYard} />
+  if (view === 'shop') return <Shop back={toYard} />
+  if (view === 'yard') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="eyard">
+    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', <BrushIcon />], ['theater', '작은 극장', <TheaterIcon />], ['shop', '영어로 주문하기', <ShopIcon />]] as const).map(([v, label, icon]) =>
+      <button key={v} type="button" className="card eyardk" aria-label={label} onClick={() => { sfx.pop(); setView(v) }}>{icon}</button>)}
+  </div></div>
+  if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">
+    {/* 내 말 카드: 극장·가게에서 만든 문장. 누르면 문장을 통째로 들려준다 */}
+    {(e.cards ?? []).map((c) => <button key={c.s} className="card eword esay" aria-label={`내 말 카드: ${c.s}`} onClick={() => { sfx.tap(); sayEn(c.s) }}>{c.w.slice(0, 3).map((w, k) => <span key={k}>{PICS[w]}</span>)}<Sound /></button>)}
+    {Object.keys(WORDS).filter((w) => e.words[w] && PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); hear(w) }}><Card w={w} /></button>)}</div></div>
   const seen = Object.keys(e.words).length
   return <div className="room full english"><RoomBar>
       {seen > 0 && <Btn label="내 낱말 카드" onTap={() => { setView('dex'); say('내가 만난 낱말들이야. 눌러서 들어 봐!', 'Here are your words. Tap to listen!') }}><BookIcon /></Btn>}
       <Btn label="글자 놀이" onTap={() => { sfx.pop(); setView('abc') }}><AbcBlocks /></Btn>
-      <Btn label="듣고 찾아 피크닉" className="ehunt" onTap={() => { sfx.pop(); setView('hunt') }}><Basket /></Btn>
-      <Btn label="말하는 마법 붓" className="ehunt" onTap={() => { sfx.pop(); setView('brush') }}><BrushIcon /></Btn>
-      <Btn label="작은 극장" className="ehunt" onTap={() => { sfx.pop(); setView('theater') }}><TheaterIcon /></Btn>
+      <Btn label="영어 놀이터" className="ehunt" onTap={() => { sfx.pop(); setView('yard'); say('영어 놀이터야! 하고 싶은 놀이를 골라 봐.', 'Pick a game!') }}><YardIcon /></Btn>
       {lv > 0 && <Btn label="앞 단계" className="elv back" onTap={() => turn(-1)}><NextIcon /></Btn>}
       {lv < LEVELS.length - 1 && <Btn label="다음 단계" className="elv" onTap={() => turn(1)}><NextIcon /></Btn>}
     </RoomBar>

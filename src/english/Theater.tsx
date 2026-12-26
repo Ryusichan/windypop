@@ -1,6 +1,7 @@
 // 소리로 문장을 만드는 작은 극장: 무대 위 공주 친구가 "I see a …" 하고 말을 멈추면, 아이가 그림 카드 하나를 골라 빈자리를 채운다.
 // 고른 카드로 문장이 다 만들어져 들리고("I see a cat."), 그 그림이 무대에 나오고 친구가 손을 흔들며 가리킨다.
 // 맞고 틀림이 없다: 어느 카드를 골라도 그 아이의 문장이다. 세 문장을 만들면 무대에 나온 것을 눌러 다시 듣는다.
+// 만든 문장은 '내 말 카드'(낱말 카드 방)에 저절로 남는다.
 // 문장은 통째로 읽는다 (a/an 을 낱말에 맞춰 고른다). 낱말 조각을 이어 붙여 읽지 않는다.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useGame } from '../core/store'
@@ -9,7 +10,7 @@ import { sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { WORDS } from './data'
 import { PICS, Sound } from './pics'
-import { note } from './note'
+import { keepCard, note } from './note'
 import { Boom, Thing, art, boom, useLater, useTell } from './kit'
 
 /** 무대에 올릴 수 있는 것 (그림이 있는 것만). 동물·장난감·먹을 것 */
@@ -44,7 +45,7 @@ export default function Theater({ back }: { back: () => void }) {
   const choose = (w: string) => {
     if (busy || free) return
     const s = f.full(an(w)); setBusy(true); setPick(w); sfx.pop(); boom()
-    later(() => { sayEn(s); note(w, 'hear'); setMade((m) => [...m, { w, s }]); setPick(''); setWave(true) }, 500)
+    later(() => { sayEn(s); note(w, 'hear'); keepCard(s, [w]); setMade((m) => [...m, { w, s }]); setPick(''); setWave(true) }, 500)
     later(() => {
       setWave(false); const r = round + 1; setRound(r)
       if (r >= FRAMES.length) { sfx.yay(); setYay((y) => y + 1); tell('멋진 이야기가 만들어졌어! 무대에 나온 것을 눌러서 다시 들어 봐. 다 놀면 초록 단추를 눌러.', 'What a story! Tap the stage to hear it again. Tap the green button when you finish.') }

@@ -66,7 +66,7 @@ export interface Beads { id: string; list: string[]; at: number }
 /** 영어 모험. done: 해 본 날(이름 → 마지막으로 한 때), at: 하다 만 곳, book: 내가 고른 그림책 낱말,
  * words: 낱말마다 n 들은 횟수 · solo 도움 없이 고른 횟수 · help 도움 받아 고른 횟수 · at 마지막 때. 점수가 아니라 보호자가 보는 기록이다 */
 /** at.m: 장면 놀이의 칸 (예전 낱말 놀이의 칸 번호와 섞이지 않게). made: 장면 놀이에서 만든 것 (칠한 색, 공연 차례). words.use: 장면에서 영어를 듣고 혼자 찾아 쓴 횟수 */
-export interface English { done: Record<string, number>; at?: { day: string; step: number; m?: 1 }; book: string[]; words: Record<string, { n: number; solo: number; help: number; at: number; use?: number }>; made?: Record<string, string[]> }
+export interface English { done: Record<string, number>; at?: { day: string; step: number; m?: 1 }; book: string[]; words: Record<string, { n: number; solo: number; help: number; at: number; use?: number }>; made?: Record<string, string[]>; /** 내 말 카드: 극장·가게에서 아이가 만든 영어 문장(s)과 그 그림 낱말들(w). 같은 문장은 한 장만 */ cards?: { s: string; w: string[]; at: number }[] }
 
 /** 영어 모험에서 만든 그림책 한 권: 표지 색(낱말 이름)과 낱말 네 장까지 */
 export interface EBook { id: string; cover: string; pages: string[]; at: number; mark?: string }

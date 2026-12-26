@@ -9,3 +9,8 @@ export const note = (w: string, how: 'hear' | 'solo' | 'help', use = false) => e
   g.english = { ...g.english, words: { ...g.english.words, [w]: { ...was, n: was.n + 1, solo: was.solo + (how === 'solo' ? 1 : 0), help: was.help + (how === 'help' ? 1 : 0), use: (was.use ?? 0) + (use && how === 'solo' ? 1 : 0), at: Date.now() } } }
 })
 export const hear = (w: string) => sayEn(shout(w))
+/** 내 말 카드에 넣는다 (묻지 않고 저절로). 같은 문장이 이미 있으면 새로 만든 것으로 맨 앞에 올린다 */
+export const keepCard = (s: string, w: string[]) => edit((g) => {
+  const was = (g.english.cards ?? []).filter((c) => c.s !== s)
+  g.english = { ...g.english, cards: [{ s, w, at: Date.now() }, ...was] }
+})
