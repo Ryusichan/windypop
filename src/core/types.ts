@@ -69,7 +69,9 @@ export interface Beads { id: string; list: string[]; at: number }
 export interface English { done: Record<string, number>; at?: { day: string; step: number; m?: 1 }; book: string[]; words: Record<string, { n: number; solo: number; help: number; at: number; use?: number }>; made?: Record<string, string[]>; /** 내 말 카드: 극장·가게에서 아이가 만든 영어 문장(s)과 그 그림 낱말들(w). 같은 문장은 한 장만 */ cards?: { s: string; w: string[]; at: number }[] }
 
 /** 영어 모험에서 만든 그림책 한 권: 표지 색(낱말 이름)과 낱말 네 장까지 */
-export interface EBook { id: string; cover: string; pages: string[]; at: number; mark?: string }
+/** 이야기책(영어 놀이터 '그림책 작가')의 한 장: 배경 자리, 나오는 물건 낱말, 고른 문장(0·1). 장의 차례가 처음·가운데·끝을 정한다 */
+export interface StoryPage { bg: string; w?: string; s: 0 | 1 }
+export interface EBook { id: string; cover: string; pages: string[]; at: number; mark?: string; /** 있으면 이야기책: 주인공 낱말과 장들 (pages 는 표지 그림용) */ story?: { hero: string; pages: StoryPage[] } }
 
 export type PhotoKind = 'doll' | 'build' | 'dish' | 'pet' | 'party' | 'art' | 'garden' | 'salon'
 export interface Photo { id: string; kind: PhotoKind; at: number; of?: string }

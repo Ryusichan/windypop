@@ -23,8 +23,8 @@ const FRAMES: { lead: string; tail: string; full: (a: string) => string }[] = [
   { lead: "Look! It's", tail: '!', full: (a) => `Look! It's ${a}!` },
 ]
 /** 넷째 판에 고르는 말 틀 둘과 그 그림 (눈: 본다, 두 손에 든 선물: 가졌다) */
-const EYE = <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 50c14-20 28-28 42-28s28 8 42 28c-14 20-28 28-42 28S22 70 8 50z" fill="#fff" stroke="#8fc6ea" strokeWidth="6" strokeLinejoin="round" /><circle cx="50" cy="50" r="17" fill="#6aa8de" /><circle cx="50" cy="50" r="8" fill="#3b4a6b" /><circle cx="56" cy="44" r="4" fill="#fff" /></svg>
-const HANDS = <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="28" y="22" width="44" height="38" rx="6" fill="#ff9fb9" /><rect x="46" y="22" width="8" height="38" fill="#ffe08a" /><path d="M50 22c-8-12-20-8-14 0zM50 22c8-12 20-8 14 0z" fill="#ffd25e" /><path d="M10 58c8-4 18-2 26 8l10 12c3 4-1 10-6 8L16 78c-6-3-9-12-6-20zM90 58c-8-4-18-2-26 8L54 78c-3 4 1 10 6 8l24-8c6-3 9-12 6-20z" fill="#ffd9bf" stroke="#f0b892" strokeWidth="3" strokeLinejoin="round" /></svg>
+export const EYE = <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 50c14-20 28-28 42-28s28 8 42 28c-14 20-28 28-42 28S22 70 8 50z" fill="#fff" stroke="#8fc6ea" strokeWidth="6" strokeLinejoin="round" /><circle cx="50" cy="50" r="17" fill="#6aa8de" /><circle cx="50" cy="50" r="8" fill="#3b4a6b" /><circle cx="56" cy="44" r="4" fill="#fff" /></svg>
+export const HANDS = <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="28" y="22" width="44" height="38" rx="6" fill="#ff9fb9" /><rect x="46" y="22" width="8" height="38" fill="#ffe08a" /><path d="M50 22c-8-12-20-8-14 0zM50 22c8-12 20-8 14 0z" fill="#ffd25e" /><path d="M10 58c8-4 18-2 26 8l10 12c3 4-1 10-6 8L16 78c-6-3-9-12-6-20zM90 58c-8-4-18-2-26 8L54 78c-3 4 1 10 6 8l24-8c6-3 9-12 6-20z" fill="#ffd9bf" stroke="#f0b892" strokeWidth="3" strokeLinejoin="round" /></svg>
 const CHOICE: { f: (typeof FRAMES)[number]; pic: ReactNode; ko: string }[] = [{ f: FRAMES[0], pic: EYE, ko: '보는 말' }, { f: FRAMES[1], pic: HANDS, ko: '가진 말' }]
 const ROUNDS = FRAMES.length + 1
 const an = (w: string) => { const t = WORDS[w].text; return `${/^[aeiou]/.test(t) ? 'an' : 'a'} ${t}` }

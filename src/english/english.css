@@ -245,3 +245,44 @@ img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대
 .story .stsign > span > * { width: auto; height: 100%; max-width: 100%; object-fit: contain; }
 .story img.stmat { position: absolute; left: 22%; top: 62%; width: 50%; pointer-events: none; }
 .story img.sttable { position: absolute; left: 34%; top: 60%; width: 32%; pointer-events: none; }
+/* 그림책 작가 (Author.tsx): 왼쪽에 큰 장과 장 띠, 오른쪽에 고치는 쟁반 (배경·물건·말). 장 그림은 4:3, 배경은 꽉 채워 자른다 */
+.author .apage { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; background: #fdeee4; }
+.author .apage img.abg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.author .apage .ahero { position: absolute; left: 30%; bottom: 8%; width: 34%; aspect-ratio: 1; transform: translateX(-50%); }
+.author .apage .ahero .sblink { width: 100%; height: 100%; }
+.author .apage .athing { position: absolute; left: 70%; bottom: 10%; width: 26%; aspect-ratio: 1; transform: translateX(-50%); }
+.author .apage .athing > * { width: 100%; height: 100%; object-fit: contain; display: block; }
+.author .apage .anight { position: absolute; inset: 0; background: #2b2d5a88; }
+.author .apage .amoon { position: absolute; right: 8%; top: 8%; width: 20%; aspect-ratio: 1; } .author .apage .amoon svg { width: 100%; height: 100%; }
+.author .aedit { position: absolute; inset: calc(var(--b) + 20px + var(--st)) calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl)); display: flex; gap: clamp(12px, 2.4vmin, 24px); align-items: stretch; container-type: size; --sw: clamp(76px, 13vmin, 116px); }
+.author .aleft { flex: 0 0 auto; width: min(58cqw, (100cqh - var(--sw) * .75 - 24px) * 1.3333); display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.author .aedit .abig { width: 100%; flex: none; }
+.author .abig { aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 18px; background: none; box-shadow: 0 6px 0 #f0dfd3, 0 12px 22px #a8604022; }
+.author .abig .apage { height: 100%; width: 100%; }
+.author .astrip { flex: 0 0 auto; display: flex; gap: 8px; justify-content: center; }
+.author .astripk { position: relative; width: var(--sw); padding: 3px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 3px 0 #f0dfd3; touch-action: none; transition: transform .2s; }
+.author .astripk .apage { border-radius: 9px; pointer-events: none; } .author .astripk.on { box-shadow: 0 0 0 4px #ffd166, 0 3px 0 #f0dfd3; } .author .astripk.held { opacity: .9; }
+/* 장 띠의 처음·가운데·끝 표시 (점 하나·둘·셋) */
+.author .arole { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); height: 10px; width: 10px; border-radius: 5px; background: #f4a6bd; }
+.author .arole.mid { width: 22px; background: #8fc6ea; } .author .arole.end { width: 34px; background: #a8e0bb; }
+.author .atray { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: clamp(8px, 2vmin, 16px); justify-content: center; overflow-y: auto; }
+.author .arow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.author .aplace { width: clamp(76px, 12vmin, 110px); aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 0 #f0dfd3; }
+.author .aplace img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; display: block; pointer-events: none; }
+.author .aplace.on, .author .athingk.on, .author .alinek.on { box-shadow: 0 0 0 4px #a8e0bb, 0 3px 0 #f0dfd3; }
+.author .athingk { width: clamp(56px, 9vmin, 84px); height: clamp(56px, 9vmin, 84px); padding: 6px; border-radius: 16px; background: #fffdf8; }
+.author .athingk > * { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.author .alinek { width: clamp(76px, 14vmin, 120px); height: clamp(76px, 14vmin, 120px); padding: 10px; border-radius: 22px; background: #fffdf8; }
+.author .alinek svg { width: 100%; height: 100%; display: block; }
+.author .aheroes { position: absolute; inset: 0; display: flex; gap: clamp(14px, 3vmin, 30px); justify-content: center; align-items: center; padding-top: var(--b); }
+.author .aheropick { width: clamp(110px, 22vmin, 200px); aspect-ratio: 1; padding: 10px; border-radius: 26px; background: #fffdf8; }
+.author .aheropick .sblink { width: 100%; height: 100%; }
+.author .aread { position: absolute; inset: calc(var(--b) + 20px + var(--st)) calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl)); display: flex; flex-direction: column; align-items: center; gap: 10px; animation: epop .4s both; }
+.author .aread .abig { flex: 1 1 auto; height: 0; } .author .aread .abig .apage { width: auto; }
+.author .aline { font: 800 clamp(22px, 5vmin, 44px)/1.15 'Baloo 2', system-ui, sans-serif; color: #5a3a4a; background: #fffdf9; padding: 6px 22px; border-radius: 30px; box-shadow: 0 4px 0 #f0dfd3; text-align: center; }
+.author .ashelf { position: absolute; inset: calc(var(--b) + 24px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl)); display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-content: center; overflow-y: auto; }
+.author .ashelf .cell { position: relative; }
+.author .abook { width: clamp(150px, 26vmin, 240px); padding: 6px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 6px 0 #f0dfd3; }
+.author .ashelf .bin { position: absolute; right: -10px; top: -10px; }
+.author .anew { align-self: center; }
+@media (max-height: 480px) { .author .aedit { --sw: 76px; } .author .aline { font-size: 20px; padding: 2px 14px; } .author .alinek { width: 64px; height: 64px; padding: 6px; } .author .aplace { width: 76px; } .author .athingk { width: 56px; height: 56px; } }

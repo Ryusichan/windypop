@@ -16,6 +16,7 @@ import Brush from './Brush'
 import Theater from './Theater'
 import Shop from './Shop'
 import Story from './Story'
+import Author, { AuthorIcon } from './Author'
 import './english.css'
 
 
@@ -33,7 +34,7 @@ const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{
 /** 복습 날의 그림: 그날 다시 만나는 낱말 하나 (날마다 다르게). 복습 날이 모두 같은 바구니라 가려볼 수 없었다 */
 const again = (d: Day) => { const pool = [...d.wordIds, ...(d.reviewWordIds ?? [])].filter((w) => PICS[w]); return pool.length ? PICS[pool[(d.day * 5) % pool.length]] : null }
 export default function English() {
-  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop' | 'story'>('map'), [day, setDay] = useState<Day | null>(null)
+  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop' | 'story' | 'author'>('map'), [day, setDay] = useState<Day | null>(null)
   const next = nextDay(e)
   // 보여 줄 단계: 하던 날이나 다음에 하면 좋은 날이 있는 단계부터. 잠긴 단계는 없어서 화살표로 어느 단계든 간다
   const [lv, setLv] = useState(() => Math.max(0, LEVELS.findIndex((l) => l.days.some((d) => d.id === (e.at?.day ?? next?.id))))), level = LEVELS[lv]
@@ -50,8 +51,9 @@ export default function English() {
   if (view === 'theater') return <Theater back={toYard} />
   if (view === 'shop') return <Shop back={toYard} />
   if (view === 'story') return <Story back={toYard} />
+  if (view === 'author') return <Author back={toYard} />
   if (view === 'yard') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="eyard">
-    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', <BrushIcon />], ['theater', '작은 극장', <TheaterIcon />], ['shop', '영어로 주문하기', <ShopIcon />], ['story', '이야기 속 영어 문', <Door />]] as const).map(([v, label, icon]) =>
+    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', <BrushIcon />], ['theater', '작은 극장', <TheaterIcon />], ['shop', '영어로 주문하기', <ShopIcon />], ['story', '이야기 속 영어 문', <Door />], ['author', '그림책 작가', <AuthorIcon />]] as const).map(([v, label, icon]) =>
       <button key={v} type="button" className="card eyardk" aria-label={label} onClick={() => { sfx.pop(); setView(v) }}>{icon}</button>)}
   </div></div>
   if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">
@@ -174,7 +176,8 @@ const Cover = ({ b }: { b: { cover: string; pages: string[]; mark?: string } }) 
 /** 그림책 한 권에 담을 수 있는 장 수 */
 const PAGES = 6
 function Book({ pool, done }: { pool: string[]; done: () => void }) {
-  const saved = useGame((g) => g.s.english.book), books = useGame((g) => g.s.ebooks)
+  // 이야기책(그림책 작가가 만든 것)은 그쪽 책꽂이에 따로 둔다
+  const saved = useGame((g) => g.s.english.book), books = useGame((g) => g.s.ebooks).filter((b) => !b.story)
   const [view, setView] = useState<'shelf' | 'make' | 'cover' | 'read'>(books.length ? 'shelf' : 'make')
   const [pages, setPages] = useState<string[]>(books.length ? [] : saved.filter((w) => PICS[w]).slice(0, PAGES)), [cover, setCover] = useState('pink'), [read, setRead] = useState(-1), [old, setOld] = useState(false), [mark, setMark] = useState<string | undefined>()
   useEffect(() => {
