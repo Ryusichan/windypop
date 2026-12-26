@@ -43,6 +43,9 @@ export const SHAPES: Record<string, Shape> = {
   flag: { name: ['깃발', 'A flag'], w: 1, d: 1, h: 2, c: 'red', solid: free, parts: () => [cyl(0.045, 0.05, 1.9, 0, 0, 0, W, 8), ball(0.09, 0, 1.94, 0, GOLD), cyl(0.12, 0.18, 0.1, 0, 0, 0, W, 12)],
     move: { kind: 'wave', at: [0.04, 1.2, 0], parts: () => [ext(poly(0.03, 0.02, 0.72, 0.3, 0.03, 0.6), 0.06, 0, 0, 0, 1, 0.025)] } },
   crown: { name: ['왕관', 'A crown'], w: 1, d: 1, h: 1, c: 'butter', act: 'shine', parts: () => [cyl(0.44, 0.4, 0.42, 0, 0, 0, 1, 24), ...around(6, (a, i) => [put(new THREE.ConeGeometry(0.17, 0.4, 10), [Math.cos(a) * 0.34, 0.58, Math.sin(a) * 0.34], 1), ball(0.07, Math.cos(a) * 0.34, 0.82, Math.sin(a) * 0.34, i % 2 ? '#9fd6f7' : '#ff9fbc'), ball(0.07, Math.cos(a + 0.5) * 0.43, 0.2, Math.sin(a + 0.5) * 0.43, i % 2 ? '#ff8fb0' : '#9fe0c4')])] },
+  /** 바람개비: 막대 위 날개 넷이 돈다. 바람이 불면 빨리 돈다 (World.tsx 의 windy). 위에는 놓을 수 없다 */
+  pinwheel: { name: ['바람개비', 'A pinwheel'], w: 1, d: 1, h: 1.6, c: 'white', solid: roofOnly(1.6), parts: () => [cyl(0.05, 0.06, 1.3, 0, 0, 0, WOOD, 8), cyl(0.16, 0.2, 0.1, 0, 0, 0, 1, 12)],
+    move: { kind: 'spin', at: [0, 1.28, 0.1], parts: () => [ball(0.09, 0, 0, 0.03, GOLD), ...around(4, (a, i) => box(0.3, 0.5, 0.04, -Math.sin(a) * 0.27, Math.cos(a) * 0.27, 0, ['#ff8fab', '#ffd166', '#8fd0f5', '#9be0a8'][i], 0.03, [0, 0, a + 0.35]))] } },
   mill: { name: ['풍차', 'A windmill'], w: 2, d: 2, h: 3.5, c: 'white', solid: roofOnly(3.5), parts: () => [cyl(0.68, 0.95, 2.6, 0, 0, 0, 1, 20), cyl(0.06, 0.84, 0.85, 0, 2.58, 0, '#f4697b', 20), box(0.5, 0.8, 0.2, 0, 0, 0.85, WOOD, 0.1), ball(0.06, 0.14, 0.4, 0.97, GOLD), cyl(0.1, 0.1, 0.5, 0, 2.2, 0.75, WOOD, 10, [Math.PI / 2, 0, 0])],
     move: { kind: 'spin', at: [0, 2.45, 1], parts: () => [ball(0.15, 0, 0, 0, GOLD), ...around(4, (a, i) => [box(0.09, 1.15, 0.07, -Math.sin(a) * 0.6, Math.cos(a) * 0.6 - 0.575, 0, WOOD, 0.02, [0, 0, a]), box(0.34, 0.85, 0.05, -Math.sin(a) * 0.72 + Math.cos(a) * 0.2, Math.cos(a) * 0.72 + Math.sin(a) * 0.2 - 0.425, 0, ['#ffc2d1', '#ffe9a8', '#bfeeda', '#c3e6fb'][i], 0.03, [0, 0, a])])] } },
   carousel: { name: ['회전목마', 'A carousel'], w: 3, d: 3, h: 3, c: 'pink', act: 'ride', solid: (x, z) => (x === 1 && z === 1 ? [[0, 3, false]] : [[0, 0.3, true], [2.1, 3, false]]), parts: () => [cyl(1.46, 1.48, 0.2, 0, 0, 0, W, 30), cyl(0.2, 0.24, 2.1, 0, 0.2, 0, GOLD, 16)],
@@ -68,7 +71,7 @@ export const SHAPES: Record<string, Shape> = {
 export const GROUPS: [string, string[]][] = [
   ['cube', ['cube', 'box', 'slab', 'floor', 'cyl', 'pillar', 'arch', 'stairs']],
   ['bigroof', ['wall', 'window', 'door', 'roof', 'bigroof', 'cone', 'dome', 'fence', 'table', 'chair', 'bed', 'lamp']],
-  ['tower', ['rampart', 'tower', 'gate', 'bridge', 'flag', 'crown', 'throne', 'fountain', 'star', 'heart', 'gem', 'cloud', 'rainbow', 'chest']],
+  ['tower', ['rampart', 'tower', 'gate', 'bridge', 'flag', 'pinwheel', 'crown', 'throne', 'fountain', 'star', 'heart', 'gem', 'cloud', 'rainbow', 'chest']],
   ['swing', ['swing', 'slide', 'tramp', 'carousel', 'mill', 'flower', 'tree', 'grass', 'pond', 'mushroom', 'stump']],
   ['icecream', ['igloo', 'snowman', 'snowtree', 'sled', 'ice', 'icespire', 'lolly', 'cane', 'icecream', 'cakeblock', 'donut', 'cookie', 'macaron', 'jelly', 'mushhouse', 'shell', 'coral']],
 ]

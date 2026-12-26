@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Block } from '../core/types'
@@ -39,6 +39,20 @@ function Batch({ k, list, pop, shadow }: { k: string; list: Block[]; pop?: Mutab
 /** 그네가 지금 기운 만큼. 타는 인형도 같은 값으로 움직인다. 탈 때는 크게 흔들린다 */
 export const riding = { b: null as Block | null, k: 0 }
 export const swingAt = (t: number, b: Block) => Math.sin(t * 2.3 + b.x) * (0.1 + (riding.b === b ? riding.k : 0))
+/** 바람 (짓기 화면의 '바람 불기'): k 는 지금 세기 0~1, amp 는 탑이 흔들리는 크기, until 까지 분다 */
+export const windy = { k: 0, amp: 0, until: 0 }
+if (import.meta.env.DEV) (window as unknown as { windy: unknown }).windy = windy
+/** 바람이 불면 지은 것이 땅을 축으로 살짝 흔들린다 (넘어지지는 않는다) */
+export function Sway({ children }: { children: ReactNode }) {
+  const r = useRef<THREE.Group>(null)
+  useFrame(({ clock }, dt) => {
+    windy.k = ease(windy.k, performance.now() < windy.until ? 1 : 0, performance.now() < windy.until ? 3 : 1.5, Math.min(dt, 0.05))
+    const o = r.current; if (!o) return
+    const t = clock.elapsedTime, a = windy.amp * windy.k
+    o.rotation.z = Math.sin(t * 4.2) * a; o.rotation.x = Math.sin(t * 3.1 + 1) * a * 0.4
+  })
+  return <group ref={r}>{children}</group>
+}
 /** 걸어 다니는 인형의 자리 (문이 저절로 열린다) */
 export type Walker = MutableRefObject<{ x: number; y: number; z: number; on: boolean }>
 function Moving({ b, near }: { b: Block; near?: Walker }) {
@@ -47,10 +61,10 @@ function Moving({ b, near }: { b: Block; near?: Walker }) {
   useFrame(({ clock }, dt) => {
     const o = r.current; if (!o) return
     const t = clock.elapsedTime
-    if (mv.kind === 'spin') o.rotation.z = -t * 0.7
+    if (mv.kind === 'spin') o.rotation.z -= dt * (0.7 + windy.k * 7)
     else if (mv.kind === 'turn') o.rotation.y = -t * 0.55
     else if (mv.kind === 'swing') o.rotation.x = swingAt(t, b)
-    else if (mv.kind === 'wave') o.rotation.y = Math.sin(t * 2.2 + t0) * 0.35
+    else if (mv.kind === 'wave') o.rotation.y = Math.sin(t * (2.2 + windy.k * 5) + t0) * (0.35 + windy.k * 0.35)
     else {
       const n = near?.current, go = n?.on && Math.hypot(n.x - x, n.z - z) < 1.9 && Math.abs(n.y - y) < 1.4
       open.current = ease(open.current, go ? 1 : 0, 6, Math.min(dt, 0.05))

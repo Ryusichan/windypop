@@ -14,7 +14,7 @@ import { GROUPS, GROUP_NAMES, SHAPES } from './shapes'
 import { MAX, cast, dropAt, foot, settle, top, centre } from './grid'
 import { PLANS, STARTS, THEMES, type Plan } from './plans'
 import { buildKey, usePic } from './pic'
-import { Blocks, Ghost, Land, Pick } from './World'
+import { Blocks, Ghost, Land, Pick, Sway, windy } from './World'
 import { Explore, type Guide } from './Explore'
 
 const One = ({ k, c }: { k: string; c?: string }) => { const b = useMemo<Block[]>(() => [{ k, x: 0, y: 0, z: 0, r: 0, c: c ?? SHAPES[k].c }], [k, c]), u = usePic(`s${k}.${c ?? ''}`, b); return u ? <img src={u} alt="" draggable={false} /> : null }
@@ -193,6 +193,20 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     if (how === 'play') sayName(born.current, '여기는', '내가 지은 곳에 들어왔어! 가고 싶은 곳을 눌러 봐.', "Let's look around!")
     setTimeout(() => award(how === 'gift' ? 'home' : 'explore'), how === 'gift' ? 7000 : 5000)
   }
+  // ---- 바람 불기 (B03): 탑이 높고 가늘수록 많이 흔들린다 (넘어지지 않는다). 두 번째 누르면 센 바람. 바람개비·풍차·깃발이 빨리 돈다
+  const [blowing, setBlowing] = useState(false), gust = useRef(0), blowT = useRef(0)
+  useEffect(() => () => { clearTimeout(blowT.current); windy.until = 0 }, [])
+  const blow = () => {
+    if (!list.length) return
+    const strong = blowing && gust.current === 1, tall = Math.max(...list.map((b) => top(b))), low = list.filter((b) => b.y < 0.01)
+    const span = (f: (b: Block) => [number, number]) => { if (!low.length) return 1; const r = low.map(f); return Math.max(...r.map((x) => x[1])) - Math.min(...r.map((x) => x[0])) }
+    const wide = Math.max(1, Math.min(span((b) => [b.x, b.x + foot(b.k, b.r)[0]]), span((b) => [b.z, b.z + foot(b.k, b.r)[1]]))), ratio = tall / wide
+    gust.current = strong ? 2 : 1; windy.amp = Math.min(0.09, Math.max(0.004, (ratio - 0.8) * 0.012) * gust.current); windy.until = performance.now() + 4200
+    setBlowing(true); clearTimeout(blowT.current); blowT.current = window.setTimeout(() => { setBlowing(false); gust.current = 0 }, 4200); sfx.whee()
+    const spin = list.some((b) => b.k === 'pinwheel' || b.k === 'mill' || b.k === 'flag')
+    if (ratio >= 3) say(`${strong ? '쌩쌩! 센 바람이야! ' : '휘이잉! '}흔들흔들! 높고 가는 탑은 바람에 많이 흔들려. 아래를 넓게 하면 더 튼튼해!`, 'Whoosh! It wobbles!')
+    else say(`${strong ? '쌩쌩! 센 바람에도 ' : '휘이잉! '}끄떡없어! 튼튼해!${spin ? ' 바람개비가 빙글빙글 돌아!' : ' 꼭대기에 바람개비를 달아 볼까?'}`, spin ? 'Spin, spin!' : 'So strong!')
+  }
   const leave = () => { setMode('build'); view.current = { ...view.current, dist: 25, pitch: 0.78, at: [0, 0.5, 0], min: 8, max: 40, lo: 0.2, hi: 1.45, roam: 8 }; say('더 지어 볼까?', 'Keep building!') }
   useEffect(() => { if (play) enter('play') }, [])
 
@@ -204,14 +218,14 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     <div className="stage">
       <Touch view={view} eye={eye} {...touch}>
         <Stage3D fov={32} at={[12, 18, 20]}><Rig view={view} eye={eye} speed={mode === 'build' ? 7 : 4.5} /><Light size={mode === 'build' ? 15 : 15} warm={t.light} /><Land theme={first.theme} grid={mode === 'build'} />
-          {mode === 'build' ? <><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} />{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{(ghost ?? sel) && <Pick b={(ghost ?? sel)!} />}</>
+          {mode === 'build' ? <><Sway><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} /></Sway>{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{(ghost ?? sel) && <Pick b={(ghost ?? sel)!} />}</>
             : <Explore build={born.current} doll={doll} pet={pet} home={home} gift={mode === 'gift'} view={view} guide={guide} />}
         </Stage3D>
       </Touch>
       {mode === 'build' ? <>
         <div className="side left low"><Btn label="되돌리기" className={steps ? '' : 'off'} onTap={undo}><UndoIcon /></Btn>{redos > 0 && <Btn label="다시 하기" onTap={redo}><span className="flipx"><UndoIcon /></span></Btn>}{!sel && <Btn label="블록 고르기" on={hand} onTap={() => { setHand(!hand); setSel(null); if (!hand) say('옮기거나 바꾸고 싶은 블록을 눌러 봐.', 'Pick a block.') }}><HandIcon /></Btn>}</div>
         {drag ? <div ref={bin} className={`blockbin ${over ? 'on' : ''}`}><TrashIcon /></div> : sel ? <div className="foot clearl"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
-          : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
+          : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="바람 불기" className={blowing ? 'on' : ''} onTap={blow}><WindIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
       </> : <>
         <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); sayName(d, '', d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${named(p.name)}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
       </>}
@@ -228,5 +242,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     <Confetti k={yay} />
   </div>
 }
+/** 바람 불기 단추: 바람 줄기 셋 */
+const WindIcon = () => <svg viewBox="0 0 64 64"><path d="M8 24h30a7 7 0 1 0-7-7M8 34h40a7 7 0 1 1-7 7M8 44h20" stroke="#8fcdf4" strokeWidth="6" fill="none" strokeLinecap="round" /></svg>
 const DoorIcon = () => <svg viewBox="0 0 64 64"><path d="M12 57V26C12 -1 52 -1 52 26V57Z" fill="#fff" /><path d="M19 57V27C19 8 45 8 45 27V57Z" fill="#ffd9bd" /><circle cx="39" cy="36" r="3.500" fill="#ff9db5" /></svg>
 
