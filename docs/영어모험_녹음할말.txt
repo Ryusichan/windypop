@@ -1255,3 +1255,20 @@ Tree, grass, leaf!
 A tree! Green leaves!
 Grass!
 A tree and grass! So green!
+
+# 2026-12-26 '놀러 가기' 다섯째 묶음 (인형 옷 날: 5단계 1·2·5일, Studio.tsx 의 EN_WEAR)
+Shirt, skirt, pants!
+A shirt!
+A skirt!
+Pants!
+A shirt, a skirt, and pants! Looking good!
+Socks, boots, coat!
+Socks!
+Boots!
+A coat!
+Socks, boots, and a coat! Ready to go!
+Lipstick, comb, ribbon!
+Lipstick!
+A comb! Brush, brush!
+A ribbon!
+Lipstick, a comb, and a ribbon! So pretty!
