@@ -57,15 +57,21 @@ node tools/test-english-visit.mjs <사진 폴더> [폭 높이]  # '놀러 가기
 node tools/test-english-visit2.mjs <사진 폴더> [폭 높이] # '놀러 가기' 둘째 묶음: 정원 덤불·집 가방·살롱 화장 색·요리 세기
 node tools/test-english-visit3.mjs <사진 폴더> [폭 높이] # '놀러 가기' 셋째 묶음(2~8단계): 블록 아홉·요리 과일과 간식·동물 돌보기·살롱 장신구·그림 색·마을 인사 (MAP=1 지도에서 '놀러 가기' 누르기만, PIECE=1 블록 낱말 날만, WEAR=1 인형 옷 날만, PARTY=1 그림 7일·잔치 날만, MEET=1 동물 방 4단계 1일·7단계 10일만)
 node tools/test-english-home.mjs <사진 폴더> [폭 높이]   # 집 앞마당 글자 블록을 눌러 영어 모험에 들어가기
-node tools/test-english-hunt.mjs <사진 폴더> [폭 높이]   # 영어 지도의 '듣고 찾아 피크닉': 듣고 찾기·두 번이면 반짝임·다른 모양으로 다시 찾기
-node tools/test-english-brush.mjs <사진 폴더> [폭 높이]  # 영어 지도의 '말하는 마법 붓': 들은 색 고르기·문지르기·톡톡·물감 끌기·마음대로
-node tools/test-english-theater.mjs <사진 폴더> [폭 높이] # 영어 지도의 '작은 극장': 카드로 문장 빈자리 채우기(누르기·끌기), 무대에 나오기
+node tools/test-english-hunt.mjs <사진 폴더> [폭 높이]   # 영어 놀이터의 '듣고 찾아 피크닉': 듣고 찾기·두 번이면 반짝임·다른 모양으로 다시 찾기
+node tools/test-english-brush.mjs <사진 폴더> [폭 높이]  # 영어 놀이터의 '말하는 마법 붓': 들은 색 고르기·문지르기·톡톡·물감 끌기·마음대로·사진 찍기
+node tools/test-english-theater.mjs <사진 폴더> [폭 높이] # 영어 놀이터의 '작은 극장': 카드로 문장 빈자리 채우기(누르기·끌기), 넷째는 말 틀 고르기, 무대에 나오기
 node tools/test-pet-wish.mjs <사진 폴더> [폭 높이]        # 동물 방 '하루의 펫 친구': 가만히 있으면 바라는 것(물·놀이·잠·밥)을 보이고 맞게 해 주기 (4분쯤)
 node tools/test-blocks-pet.mjs <사진 폴더> [폭 높이]      # 블록 따라 짓기 '동물 친구 집': 차례로 지으면 친구가 문으로 들어가 침대에서 잔다
 node tools/test-pet-show.mjs <사진 폴더> [폭 높이]        # 동물 방 재주 부리기의 '작은 공연': 칸 셋 채우기·빼기·짠 차례대로 공연·저장
 node tools/test-pet-bath.mjs <사진 폴더> [폭 높이]        # 동물 방 목욕: 흙 자국 문지르기, 톡톡 누르기만으로 거품·헹구기·수건
 node tools/test-blocks-wind.mjs <사진 폴더> [폭 높이]     # 블록 '바람 불기': 높고 가는 탑은 많이 흔들림(안 넘어짐)·센 바람·바람개비
-node tools/test-blocks-river.mjs <사진 폴더> [폭 높이]    # 블록 이어 짓기 '개울 건너기': 다리 없으면 물가에서 멈춤, 다리 놓으면 건너편 꽃까지
+node tools/test-blocks-river.mjs <사진 폴더> [폭 높이]    # 블록 이어 짓기 '개울 건너기': 다리 없으면 물가에서 멈춤, 짧은 판은 모자람, 알맞은 판·다리 놓으면 건너편 꽃까지
+node tools/test-blocks-town.mjs <사진 폴더> [폭 높이]     # 블록 이어 짓기 '마을 길 잇기': 길 돌 위로만 걷기, 끊긴 데서 멈춤, 꽃밭 다음 분수
+node tools/test-blocks-window.mjs <사진 폴더> [폭 높이]   # 블록 따라 짓기 '창문 수수께끼': 모양 맞추기·돌리기·햇빛, 마음대로 유리 색
+node tools/test-pet-rest.mjs <사진 폴더> [폭 높이]        # 동물 방 휴식집 꾸미기의 '둘러보기': 놓은 살림을 차례로 쓰고 침대로
+node tools/test-pet-tracks.mjs <사진 폴더> [폭 높이]      # 동물 방 '발자국 따라가기': 발자국 차례로 누르기·발자국 카드 고르기·덤불에서 나오기
+node tools/test-english-shop.mjs <사진 폴더> [폭 높이]    # 영어 놀이터 '영어로 주문하기': 세어 담고 종·손님 되어 주문·Thank you·마음대로
+node tools/test-english-story.mjs <사진 폴더> [폭 높이]   # 영어 놀이터 '이야기 속 영어 문': 문·공 찾기·표지판·끝 두 가지·내 말 카드
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
