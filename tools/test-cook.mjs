@@ -35,7 +35,7 @@ const ACT = {
     await p.sleep(200); return 'tap'
   },
 }
-const all = await p.js("[...document.querySelectorAll('.menu .card')].map(b=>b.ariaLabel)")
+const all = await p.js("[...document.querySelectorAll('.menu .card:not(.guestcard)')].map(b=>b.ariaLabel)") // 손님 과일 접시는 요리 단계가 없어서 test-guest.mjs 에서 본다
 for (const name of only.length ? only : all) {
   const t0 = Date.now(); let last = '', log = []
   await p.until("!!document.querySelector('.menu .card')"); await p.tap(`.menu [aria-label="${name}"]`); await p.sleep(400)
