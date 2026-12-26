@@ -1,0 +1,53 @@
+// 동물 방 '마음 읽기'(펫 친구의 마음 읽기)를 진짜 터치로: node tools/test-pet-mind.mjs <폴더> [폭 높이]
+// 놀아 주기 → 마음 읽기 → 잔치(풍선 펑, 깜짝) → 조용한 곳 → 다른 방법: 쓰다듬기(손가락으로 문지르기) → 그림책에 남기기(사진첩) → 다음
+// → 블록 탑 와르르(속상) → 같이 다시 쌓기 → 다음 → 처음 보는 친구(쑥스러움) → 공 굴리기 → 다음 → 끝 → 동물 방
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
+const p = await open('http://localhost:5190/', { w: W, h: H, out })
+const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`mind${W}_${n}`)
+const heard = (t, ms = 6000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))`, ms)
+const M = (k) => p.js(`window.mind.${k}`)
+const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel)})].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&Math.min(r.width,r.height)>=56})`)
+const ready = () => p.until('window.mind && !window.mind.busy', 15000)
+const mid = (sel) => p.js(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`)
+await p.until('!!window.game && game.getState().ready')
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:90,food:90,joy:60}:p)})")
+await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
+await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
+await p.tap('[aria-label="놀아 주기"]'); await p.until(`!!document.querySelector('[aria-label="마음 읽기"]')`, 4000)
+ok('놀이 고르기 단추(마음 읽기 포함)가 모두 화면 안에', await inView('.pets .foot .btn')); await shot('toys')
+await p.tap('[aria-label="마음 읽기"]'); await p.until('!!window.mind', 8000)
+// 1. 잔치: 풍선이 펑
+ok('잔치에서 풍선이 펑, 친구가 놀랐다고 몸짓을 말한다', await heard('깜짝 놀랐나 봐', 6000) && (await M('look')) === 'startle')
+await ready(); await p.sleep(400)
+ok('방법 그림 셋과 친구가 화면 안에', (await p.js("document.querySelectorAll('.mway').length")) === 3 && await inView('.mway, .mpet')); await shot('loud')
+await p.tap('[aria-label="조용한 곳에서 쉬기"]')
+ok('조용한 곳: 침대로 가서 편해진다', await heard('마음이 편해졌대', 4000) && (await M('look')) === 'sleep')
+await ready()
+ok('다른 방법도 해 보자고 한다 (좋고 나쁨 없이)', await heard('다른 방법도', 3000) && !(await heard('틀렸', 10)))
+await p.tap('[aria-label="다른 방법"]'); await p.sleep(500)
+await p.tap('[aria-label="옆에서 쓰다듬어 주기"]')
+ok('쓰다듬기: 손가락으로 쓰다듬어 달라고 한다', await heard('살살 쓰다듬어', 3000) && await p.js("!!document.querySelector('.mpet.rubme')")); await shot('rub')
+for (let i = 0; i < 8 && (await M('look')) === 'startle'; i++) { const [x, y] = await mid('.mpet'); await p.drag([x - 50, y - 20], [x + 50, y - 20], 10, 25); await p.sleep(150) }
+ok('문지르면 마음이 풀린다', await heard('무섭지 않대', 4000) && (await M('look')) === 'calm')
+await ready()
+ok('해 본 방법 둘이 표시된다', (await M('tried.length')) === 2)
+const n0 = await p.js("game.getState().s.photos.length")
+await p.tap('[aria-label="마음 그림책에 남기기"]')
+ok('사진기를 누르면 묻지 않고 사진첩에 한 장 (마음 그림책)', await p.until(`game.getState().s.photos.length===${n0 + 1} && game.getState().s.photos[0].of==='mind'`, 5000))
+ok('남긴 장이 옆에 보인다', await p.until("!!document.querySelector('.mbook img')", 3000)); await p.sleep(700); await shot('page')
+await p.tap('[aria-label="다음 장면"]')
+// 2. 블록 탑이 와르르
+ok('블록 탑이 무너져 속상한 몸짓', await heard('와르르', 6000) && (await M('look')) === 'sad' && await p.js("!!document.querySelector('.mtower.down')"))
+await ready(); await p.tap('[aria-label="같이 다시 쌓기"]')
+ok('같이 다시 쌓으면 탑이 다시 선다', await heard('더 높아졌어', 4000) && await p.js("!!document.querySelector('.mtower.up')")); await shot('build')
+await ready(); await p.tap('[aria-label="다음 장면"]')
+// 3. 처음 보는 친구
+ok('처음 보는 친구에 숨는다', await heard('숨었네', 6000) && (await M('look')) === 'hide')
+await ready(); await shot('shy'); await p.tap('[aria-label="공 굴려 주기"]')
+ok('공을 굴려 주면 친구 곁으로 간다', await heard('같이 놀고 싶어졌대', 4000) && (await M('look')) === 'near' && await p.js("!!document.querySelector('.mball')")); await shot('ball')
+await ready(); await p.tap('[aria-label="다음 장면"]')
+ok('세 마음을 다 만나면 칭찬한다', await heard('세 가지 마음', 5000)); await p.sleep(800); await shot('end')
+await p.tap('[aria-label="다 놀았어요"]')
+ok('다 놀면 동물 방으로 돌아온다', await p.until(`!!document.querySelector('[aria-label="놀아 주기"]')`, 8000))
+await p.close()

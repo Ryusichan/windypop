@@ -17,6 +17,7 @@ import { LIVE, Still } from '../core/still'
 import { Bed, Floor, ITEMS, Item, ItemArt, LISTS, PartArt, Rug, SPOTS, USE, Walls, type Tab } from './decor'
 import { PetFace } from './PetFace'
 import Tracks, { TracksIcon } from './Tracks'
+import Mind, { MindIcon } from './Mind'
 import { KINDS, PET_WEAR, PetModel, petVoice } from './PetModel'
 import { BED, BOWL, Brain, HIDES, TUB, type Mode, type Say, type Trick, type Use } from './brain'
 
@@ -188,7 +189,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   const home = s.petHome, [part, setPart] = useState<Tab>('wall'), [spot, setSpot] = useState(-1)
   const change = (f: (h: PetHome) => PetHome) => { edit((g) => { g.petHome = f(g.petHome) }); sfx.wear(); brain.stopTour(); setTouring(false); brain.cheer(0.9); award('room') }
   // ---- 휴식집 둘러보기 (D05): 놓은 물건을 친구가 차례로 찾아가 써 보고(방석에 눕기·장난감 놀이·천막에 쏙), 마지막엔 침대에서 쉰다
-  const [touring, setTouring] = useState(false), [tracks, setTracks] = useState(false)
+  const [touring, setTouring] = useState(false), [tracks, setTracks] = useState(false), [mind, setMind] = useState(false)
   const tour = () => {
     if (touring) return
     const list = home.items.map((w, i) => (w ? { p: SPOTS[i], how: USE[w.id] ?? 'look', k: w.id } : null)).filter((x): x is { p: V3; how: Use; k: string } => !!x)
@@ -361,13 +362,15 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
 
   const now = s.pets.find((p) => p.id === pet.id)!, dark = mode === 'sleep'
   // 발자국 따라 나들이 (D04): 마당에 나가 노는 2D 장면. 돌아오면 놀이 고르기로
+  // 펫 친구의 마음 읽기 (D06): 2D 장면 셋. 돌아오면 놀이 고르기로
+  if (mind) return <Mind back={() => { setMind(false); say('친구 마음을 잘 알아줬어! 또 뭐 하고 놀까?', 'You are kind!') }} />
   if (tracks) return <Tracks back={() => { setTracks(false); say('재미있었다! 또 뭐 하고 놀까?', 'That was fun!') }} />
   return <div className="room full pets" style={{ background: dark ? '#5d5580' : '#ffe4d6' }} onPointerDownCapture={() => { lastIn.current = Date.now() }}>
     <div className="stage"><Touch view={view} eye={eye} {...touch}><Stage3D fov={34} at={[0, 3, 9]}><Rig view={view} eye={eye} speed={4} /><Scene home={home} spot={mode === 'deco' && part === 'item' ? spot : -2} brain={brain} pet={now} mode={mode} foam={mode === 'bath' ? (wash === 2 ? 0 : suds) : 0} dark={dark} blanket={cover} puff={puff} kid={kid} /></Stage3D></Touch></div>
     <RoomBar back={mode === 'idle' ? undefined : () => go('idle', `${named(name)}랑 또 뭐 하고 놀까?`)}><div className="bars"><Ring v={now.food} c="#ffb48a">{ART.feed}</Ring><Ring v={now.clean} c="#8fd0f5">{ART.bath}</Ring><Ring v={now.joy} c="#ff9db5"><PetFace id={pet.id} shut={now.joy > 70} /></Ring></div></RoomBar>
     {mode === 'idle' && <>
       <div className="side left"><Btn label="친구 바꾸기" className={meet && s.pets.some((p) => unmet(p.id)) ? 'call' : ''} on onTap={() => { setPick(true); sfx.pop(); say('누구랑 놀까?', 'Who shall we play with?') }}><PetFace id={pet.id} /></Btn></div>
-      <div className="foot">{toys ? <>{TOYS.filter((t) => now.love >= t[3]).map(([m, ko, en]) => <Btn key={m} label={ko.split('!')[0]} className={quest?.toy === m || (m === 'dance' && want('dance')) || (m === 'ball' && want('play')) ? 'big call' : 'big'} onTap={() => { go(m, ko, en); const q = quest?.trick; if (m === 'trick' && q && (TRICKS.find((t) => t.k === q)?.love ?? 99) <= me().love) setTimeout(() => showDemo(q), 2600) }}>{ART[m === 'ball' ? 'play' : m]}</Btn>)}<Btn label="발자국 따라가기" className="big" onTap={() => { sfx.pop(); setToys(false); setTracks(true) }}><TracksIcon /></Btn></> : <>
+      <div className="foot">{toys ? <>{TOYS.filter((t) => now.love >= t[3]).map(([m, ko, en]) => <Btn key={m} label={ko.split('!')[0]} className={quest?.toy === m || (m === 'dance' && want('dance')) || (m === 'ball' && want('play')) ? 'big call' : 'big'} onTap={() => { go(m, ko, en); const q = quest?.trick; if (m === 'trick' && q && (TRICKS.find((t) => t.k === q)?.love ?? 99) <= me().love) setTimeout(() => showDemo(q), 2600) }}>{ART[m === 'ball' ? 'play' : m]}</Btn>)}<Btn label="발자국 따라가기" className="big" onTap={() => { sfx.pop(); setToys(false); setTracks(true) }}><TracksIcon /></Btn><Btn label="마음 읽기" className="big" onTap={() => { sfx.pop(); setToys(false); setMind(true) }}><MindIcon /></Btn></> : <>
         <Btn label="밥 주기" className={now.food < 45 || want('feed') || want('milk') || wg('밥 주기') ? 'big call' : 'big'} onTap={() => go('feed', '무엇을 먹고 싶을까? 그릇에 담아 줘!', 'What shall we eat?')}>{ART.feed}</Btn><Btn label="목욕하기" className={now.clean < 45 || want('bath') ? 'big call' : 'big'} onTap={() => { setMud(MUD.map(() => 1)); go('bath', '목욕하자! 어? 흙이 묻었네. 거품으로 문질문질 닦아 줘!', WASH[0][2]) }}>{ART.bath}</Btn><Btn label="놀아 주기" className={now.joy < 45 || quest || want('play') || want('dance') || wg('놀아 주기') ? 'big call' : 'big'} onTap={() => { setToys(true); say('무슨 놀이 할까?', "Let's play!") }}>{ART.play}</Btn><Btn label="재우기" className={want('sleep') || wg('재우기') ? 'big call' : 'big'} onTap={() => go('sleep', '잘 시간이야. 침대로 가자.', 'Bedtime!')}>{ART.sleep}</Btn><Btn label="꾸미기" className={want('dress') ? 'big call' : 'big'} onTap={() => { setWear(null); go('dress', `${named(name)}를 예쁘게 꾸며 줄까?`, "Let's dress up!") }}>{ART.dress}</Btn></>}</div>
       <Btn label="사진 찍기" className="snap cam" onTap={snap}><CameraIcon /></Btn>{!toys && <Btn label="방 꾸미기" className="cam up" onTap={() => { setSpot(-1); go('deco', '방을 예쁘게 꾸며 볼까?', "Let's decorate!") }}>{ART.deco}</Btn>}</>}
     {mode === 'deco' && <><div className="side left decotabs">{([['wall', '벽지'], ['floor', '바닥'], ['rug', '깔개'], ['bed', '침대'], ['item', '물건 놓기']] as [Tab, string][]).map(([k, n]) => <Btn key={k} label={n} on={part === k} onTap={() => { setPart(k); say(n + '!') }}>{k === 'item' ? <ItemArt id="bear" c="brown" /> : <PartArt part={k} id={home[k].id} c={home[k].c} />}</Btn>)}</div>

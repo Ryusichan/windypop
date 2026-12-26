@@ -38,10 +38,16 @@ export async function boardShot(el: HTMLElement, W = 1200): Promise<Blob | null>
   g.fillStyle = '#fdeee4'; g.fillRect(0, 0, c.width, c.height)
   // 겹침 차례: 배경이 맨 아래, 나머지는 놓인 것(.sthing·.sdeco)의 z-index 순서
   const z = (n: Element) => (n.classList.contains('sbg') ? -1 : +getComputedStyle(n.closest('.sthing, .sdeco') ?? n).zIndex || 0)
-  const all = [...el.querySelectorAll<HTMLImageElement | SVGSVGElement>('img, svg')].filter((n) => !n.parentElement?.closest('svg')).map((n, i) => ({ n, i, z: z(n) })).sort((a, b) => a.z - b.z || a.i - b.i)
+  const all = [...el.querySelectorAll<HTMLImageElement | SVGSVGElement | HTMLElement>('img, svg, em.sblink')].filter((n) => !n.parentElement?.closest('svg')).map((n, i) => ({ n, i, z: z(n) })).sort((a, b) => a.z - b.z || a.i - b.i)
   for (const { n } of all) {
     const b = n.getBoundingClientRect()
     if (b.width < 1 || b.height < 1) continue
+    // 눈 깜박이는 동물(.sblink)은 세 칸 그림의 첫 칸(눈 뜬 모습)을 그린다
+    if (n instanceof HTMLElement && !(n instanceof HTMLImageElement)) {
+      const src = /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(n).backgroundImage)?.[1], sp = src ? await load(src) : null
+      if (sp) g.drawImage(sp, 0, 0, sp.naturalWidth / 3, sp.naturalHeight, (b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k)
+      continue
+    }
     const im = n instanceof HTMLImageElement ? (n.complete && n.naturalWidth ? n : null) : (await tinted(n, b.width, b.height)) ?? (await svgImage(n, b.width, b.height))
     if (!im) continue
     // 꽉 채우는 배경(object-fit: cover)은 화면처럼 object-position 자리에서 잘라 그린다

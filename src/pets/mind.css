@@ -1,0 +1,49 @@
+/* 펫 친구의 마음 읽기 (Mind.tsx): 배경과 살림·친구는 4:3 판(.mlay) 하나에 묶는다. 배경 그림은 2:1 이라 판의 150% 너비. 살림은 바닥(세로 65% 아래)에 발을 딛는다 */
+.mindroom { overflow: hidden; background: #f3d9c0; }
+.mindroom .mbox { position: absolute; inset: 0; container-type: size; overflow: hidden; }
+.mindroom .mlay { --w: min(max(100cqw, 133.334cqh), 178cqh); position: absolute; width: var(--w); height: calc(var(--w) * .75); left: calc((100cqw - var(--w)) / 2); top: calc(min(0px, 100cqh - var(--w) * .75) * .7); }
+.mindroom .mlay > img.sbg { position: absolute; top: 0; left: -25%; width: 150%; height: 100%; max-width: none; }
+.mindroom .mlay img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
+/* 침대(왼쪽), 탁자(오른쪽): 발 밑이 기준 */
+.mindroom .mbed { position: absolute; left: 21%; top: 78%; width: 28%; aspect-ratio: 4 / 3; transform: translate(-50%, -100%); z-index: 10; }
+.mindroom .mtable { position: absolute; left: 80%; top: 80%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -100%); z-index: 10; }
+.mindroom .mballoon { position: absolute; width: 42%; aspect-ratio: 1 / 1.6; bottom: 62%; } .mindroom .mballoon.a { left: 4%; } .mindroom .mballoon.b { left: 50%; bottom: 68%; animation: mbob 2.6s ease-in-out infinite; }
+.mindroom .mgift { position: absolute; left: 56%; bottom: 58%; width: 32%; aspect-ratio: 1; }
+.mindroom .mpop { position: absolute; left: 50%; bottom: 74%; width: 46%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #ffd16688 20% 40%, transparent 42%), repeating-conic-gradient(#ff9fb9 0 8deg, transparent 8deg 30deg); -webkit-mask: radial-gradient(circle, #000 0 70%, transparent 71%); animation: mpop .6s ease-out both; }
+.mindroom .mtower { position: absolute; left: 66%; top: 80%; width: 13%; aspect-ratio: 100 / 160; transform: translate(-50%, -100%); z-index: 12; } .mindroom .mtower svg { width: 100%; height: 100%; display: block; }
+.mindroom .mtower.up { animation: mrise .6s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 100%; }
+.mindroom .mfriend { position: absolute; left: 80%; top: 82%; width: 17%; aspect-ratio: 1 / 1.6; transform: translate(-50%, -100%); z-index: 14; } .mindroom .mfriend.come { animation: mcome .9s ease-out both; }
+.mindroom .mball { position: absolute; left: 70%; top: 86%; width: 7%; aspect-ratio: 1; transform: translate(-50%, -100%); z-index: 16; animation: mroll 1.2s ease-out both; }
+/* 동물 친구: 자리를 옮길 때 걸어가듯 미끄러진다. 몸짓으로 마음을 보인다 (얼굴은 그대로) */
+.mindroom .mpet { position: absolute; width: 17%; min-width: 72px; aspect-ratio: 1; transform: translate(-50%, -100%); z-index: 20; transition: left .9s ease-in-out, top .9s ease-in-out; touch-action: none; cursor: pointer; }
+.mindroom .mpet > .sblink { transform-origin: 50% 100%; }
+.mindroom .mpet.startle > .sblink { animation: sblink var(--t, 4s) step-end infinite, mshiver .18s linear infinite; }
+.mindroom .mpet.sad > .sblink { transform: rotate(-10deg) translateY(8%) scaleY(.9); }
+.mindroom .mpet.hide { z-index: 8; } .mindroom .mpet.hide > .sblink { transform: translateY(26%) scale(.86); }
+.mindroom .mpet.calm > .sblink, .mindroom .mpet.near > .sblink, .mindroom .mpet.play > .sblink { animation: sblink var(--t, 4s) step-end infinite, mhop .8s ease-in-out 2; }
+.mindroom .mpet.sleep { z-index: 11; } .mindroom .mpet.sleep > .sblink { transform: rotate(-8deg) scale(.82); }
+.mindroom .mpet.rubme { box-shadow: 0 0 0 6px #ffd16688; border-radius: 50%; animation: mglow 1.1s ease-in-out infinite; }
+/* 마음 신호: 머리 위 작은 물결 (말 대신 그림) */
+.mindroom .mcue { position: absolute; right: 8%; top: 0; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px #a8604033; }
+.mindroom .mcue::after { content: ''; position: absolute; inset: 22%; background: #ff9fb9; -webkit-mask: radial-gradient(circle at 50% 80%, #000 0 14%, transparent 15%), linear-gradient(#000, #000) 50% 10% / 18% 50% no-repeat; }
+.mindroom .mfill { position: absolute; left: 10%; right: 10%; bottom: -10%; height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ff9fb9 calc(var(--p) * 100%), #fff calc(var(--p) * 100%)); box-shadow: 0 2px 6px #a8604033; }
+.mindroom .mend { position: absolute; left: 50%; top: 82%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -100%); animation: mhop .8s ease-in-out 3; }
+/* 방법 셋 (그림 카드) */
+.mindroom .mways { position: absolute; left: 50%; bottom: calc(14px + var(--sb)); transform: translateX(-50%); display: flex; gap: clamp(12px, 3vmin, 28px); z-index: 50; }
+.mindroom .mway { width: clamp(84px, 16vmin, 140px); height: clamp(84px, 16vmin, 140px); padding: 10px; border-radius: 26px; background: #fffdf8; animation: mpopin .4s both; }
+.mindroom .mway > * { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.mindroom .mway.tried { box-shadow: 0 0 0 4px #a8e0bb, 0 5px 0 #f0dfd3; }
+/* 이번에 남긴 그림책 장 */
+.mindroom .mbook { position: absolute; left: calc(14px + var(--sl)); bottom: calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 6px; z-index: 40; pointer-events: none; }
+.mindroom .mbook img { width: 76px; border: 4px solid #fff; border-radius: 8px; box-shadow: 0 4px 10px #a8604033; animation: mpopin .4s both; }
+@keyframes mbob { 50% { transform: translateY(-6%); } }
+@keyframes mpop { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@keyframes mshiver { 25% { transform: translateX(-2%); } 75% { transform: translateX(2%); } }
+@keyframes mhop { 50% { transform: translateY(-14%); } }
+@keyframes mglow { 50% { box-shadow: 0 0 0 12px #ffd16644; } }
+@keyframes mrise { from { transform: translate(-50%, -100%) scaleY(.2); } }
+@keyframes mcome { from { left: 104%; } }
+@keyframes mroll { from { left: 96%; transform: translate(-50%, -100%) rotate(-360deg); } }
+@media (max-height: 480px) { .mindroom .mway { width: 76px; height: 76px; padding: 6px; } .mindroom .mbook { flex-direction: row; } .mindroom .mbook img { width: 60px; } }
+@media (prefers-reduced-motion: reduce) { .mindroom .mpet > .sblink, .mindroom .mpet.rubme, .mindroom .mballoon.b { animation: none !important; } }
+@keyframes mpopin { from { transform: scale(.6); } }
