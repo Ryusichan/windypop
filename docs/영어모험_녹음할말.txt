@@ -1507,3 +1507,62 @@ Let's put on a show!
 Three is full!
 Showtime!
 What a show!
+
+# 2026-12-26 영어로 주문하기 (Shop.tsx). 주문은 통째로, 복수형을 조각으로 붙이지 않는다
+Two apples, please.
+Three bananas, please.
+One orange and two strawberries, please.
+One apple, please.
+Three strawberries, please.
+Two bananas, please.
+Two oranges, please.
+Three apples, please.
+One banana and one apple, please.
+Two apples! Thank you!
+Three bananas! Thank you!
+One orange and two strawberries! Thank you!
+One!
+Two!
+Three!
+Four!
+Five!
+Six!
+Here you are!
+Thank you!
+You're welcome!
+An empty plate!
+Listen again!
+Welcome to the fruit shop! Listen to the order, put the fruit on the plate, and ring the bell.
+Now you are the guest! Pick an order card.
+Pick another order!
+Now fill the plate any way you like! Ring the bell to hear it. Tap the green button when you finish.
+The plate is full! Ring the bell.
+(마음대로 담기의 종: 접시에 있는 것을 말한다. 예) One apple and one orange! / Two bananas! 같은 조합이 많아 기기 목소리로 둔다)
+
+# 2026-12-26 이야기 속 영어 문 (Story.tsx)
+Let's open a story door! Listen to your friend.
+Open the blue door.
+Red!
+Meow! Hello!
+I see a dog!
+Woof! Hello!
+Woof!
+The dog wants to play!
+Find the ball.
+Hat!
+Book!
+A ball! Thank you!
+Where shall we go? Tap a sign.
+Where shall we go?
+To the castle!
+To the house!
+We have a picnic at the castle!
+We are home. Let's eat cake!
+An apple!
+Cake! Yummy!
+
+# 2026-12-26 영어 놀이터 · 동물 방 휴식집 둘러보기
+Pick a game!
+Let's look around!
+To my bed!
+I love my room!

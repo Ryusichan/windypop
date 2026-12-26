@@ -15,6 +15,7 @@ import Hunt from './Hunt'
 import Brush from './Brush'
 import Theater from './Theater'
 import Shop from './Shop'
+import Story from './Story'
 import './english.css'
 
 
@@ -32,7 +33,7 @@ const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{
 /** 복습 날의 그림: 그날 다시 만나는 낱말 하나 (날마다 다르게). 복습 날이 모두 같은 바구니라 가려볼 수 없었다 */
 const again = (d: Day) => { const pool = [...d.wordIds, ...(d.reviewWordIds ?? [])].filter((w) => PICS[w]); return pool.length ? PICS[pool[(d.day * 5) % pool.length]] : null }
 export default function English() {
-  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop'>('map'), [day, setDay] = useState<Day | null>(null)
+  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop' | 'story'>('map'), [day, setDay] = useState<Day | null>(null)
   const next = nextDay(e)
   // 보여 줄 단계: 하던 날이나 다음에 하면 좋은 날이 있는 단계부터. 잠긴 단계는 없어서 화살표로 어느 단계든 간다
   const [lv, setLv] = useState(() => Math.max(0, LEVELS.findIndex((l) => l.days.some((d) => d.id === (e.at?.day ?? next?.id))))), level = LEVELS[lv]
@@ -48,8 +49,9 @@ export default function English() {
   if (view === 'brush') return <Brush back={toYard} />
   if (view === 'theater') return <Theater back={toYard} />
   if (view === 'shop') return <Shop back={toYard} />
+  if (view === 'story') return <Story back={toYard} />
   if (view === 'yard') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="eyard">
-    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', <BrushIcon />], ['theater', '작은 극장', <TheaterIcon />], ['shop', '영어로 주문하기', <ShopIcon />]] as const).map(([v, label, icon]) =>
+    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', <BrushIcon />], ['theater', '작은 극장', <TheaterIcon />], ['shop', '영어로 주문하기', <ShopIcon />], ['story', '이야기 속 영어 문', <Door />]] as const).map(([v, label, icon]) =>
       <button key={v} type="button" className="card eyardk" aria-label={label} onClick={() => { sfx.pop(); setView(v) }}>{icon}</button>)}
   </div></div>
   if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">
