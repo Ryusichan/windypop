@@ -23,6 +23,7 @@ const ROOMS = {
   art: lazy(() => import('./art/Art')),
   salon: lazy(() => import('./salon/Salon')),
   english: lazy(() => import('./english/English')),
+  think: lazy(() => import('./think/Think')), // 생각 놀이터 (반짝이 길)
   parent: lazy(() => import('./album/Parent')),
 }
 // 영어 모험에서 놀러 왔을 때만 내려받는다 (낱말 그림이 잠깐 뜬다)
