@@ -1,0 +1,27 @@
+/* 창문 뒤의 수수께끼 (Window.tsx): 위는 벽, 아래는 바닥. 창틀은 벽 가운데, 블록 카드는 아래, 돌리기는 창 옆 */
+.windowroom { overflow: hidden; background: #ffe7d6; }
+.windowroom .wwall { position: absolute; inset: 0 0 32% 0; background: repeating-linear-gradient(90deg, #ffe7d6 0 46px, #ffe0cc 46px 92px); }
+.windowroom .wfloor { position: absolute; inset: 68% 0 0 0; background: linear-gradient(#f1cfa8, #e9c093); box-shadow: inset 0 6px 0 #fff5e8; }
+.windowroom .wone { position: absolute; left: 50%; top: 40%; width: min(44vh, 34vw); aspect-ratio: 1; transform: translate(-50%, -50%); }
+.windowroom .wframe { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 8px #a8604033); }
+.windowroom .wpiece { transform-origin: 50px 50px; transform-box: view-box; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); animation: epopw .3s both; }
+.windowroom .wpiece.bad { animation: wbad .5s ease-in-out; }
+.windowroom .wshine { animation: wshine 1.2s ease-in-out infinite alternate; }
+.windowroom .wlight { position: absolute; left: 50%; top: 80%; width: min(56vh, 42vw); height: min(14vh, 11vw); transform: translate(-50%, -50%) skewX(-24deg); opacity: .75; filter: blur(2px); animation: wlight .8s both; pointer-events: none; }
+.windowroom .wturn { position: absolute; left: calc(50% + min(22vh, 17vw) + 24px); top: 40%; transform: translateY(-50%); }
+.windowroom .wtray { position: absolute; left: 50%; bottom: calc(14px + var(--sb)); transform: translateX(-50%); width: auto; max-width: 92vw; background: #fff8eccc; border-radius: 28px; padding: clamp(8px, 1.4vmin, 14px); }
+.windowroom .wtray .cards { display: flex; gap: clamp(10px, 2vmin, 20px); overflow: visible; }
+.windowroom .wtray .card { width: clamp(76px, 14vmin, 124px); height: clamp(76px, 14vmin, 124px); padding: 6px; }
+.windowroom .wtray .card img { width: 100%; height: 100%; object-fit: contain; }
+.windowroom .wdots { position: absolute; right: calc(18px + var(--sr)); top: calc(var(--b) + 26px + var(--st)); display: flex; gap: 8px; }
+.windowroom .wdots i { width: 16px; height: 16px; border-radius: 50%; background: #f3dcc8; } .windowroom .wdots i.on { background: #ffd866; } .windowroom .wdots i.now { background: #ffb3c7; }
+.windowroom .wall5 { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); display: flex; gap: clamp(12px, 3vw, 34px); }
+.windowroom .wsmall { width: clamp(80px, min(20vh, 15vw), 170px); aspect-ratio: 1; padding: 0; border: 0; background: none; }
+.windowroom .wfloor5 { position: absolute; left: 50%; top: 82%; transform: translate(-50%, -50%) skewX(-24deg); display: flex; gap: clamp(12px, 3vw, 34px); opacity: .7; filter: blur(1.5px); pointer-events: none; }
+.windowroom .wfloor5 svg { width: clamp(80px, min(20vh, 15vw), 170px); height: clamp(24px, 6vh, 50px); }
+@keyframes wbad { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes epopw { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wshine { from { opacity: .15; } to { opacity: .55; } }
+@keyframes wlight { from { opacity: 0; } to { opacity: .75; } }
+@media (max-height: 480px) { .windowroom .wone { top: 38%; width: min(40vh, 30vw); } .windowroom .wtray { left: auto; right: calc(10px + var(--sr)); transform: none; bottom: calc(6px + var(--sb)); padding: 6px; } .windowroom .wtray .card { width: 70px; height: 70px; } .windowroom .wone { left: 42%; } .windowroom .wturn { left: calc(42% + min(20vh, 15vw) + 18px); } .windowroom .wlight { left: 40%; top: 82%; } }
+@media (prefers-reduced-motion: reduce) { .windowroom .wshine, .windowroom .wpiece { animation: none; } }

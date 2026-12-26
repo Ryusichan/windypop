@@ -20,6 +20,7 @@ import { PLANS, STARTS, THEMES, type Plan } from './plans'
 import { buildKey, usePic } from './pic'
 import { Blocks, Ghost, Land, Pick, Sway, windy } from './World'
 import { Explore, type Guide } from './Explore'
+import Window, { WindowCardArt } from './Window'
 
 const One = ({ k, c }: { k: string; c?: string }) => { const b = useMemo<Block[]>(() => [{ k, x: 0, y: 0, z: 0, r: 0, c: c ?? SHAPES[k].c }], [k, c]), u = usePic(`s${k}.${c ?? ''}`, b); return u ? <img src={u} alt="" draggable={false} /> : null }
 export const BuildPic = ({ id, blocks, w = 300, h = 240 }: { id: string; blocks: Block[]; w?: number; h?: number }) => { const u = usePic(id, blocks, w, h); return u ? <img src={u} alt="" draggable={false} /> : null }
@@ -33,6 +34,8 @@ export default function Kingdom() {
   const [now, setNow] = useState<{ b: Build; play: boolean } | null>(() => { const play = !!arg?.startsWith('play:'), b = s.builds.find((x) => x.id === (play ? arg!.slice(5) : arg)); return b ? { b, play } : null })
   useEffect(() => { if (!now) say('어느 나라에 지어 볼까? 골라 봐!', 'Where shall we build?') }, [!now])
   const [tab, setTab] = useState<Tab>(() => (arg === 'plan' || arg === 'start' ? arg : 'free'))
+  const [puzzle, setPuzzle] = useState(false)
+  if (puzzle) return <Window back={() => setPuzzle(false)} />
   if (now) return <Editor key={now.b.id} first={now.b} play={now.play} back={() => setNow(null)} />
   const open = (b: Build, line: string, en: string) => { sfx.pop(); say(line, en); setNow({ b, play: false }) }
   // 한 번에 한 묶음만 보여 준다 (고를 것이 너무 많으면 아이가 헤맨다): 마음대로 · 따라 짓기 · 이어 짓기
@@ -45,6 +48,8 @@ export default function Kingdom() {
     <div className="menu">
       {tab === 'free' && Object.entries(THEMES).map(([k, t]) => <button key={k} className="card land" style={{ background: `linear-gradient(${t.sky} 55%, ${t.land} 55%)` }} aria-label={t.name[0]} onClick={() => open(create(k), `${t.name[0]}에 마음대로 지어 보자!`, t.name[1])}><ThemePic k={k} /></button>)}
       {tab === 'plan' && Object.entries(PLANS).map(([k, p]) => <PlanCard key={k} id={'plan' + k} p={p} onTap={() => open(create(p.theme, [], k), `${p.name[0]}! 반짝이는 자리에 똑같이 놓아 보자!`, p.name[1])} />)}
+      {/* 창문 뒤의 수수께끼 (B04): 블록의 면과 창 모양 맞추기 */}
+      {tab === 'plan' && <button className="card" aria-label="창문 수수께끼" style={{ background: '#fff3e8' }} onClick={() => { sfx.pop(); setPuzzle(true) }}><WindowCardArt /></button>}
       {tab === 'start' && Object.entries(STARTS).map(([k, p]) => <PlanCard key={k} id={'start' + k} p={p} onTap={() => k === 'river' ? open(create(p.theme, p.blocks, 'river'), '개울 건너편에 꽃이 피었어! 동물 친구가 건너갈 수 있게 다리를 놓아 줘.', 'Build a bridge!') : k === 'town' ? open(create(p.theme, p.blocks, 'town'), '동물 친구가 꽃밭에 가고 싶대! 꽃을 밟지 않게 길 돌을 놓아서 길을 이어 줘.', 'Build a path to the flowers!') : open(create(p.theme, p.blocks), `${p.name[0]}이야. 네가 이어서 지어 줄래?`, p.name[1])} />)}
       {tab === 'free' && s.builds.length > 0 && <i className="rule" />}
       {tab === 'free' && [...s.builds].sort((a, b) => b.at - a.at).map((b) => <button key={b.id} className="card" aria-label="내가 지은 것" style={{ background: THEMES[b.theme]?.sky }} onClick={() => open(b, '네가 지은 거네! 더 꾸며 볼까?', 'You built this!')}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button>)}
