@@ -98,11 +98,22 @@ if (part('MEET')) {
   await shot('meet')
   ok(`동물 만나기: 강아지·고양이·유니콘을 처음 만날 때마다 영어로 (${marks(m)})`, m.length === 3 && m.every(Boolean) && (await p.js('window.met.length')) === 3)
   ok('동물 만나기: 셋 다 만나면 "So cute!"를 이어서 말하고, 더는 반짝이지 않는다', await heard('A puppy, a kitten, and a unicorn! So cute!', 3000) && !(await glow('친구 바꾸기')))
+  // 7단계 10일(go to bed·wake up·get dressed): 재우기 → 이불 → 톡 깨우기 → 꾸미기에서 하나 입히기
+  await room('pets', 'L07D10'); await settle()
+  ok('동물 하루: 재우고 깨우고 옷도 입혀 주자고 말한다', await heard('자는 친구를 톡 눌러 깨우고', 6000))
+  ok('동물 하루: 재우기·꾸미기가 반짝인다', await glow('재우기') && await glow('꾸미기'))
+  const d = []; await p.sleep(1500)
+  await p.tap('[aria-label="재우기"]'); await p.until("!!document.querySelector('[aria-label=\"이불\"]')", 60000); await fresh(); await p.tap('[aria-label="이불"]'); await p.until('brain.step===4', 40000)
+  d.push(await heard('Go to bed! Good night!', 5000)); await p.sleep(1500)
+  await fresh(); await p.tap(await p.where(...(await p.js('[brain.m.p[0],brain.m.p[1]+.55,brain.m.p[2]]')))); d.push(await heard('Wake up! Good morning!', 4000)); await p.sleep(1500)
+  await p.tap('[aria-label="꾸미기"]'); await p.sleep(1500); await fresh(); await p.tap('[aria-label="왕관"]')
+  d.push(await heard('Get dressed! Looking good! Go to bed, wake up, and get dressed!', 4000)); await shot('day')
+  ok(`동물 하루: 잠들면·깨면·입히면 영어로, 다 하면 이어서 (${marks(d)})`, d.every(Boolean))
 }
 if (only && only !== 'MAP') process.exit(0)
 
 // 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지
-const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village'], ['L05D07', 'art'], ['L05D09', 'blocks'], ['L08D02', 'party'], ['L08D03', 'party'], ['L04D01', 'pets']]
+const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village'], ['L05D07', 'art'], ['L05D09', 'blocks'], ['L08D02', 'party'], ['L08D03', 'party'], ['L04D01', 'pets'], ['L07D10', 'pets']]
 const went = []
 for (const [d, r] of MAPS) {
   await p.js("game.getState().go('home')"); await p.sleep(600)
