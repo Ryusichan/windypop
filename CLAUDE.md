@@ -64,6 +64,8 @@ node tools/test-pet-wish.mjs <사진 폴더> [폭 높이]        # 동물 방 '�
 node tools/test-blocks-pet.mjs <사진 폴더> [폭 높이]      # 블록 따라 짓기 '동물 친구 집': 차례로 지으면 친구가 문으로 들어가 침대에서 잔다
 node tools/test-pet-show.mjs <사진 폴더> [폭 높이]        # 동물 방 재주 부리기의 '작은 공연': 칸 셋 채우기·빼기·짠 차례대로 공연·저장
 node tools/test-pet-bath.mjs <사진 폴더> [폭 높이]        # 동물 방 목욕: 흙 자국 문지르기, 톡톡 누르기만으로 거품·헹구기·수건
+node tools/test-blocks-wind.mjs <사진 폴더> [폭 높이]     # 블록 '바람 불기': 높고 가는 탑은 많이 흔들림(안 넘어짐)·센 바람·바람개비
+node tools/test-blocks-river.mjs <사진 폴더> [폭 높이]    # 블록 이어 짓기 '개울 건너기': 다리 없으면 물가에서 멈춤, 다리 놓으면 건너편 꽃까지
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
