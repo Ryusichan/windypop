@@ -70,6 +70,9 @@ node tools/test-blocks-town.mjs <사진 폴더> [폭 높이]     # 블록 이어
 node tools/test-blocks-window.mjs <사진 폴더> [폭 높이]   # 블록 따라 짓기 '창문 수수께끼': 모양 맞추기·돌리기·햇빛, 마음대로 유리 색
 node tools/test-pet-rest.mjs <사진 폴더> [폭 높이]        # 동물 방 휴식집 꾸미기의 '둘러보기': 놓은 살림을 차례로 쓰고 침대로
 node tools/test-pet-tracks.mjs <사진 폴더> [폭 높이]      # 동물 방 '발자국 따라가기': 발자국 차례로 누르기·발자국 카드 고르기·덤불에서 나오기
+node tools/test-pet-mind.mjs <사진 폴더> [폭 높이]        # 동물 방 '마음 읽기': 놀람·속상함·쑥스러움 장면, 도와줄 방법 고르기·쓰다듬기(문지르기)·마음 그림책 사진
+node tools/test-blocks-look.mjs <사진 폴더> [폭 높이]     # 블록 따라 짓기 '그림 보고 짓기': 앞·옆 그림 카드만 보고 짓기, 맞은 조각이 카드에서 진해짐, 색은 달라도 됨
+node tools/test-english-author.mjs <사진 폴더> [폭 높이]  # 영어 놀이터 '그림책 작가': 주인공·세 장·배경·물건·문장 고르기·장 더하기·끌어 차례 바꾸기·읽기·책꽂이·치우기
 node tools/test-english-shop.mjs <사진 폴더> [폭 높이]    # 영어 놀이터 '영어로 주문하기': 세어 담고 종·손님 되어 주문·Thank you·마음대로
 node tools/test-english-story.mjs <사진 폴더> [폭 높이]   # 영어 놀이터 '이야기 속 영어 문': 문·공 찾기·표지판·끝 두 가지·내 말 카드
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
