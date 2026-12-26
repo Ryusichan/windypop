@@ -2,15 +2,15 @@
 // 그림은 public/salon 에 있고, 자리는 fit.json (tools/salon-fit.py 가 만든다). 모든 그림이 1000×1300 한 틀에 맞춰져 있다.
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { award, edit, go, keepPhoto, useGame } from '../core/store'
-import type { Look, Mark } from '../core/types'
+import type { Look, Makeup, Mark } from '../core/types'
 import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, Hand, NextIcon, RoomBar } from '../core/ui'
+import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, Hand, NextIcon, RoomBar, UndoIcon } from '../core/ui'
 import { svgImage } from '../doll/paper'
 import { FITS, HAIR_FIX as FIXES, SLEEVE, armOver, armTurn, bodyOf, boxOf, hands, shoulderZones, torsoBand } from './place'
 import { SCENE_BOX, Scene, Vanity, type SceneId } from './scenes'
 import './sparkle.css'
-import { MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat, onEye, onFace, paintZone, PEN, toRef, type MkCat } from './makeup'
+import { MK, MakeupPic, MkThumb, StickerArt, drawMakeup, mkCat, mkColor, onEye, onFace, paintZone, PEN, SIZES, toRef, type MkCat } from './makeup'
 const isStk = (id: string) => /^a\d\d$/.test(id) // 얼굴 스티커(그림) 카드
 
 const SRC = import.meta.env.BASE_URL + 'salon/'
@@ -361,8 +361,15 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   // 화장 도구(아래 줄에서 고른 것)와, 도구마다 마지막에 쓴 색
   const [mcat, setMcat] = useState<MkCat | 'x' | null>(null), lastC = useRef<Record<string, string>>({})
   const [live, setLive] = useState<Mark | null>(null)
-  const cur = useRef<{ m: Mark; q: number[]; t: number; timer: number; said?: boolean; mv?: number; o?: number[] } | null>(null), lookRef = useRef(look); lookRef.current = look
+  const cur = useRef<{ m: Mark; q: number[]; t: number; timer: number; said?: boolean; mv?: number; o?: number[]; was?: Makeup } | null>(null), lookRef = useRef(look); lookRef.current = look
   const catOf = (t: string) => (t === 'x' ? 'x' : mkCat(t).cat) as MkCat | 'x'
+  // 붓 크기 (작게·보통·크게, 입술·눈·볼·반짝이)와 되돌리기 (한 번 칠한 것·붙인 것·옮긴 것·지운 것 단위로 20번까지)
+  const [size, setSize] = useState(1), hist = useRef<(Makeup | undefined)[]>([]), [, setHistN] = useState(0)
+  const remember = (mk: Makeup | undefined) => { hist.current = [...hist.current.slice(-19), mk]; setHistN(hist.current.length) }
+  const undoMk = () => { if (!hist.current.length) return; const mk = hist.current.pop(); setHistN(hist.current.length); save({ ...lookRef.current, mk }); sfx.pop() }
+  const sizeUp = () => { const n = (size + 1) % 3; setSize(n); sfx.pop(); say(...([['작은 붓!', 'Small brush!'], ['보통 붓!', 'Medium brush!'], ['큰 붓!', 'Big brush!']] as [string, string][])[n]) }
+  // 손끝에 가려지지 않게: 손가락으로 칠할 때는 손끝보다 조금 위(TIP 화면 px)에 칠해지고, 따라오는 도구도 그 자리에 있다
+  const at = (e: PointerEvent) => (e.pointerType === 'touch' && tool && 'lbygx'.includes(catOf(tool)) ? { clientX: e.clientX, clientY: e.clientY - TIP } : e)
   const inPaint = (t: string, q: number[]) => { const [x, y, w, h] = paintZone(catOf(t), lookRef.current); if (!(q[0] > x && q[0] < x + w && q[1] > y && q[1] < y + h)) return false
     const c = catOf(t); return c === 'l' || c === 'y' || c === 'x' || onFace(lookRef.current, q[0], q[1], c === 'a' || c === 's' ? PEN.a * 0.4 : 0) } // 볼터치·반짝이·스티커는 얼굴 안에만
   const enMk = EN_MK[useGame((g) => g.arg) ?? ''], [mkUsed, setMkUsed] = useState<string[]>([])
@@ -385,7 +392,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     pickTool(c === 'x' ? 'x' : want ?? lastC.current[c] ?? MK.find((m) => m.cat === c)!.list[0][0])
   }
   const addPt = (q: number[]) => { const c = cur.current!, [x, y] = toRef(lookRef.current, q[0], q[1]); c.m.p.push(Math.round(x * 2) / 2, Math.round(y * 2) / 2) }
-  const spray = (q: number[]) => { for (let i = 0; i < 2; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * 34; const x = q[0] + Math.cos(a) * r, y = q[1] + Math.sin(a) * r; if (onFace(lookRef.current, x, y, 3) && !onEye(lookRef.current, x, y)) addPt([x, y]) } }
+  const spray = (q: number[]) => { for (let i = 0; i < 2; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * 34 * (cur.current?.m.w ?? 1); const x = q[0] + Math.cos(a) * r, y = q[1] + Math.sin(a) * r; if (onFace(lookRef.current, x, y, 3) && !onEye(lookRef.current, x, y)) addPt([x, y]) } }
   const erase = (q: number[]) => {
     const l = lookRef.current, mk = l.mk; if (!mk) return
     const [x, y] = toRef(l, q[0], q[1]), near = (m: Mark) => { const r = 'sa'.includes(m.c[0]) ? 20 : 12; for (let i = 0; i < m.p.length; i += 2) if (Math.hypot(m.p[i] - x, m.p[i + 1] - y) < r) return true; return false }
@@ -415,7 +422,7 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   }
   const keep = (m: Mark) => {
     const l = lookRef.current, p = [...(l.mk?.p ?? []), m]
-    save({ ...l, mk: { ...l.mk, p: p.length > 400 ? p.slice(-400) : p } })
+    remember(l.mk); save({ ...l, mk: { ...l.mk, p: p.length > 400 ? p.slice(-400) : p } })
     setSpark((x) => ({ n: x.n + 1, at: 'm' }))
     if (p.length % 4 === 1) say(...PRAISE[(hop + p.length) % PRAISE.length]); setHop((n) => n + 1)
   }
@@ -425,16 +432,16 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   const show = () => setLive(cur.current ? { ...cur.current.m, p: [...cur.current.m.p] } : null)
   const down = (e: PointerEvent) => {
     if (cur.current) return
-    const q = toFig(e); if (!q) return
+    const raw = toFig(e), q = toFig(at(e)); if (!q || !raw) return
     if (tool !== 'x' && (!tool || 'sa'.includes(catOf(tool)))) {
-      const i = hitStk(q)
-      if (i >= 0) { const m = lookRef.current.mk!.p![i]; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); cur.current = { m: { c: m.c, p: [...m.p] }, q, t: 0, timer: 0, mv: i, o: [...m.p] }; setMoving(i); show(); sfx.pop(); return }
+      const i = hitStk(raw)
+      if (i >= 0) { const m = lookRef.current.mk!.p![i]; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); cur.current = { m: { c: m.c, p: [...m.p] }, q: raw, t: 0, timer: 0, mv: i, o: [...m.p] }; setMoving(i); show(); sfx.pop(); return }
     }
     if (!tool) return
     if (!inPaint(tool, q)) { const c = catOf(tool); sfx.tap(); setAim((a) => ({ n: (a?.n ?? 0) + 1, box: paintZone(c, lookRef.current) })); say(...({ l: ['입술에 칠해 봐!', 'Paint the lips!'], y: ['눈 위에 칠해 봐!', 'Above the eyes!'], b: ['볼에 톡톡!', 'On the cheeks!'], g: ['얼굴에 뿌려 봐!', 'On the face!'], s: ['얼굴에 붙여 봐!', 'On the face!'], a: ['얼굴에 붙여 봐!', 'On the face!'], x: ['얼굴을 문질러 봐!', 'Rub the face!'] } as Record<string, [string, string]>)[c]); return }
     ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-    cur.current = { m: { c: tool, p: [] }, q, t: 0, timer: 0 }; wave(e)
-    const c = catOf(tool)
+    const c = catOf(tool), w = SIZES[size]
+    cur.current = { m: { c: tool, p: [], ...('lybg'.includes(c) && w !== 1 ? { w } : {}) }, q, t: 0, timer: 0, was: lookRef.current.mk }; wave(at(e))
     if (c === 'x') { erase(q); return }
     if (c === 'g') spray(q); else addPt(q)
     if (c === 'b' || c === 's' || c === 'a') sfx.pop(); else sfx.rub()
@@ -444,18 +451,18 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
   }
   const move = (e: PointerEvent) => {
     const k = cur.current; if (!k) return
-    const q = toFig(e); if (!q) return
+    const q = toFig(k.mv !== undefined ? e : at(e)); if (!q) return
     if (k.mv !== undefined) {
       if (!inPaint(k.m.c, q)) return
       const l = lookRef.current, [x0, y0] = toRef(l, k.q[0], k.q[1]), [x, y] = toRef(l, q[0], q[1])
       k.m.p = [Math.round((k.o![0] + x - x0) * 2) / 2, Math.round((k.o![1] + y - y0) * 2) / 2]; show(); return
     }
     if (!tool) return
-    wave(e)
+    wave(at(e))
     const c = catOf(tool), d = Math.hypot(q[0] - k.q[0], q[1] - k.q[1])
     if (c === 'x') { if (d > 4) { k.q = q; erase(q) } return }
     if (c === 's' || c === 'a') return
-    const step = c === 'b' ? 10 : c === 'g' ? 14 : 2.5
+    const step = (c === 'b' ? 10 : c === 'g' ? 14 : 2.5) * (k.m.w ?? 1)
     if (d < step || !inPaint(tool, q) || k.m.p.length > 1600) return
     k.q = q; if (c === 'g') spray(q); else addPt(q)
     const now = performance.now(); if (now - k.t > 110) { k.t = now; sfx.rub(c === 'g' ? 1.6 : 1) }
@@ -466,10 +473,11 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     cur.current = null; clearInterval(k.timer); setLive(null); setMoving(null); wave(null)
     if (k.mv !== undefined) {
       const l = lookRef.current, p = [...(l.mk?.p ?? [])]
-      if (p[k.mv] && (k.m.p[0] !== k.o![0] || k.m.p[1] !== k.o![1])) { p[k.mv] = k.m; save({ ...l, mk: { ...l.mk, p } }); sfx.pop(); setSpark((x) => ({ n: x.n + 1, at: 'm' })) }
+      if (p[k.mv] && (k.m.p[0] !== k.o![0] || k.m.p[1] !== k.o![1])) { p[k.mv] = k.m; remember(l.mk); save({ ...l, mk: { ...l.mk, p } }); sfx.pop(); setSpark((x) => ({ n: x.n + 1, at: 'm' })) }
       return
     }
-    if (k.m.c === 'x' || !k.m.p.length) return
+    if (k.m.c === 'x') { if (lookRef.current.mk !== k.was) remember(k.was); return } // 문질러 지운 것은 한 번에 되돌린다
+    if (!k.m.p.length) return
     keep(k.m)
   }
   useEffect(() => () => clearInterval(cur.current?.timer), [])
@@ -494,9 +502,13 @@ function Dress({ ev, look, save, back, done }: { ev?: (typeof EVENTS)[number]; l
     </div>
     {mk && tool && 'lbygx'.includes(catOf(tool)) && <img ref={brush} className={`mkbrush ${catOf(tool)}`} src={SRC + 'mk_' + catOf(tool) + '.webp'} alt="" draggable={false} />}
     {hover && !hover.in && <div className="fly" style={{ left: hover.x, top: hover.y + 24 }}>{artOf(hover.id)}</div>}
-    <RoomBar back={mk ? leave : back}>{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
+    <RoomBar back={mk ? leave : back}>{mk && hist.current.length > 0 && <Btn label="되돌리기" onTap={undoMk}><UndoIcon /></Btn>}{ev && look.d && <Btn label="다 했어요" className="go big" onTap={done}><CheckIcon /></Btn>}</RoomBar>
     {mk && <div className="tray mini mkpanel">
-      {mcat && mcat !== 'x' && mcat !== 'a' && <div className="dots">{MK.find((m) => m.cat === mcat)!.list.map(([id, col], i) => <button key={id} type="button" className={`dot ${tool === id ? 'on' : ''} ${enMk?.[id] && !mkUsed.includes(id) ? 'call' : ''}`} aria-label={`${MK.find((m) => m.cat === mcat)!.name[0]} 색 ${i + 1}`} style={{ background: col }} onClick={() => pickTool(id)} />)}</div>}
+      {mcat && mcat !== 'x' && mcat !== 'a' && <div className="mkrow">
+        {/* 붓 크기: 누를 때마다 작게 → 보통 → 크게. 지금 크기의 동그라미만 진하다 */}
+        <button type="button" className="mksize" aria-label="붓 크기" onClick={sizeUp}><svg viewBox="0 0 70 60">{[0, 1, 2].map((i) => <circle key={i} cx={[9, 28, 53][i]} cy="30" r={[6, 10, 15][i]} fill={tool ? mkColor(tool) : '#ff7fa8'} opacity={i === size ? 1 : 0.25} />)}</svg></button>
+        <div className="dots">{MK.find((m) => m.cat === mcat)!.list.map(([id, col], i) => <button key={id} type="button" className={`dot ${tool === id ? 'on' : ''} ${enMk?.[id] && !mkUsed.includes(id) ? 'call' : ''}`} aria-label={`${MK.find((m) => m.cat === mcat)!.name[0]} 색 ${i + 1}`} style={{ background: col }} onClick={() => pickTool(id)} />)}</div>
+      </div>}
       {mcat === 'a' && <div className="cards">{MK.find((m) => m.cat === 'a')!.list.map(([id]) => <DragCard key={id} on={tool === id} label="얼굴 스티커" art={<MkThumb id={id} />} onTap={() => pickTool(id)} onMove={(e) => overStk(id, e)} onDrop={(e) => dropStk(id, e)} />)}</div>}
       <div className="mktools">{MK_TOOLS.map(([c, name]) => <button key={c} type="button" className={`mktool ${mcat === c ? 'on' : ''} ${enMk && Object.keys(enMk).some((k) => k[0] === c && !mkUsed.includes(k)) ? 'call' : ''}`} aria-label={name} onClick={() => openTool(c)}><img src={SRC + 'mk_' + c + '.webp'} alt="" draggable={false} /></button>)}</div>
     </div>}
@@ -522,7 +534,9 @@ function Thumb({ k, pair, face, hair }: { k: string; pair?: boolean; face?: bool
 
 const zoneKey = (id: string) => id[0]
 /** 화장 도구 줄: 그림은 public/salon/mk_*.webp (tools/salon-tools.py) */
-const MK_TOOLS: [MkCat | 'x', string][] = [['l', '입술'], ['b', '볼터치'], ['y', '눈 화장'], ['g', '반짝이'], ['a', '얼굴 스티커'], ['x', '지우개']]
+/** 손가락으로 칠할 때 칠해지는 자리가 손끝보다 이만큼(화면 px) 위다 */
+const TIP = 18
+const MK_TOOLS: [MkCat | 'x', string][] =[['l', '입술'], ['b', '볼터치'], ['y', '눈 화장'], ['g', '반짝이'], ['a', '얼굴 스티커'], ['x', '지우개']]
 /** 끌어다 놓을 자리 이름 */
 const PLACE: Record<string, [string, string]> = { d: ['몸', 'body'], h: ['머리', 'head'], c: ['머리 위', 'top of the head'], n: ['목', 'neck'], e: ['귀', 'ears'], f: ['발', 'feet'] }
 /** 끌어다 놓을 자리 (1000×1300 틀). 손님마다 눈·어깨 자리를 따른다 */

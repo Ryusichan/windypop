@@ -19,7 +19,9 @@ const card = async (label, n = 1) => {
   else await p.tap(`.mkpanel .dot:nth-child(${n})`)
   await p.sleep(300)
 }
-const zone = (id) => p.js(`salonZone('${id}')`)
+// 손가락으로 칠하면 손끝보다 TIP(18px) 위에 칠해진다 (Salon.tsx 의 TIP). 칠할 자리보다 그만큼 아래를 짚는다
+const TIP = 18
+const zone = async (id) => { const z = await p.js(`salonZone('${id}')`); return /^[lybgx]/.test(id) ? [z[0], z[1] + TIP, z[2], z[3]] : z }
 await p.until('!!window.game && game.getState().ready')
 await p.js("game.getState().go('salon')"); await p.until("!!document.querySelector('[aria-label=\"왕궁 무도회\"]')"); await p.sleep(800)
 await p.tap('[aria-label="왕궁 무도회"]'); await p.sleep(2500)
@@ -45,6 +47,15 @@ await card('눈 화장', 2); z = await zone('y2')
 await p.path([[z[0] - z[2] * 0.35, z[1]], [z[0] - z[2] * 0.2, z[1] - 4], [z[0] - z[2] * 0.05, z[1]]], 500)
 await p.path([[z[0] + z[2] * 0.05, z[1]], [z[0] + z[2] * 0.2, z[1] - 4], [z[0] + z[2] * 0.35, z[1]]], 500); await p.sleep(400)
 ok(await count('y') === 2, '눈 위를 칠한다 (두 번)')
+// 붓 크기: 한 번 누르면 큰 붓. 큰 붓으로 칠한 자국에는 크기(w)가 남는다. 되돌리기를 누르면 방금 칠한 것만 없어진다
+ok(await p.js("!!document.querySelector('.mksize')"), '색 줄 옆에 붓 크기 단추가 있다')
+await p.tap('.mksize'); await p.sleep(400)
+await p.path([[z[0] - z[2] * 0.3, z[1]], [z[0] - z[2] * 0.1, z[1] - 4]], 400); await p.sleep(400)
+const big = (await marks()).filter((m) => m.c[0] === 'y').at(-1)
+ok(await count('y') === 3 && big.w > 1.5, '큰 붓으로 칠하면 굵게 남는다 (w ' + big?.w + ')')
+await p.tap('[aria-label="되돌리기"]'); await p.sleep(500)
+ok(await count('y') === 2, '되돌리기를 누르면 방금 칠한 것만 없어진다')
+await p.tap('.mksize'); await p.sleep(300); await p.tap('.mksize'); await p.sleep(300) // 크게 → 작게 → 보통으로 돌려 둔다
 // 볼터치 톡톡
 await card('볼터치', 2); z = await zone('b2')
 for (const dx of [-0.3, -0.28, 0.3, 0.28]) { await p.tap([z[0] + z[2] * dx, z[1]]); await p.sleep(250) }

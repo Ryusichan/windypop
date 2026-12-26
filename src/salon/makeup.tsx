@@ -136,7 +136,7 @@ export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
       {dabs.length > 0 && <>
         <defs>{[...new Set(dabs.map((m) => m.c))].map((c) => <radialGradient key={c} id={id + c}><stop offset="0" stopColor={mkColor(c)} stopOpacity=".42" /><stop offset=".35" stopColor={mkColor(c)} stopOpacity=".3" /><stop offset=".7" stopColor={mkColor(c)} stopOpacity=".08" /><stop offset="1" stopColor={mkColor(c)} stopOpacity="0" /></radialGradient>)}</defs>
         <FaceMask id={id + 'fm'} b={b} />
-        {BLUSH.map(([o, mode]) => <g key={mode} mask={`url(#${id}fm)`} opacity={o} style={{ mixBlendMode: mode as 'multiply' }}><g transform={T}>{dabs.map((m, i) => <g key={i} fill={`url(#${id + m.c})`}>{pts(m).map(([x, y], j) => <circle key={j} cx={x} cy={y} r={PEN.b} />)}</g>)}</g></g>)}
+        {BLUSH.map(([o, mode]) => <g key={mode} mask={`url(#${id}fm)`} opacity={o} style={{ mixBlendMode: mode as 'multiply' }}><g transform={T}>{dabs.map((m, i) => <g key={i} fill={`url(#${id + m.c})`}>{pts(m).map(([x, y], j) => <circle key={j} cx={x} cy={y} r={PEN.b * (m.w ?? 1)} />)}</g>)}</g></g>)}
       </>}
       {strokes('y')}
       {strokes('l')}
@@ -145,7 +145,9 @@ export function MakeupPic({ l, top }: { l: Look; top?: boolean }) {
   </g>
 }
 const pts = (m: Mark) => Array.from({ length: m.p.length >> 1 }, (_, i) => [m.p[i * 2], m.p[i * 2 + 1]])
-const line = (m: Mark, i: number) => <polyline key={i} points={m.p.length === 2 ? `${m.p[0]},${m.p[1]} ${m.p[0] + 0.1},${m.p[1]}` : m.p.join(' ')} stroke={mkColor(m.c)} />
+const line = (m: Mark, i: number) => <polyline key={i} points={m.p.length === 2 ? `${m.p[0]},${m.p[1]} ${m.p[0] + 0.1},${m.p[1]}` : m.p.join(' ')} stroke={mkColor(m.c)} strokeWidth={PEN[m.c[0] as 'l' | 'y'] * (m.w ?? 1)} />
+/** 붓 크기: 작게·보통·크게 (Mark.w 배수) */
+export const SIZES = [0.55, 1, 1.7]
 
 /** 입술 반짝: 아랫입술 가운데 조금 오른쪽 */
 const gloss = (b: string, d: number) => { const [x, y, w, h] = FITS['l' + b]; return [x + w / 2 + d * 0.05, y + h * 0.7] }
@@ -201,7 +203,7 @@ export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number
   if (of('b').length) {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cg = cv.getContext('2d')!
     for (const m of of('b')) for (const [x, y] of pts(m)) {
-      const [X, Y] = P(x, y), r = PEN.b * K, gr = cg.createRadialGradient(X, Y, 0, X, Y, r), c = mkColor(m.c)
+      const [X, Y] = P(x, y), r = PEN.b * (m.w ?? 1) * K, gr = cg.createRadialGradient(X, Y, 0, X, Y, r), c = mkColor(m.c)
       gr.addColorStop(0, c + '6b'); gr.addColorStop(0.35, c + '4d'); gr.addColorStop(0.7, c + '14'); gr.addColorStop(1, c + '00'); cg.fillStyle = gr; cg.beginPath(); cg.arc(X, Y, r, 0, Math.PI * 2); cg.fill()
     }
     await faceCut(cg, b, k)
@@ -213,7 +215,7 @@ export async function drawMakeup(g: CanvasRenderingContext2D, l: Look, k: number
     const [x, y, w, h] = FITS[c + b], cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cg = cv.getContext('2d')!; cg.lineCap = cg.lineJoin = 'round'; cg.lineWidth = PEN[c] * K
     cg.filter = `blur(${SOFT[c] * K}px)` // 안 되는 브라우저는 그냥 지나간다
-    for (const m of list) { cg.strokeStyle = mkColor(m.c); cg.beginPath(); const q = pts(m); cg.moveTo(...(P(q[0][0], q[0][1]) as [number, number])); for (const [a, e] of q.length > 1 ? q : [[q[0][0] + 0.1, q[0][1]]]) cg.lineTo(...(P(a, e) as [number, number])); cg.stroke() }
+    for (const m of list) { cg.strokeStyle = mkColor(m.c); cg.lineWidth = PEN[c] * (m.w ?? 1) * K; cg.beginPath(); const q = pts(m); cg.moveTo(...(P(q[0][0], q[0][1]) as [number, number])); for (const [a, e] of q.length > 1 ? q : [[q[0][0] + 0.1, q[0][1]]]) cg.lineTo(...(P(a, e) as [number, number])); cg.stroke() }
     cg.filter = 'none'; cg.globalCompositeOperation = 'destination-in'; cg.drawImage(im, x * k, y * k, w * k, h * k)
     g.save()
     if (c === 'l') { g.globalAlpha = LIP[0]; g.globalCompositeOperation = 'color'; g.drawImage(cv, 0, 0); g.globalAlpha = LIP[1]; g.globalCompositeOperation = 'multiply'; g.drawImage(cv, 0, 0) }
