@@ -213,6 +213,14 @@ g.plop[transform] { animation: none; }
 .washbar i { width: 52px; height: 52px; padding: 6px; border-radius: 50%; background: #f6ece4; opacity: .5; transition: .3s; }
 @media (min-height: 600px) { .washbar i { width: 72px; height: 72px; padding: 7px; opacity: .65; } }
 .washbar i.ok { background: #d4f0dd; opacity: 1; } .washbar i.now { background: #ffe1e9; opacity: 1; box-shadow: 0 0 0 4px var(--pink); transform: scale(1.14); }
+/* 하루의 펫 친구: 친구 머리 위 생각 말풍선 (누르는 곳이 아니다) */
+.wishbub { position: fixed; z-index: 17; width: 84px; height: 84px; margin: -84px 0 0 -10px; padding: 14px; border-radius: 50%; background: #fffaf3; box-shadow: 0 4px 0 #f3e2d6, 0 8px 18px #a8604033; pointer-events: none; animation: wishbob 2.2s ease-in-out infinite; }
+.wishbub::before, .wishbub::after { content: ''; position: absolute; border-radius: 50%; background: #fffaf3; box-shadow: 0 2px 0 #f3e2d6; }
+.wishbub::before { width: 18px; height: 18px; left: 4px; bottom: -14px; }
+.wishbub::after { width: 10px; height: 10px; left: -6px; bottom: -26px; }
+.wishbub > svg { width: 100%; height: 100%; display: block; }
+@keyframes wishbob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .wishbub { animation: none; } }
 .tip { position: fixed; z-index: 18; width: 96px; height: 96px; margin: -58px 0 0 -48px; pointer-events: none; filter: drop-shadow(0 6px 8px #a8604044); }
 .eyes { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; background: #ffe9ee; animation: rise .35s ease-out both; }
 .eyes svg { width: min(56vmin, 300px); } @keyframes rise { from { transform: translateY(100%); } }

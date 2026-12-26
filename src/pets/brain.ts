@@ -14,6 +14,8 @@ const off = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 export class Brain {
   m = new Mover([-6, 0, 0.6]); act = newAct('run'); mode: Mode = 'idle'
+  /** 하루의 펫 친구: 바라는 것을 몸짓으로 보인다 (그릇 앞에서 그릇 보기 / 침대 앞에서 하품 / 앞에서 조르며 꼬리 흔들기). null 이면 평소대로 */
+  wish: 'bowl' | 'bed' | 'ball' | null = null
   /** 지금 하는 일의 시간, 단계 */ t = 0; step = 0
   /** 쓰다듬는 중 */ petting = false
   bowl: string | null = null; ball: V3 = [0.9, 0.18, 1.5]; held = false; private from: V3 = [0, 0, 0]; private to: V3 = [0, 0, 0]; private fly = 0
@@ -66,6 +68,16 @@ export class Brain {
     switch (this.mode) {
       case 'idle':
         if (this.step === 0 && arrived) { this.step = 1; this.on('hello'); this.jump = 1.6 }
+        if (this.step === 1 && this.wish && !this.petting) {
+          const to: V3 = this.wish === 'bowl' ? [BOWL[0] + 0.8, 0, BOWL[2] + 0.05] : this.wish === 'bed' ? [BED[0] - 0.35, 0, BED[2] + 1.05] : [0, 0, 1.1]
+          if (!m.moving && off(m.p, to) > 0.3) this.run(to)
+          if (!m.moving) {
+            if (this.wish === 'bowl') { face = look(BOWL); pose = 'sit'; a.look = [0, -0.35] }
+            else if (this.wish === 'bed') { pose = 'sit'; a.yawn = Math.max(0, Math.sin(this.t * 1.2) - 0.55) * 2.2; a.look = [0.25, 0] }
+            else { pose = Math.sin(this.t * 2.4) > -0.3 ? 'beg' : 'sit'; a.wag = 1 }
+          }
+          break
+        }
         if (this.step === 1 && !m.moving) { this.rest -= dt; pose = this.rest > 4 ? 'stand' : 'sit'; if (a.pose === 'stretch' && this.t < 1.4) pose = 'stretch'; if (this.rest < 0 && !this.petting) { this.rest = 4 + Math.random() * 6; if (Math.random() < 0.6) this.run([(Math.random() - 0.5) * 5, 0, (Math.random() - 0.2) * 2]) } }
         if (arrived && this.fast) { this.fast = false; if (this.step) { this.jump = 1; this.on('came') } }
         a.look = [Math.sin(this.t * 0.6) * 0.3, 0]
@@ -132,7 +144,7 @@ export class Brain {
     }
     if (this.jump > 0 && !m.moving && this.mode !== 'sleep' && !this.trick) pose = 'happy'
     if (this.petting && !m.moving && this.mode !== 'bath' && pose !== 'sleep' && pose !== 'lie') pose = 'sit'
-    a.pose = pose; if (this.mode !== 'ball') a.wag = this.treat ? 1 : undefined
+    a.pose = pose; if (this.mode !== 'ball') a.wag = this.treat || (this.mode === 'idle' && this.wish === 'ball') ? 1 : undefined
     if (!m.moving && face !== null) m.yaw = easeAngle(m.yaw, face, 7, dt)
   }
   pop(id: number) { if (this.bubbles.some((b) => b.id === id)) { this.bubbles = this.bubbles.filter((b) => b.id !== id); this.on('pop') } }
