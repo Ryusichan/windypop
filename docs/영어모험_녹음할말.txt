@@ -1295,3 +1295,10 @@ A puppy! Woof, woof!
 A kitten! Meow!
 A unicorn! Sparkle, sparkle!
 A puppy, a kitten, and a unicorn! So cute!
+
+# 2026-12-26 '놀러 가기' 여덟째 묶음 (동물 방 7단계 10일 하루, PetRoom.tsx 의 CARE)
+Go to bed, wake up, get dressed!
+Go to bed! Good night!
+Wake up! Good morning!
+Get dressed! Looking good!
+Go to bed, wake up, and get dressed! Good job!
