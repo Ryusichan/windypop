@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Block, Build } from '../core/types'
+import type { Group } from 'three'
+import { useFrame } from '@react-three/fiber'
+import type { Block, Build, Pet } from '../core/types'
+import { Mover, type V3 } from '../core/mover'
+import { PetModel, newAct } from '../pets/PetModel'
 import { award, edit, keepPhoto, uid, upsert, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { Light, Stage3D } from '../core/three'
@@ -11,7 +15,7 @@ import { sayName } from '../core/record'
 import { DollSvg, faceBox } from '../doll/Doll'
 import { PetFace } from '../pets/PetFace'
 import { GROUPS, GROUP_NAMES, SHAPES } from './shapes'
-import { MAX, cast, dropAt, foot, settle, top, centre } from './grid'
+import { MAX, N, at3, cast, dropAt, foot, reach, route, settle, top, centre, walkable, type Spot } from './grid'
 import { PLANS, STARTS, THEMES, type Plan } from './plans'
 import { buildKey, usePic } from './pic'
 import { Blocks, Ghost, Land, Pick, Sway, windy } from './World'
@@ -41,7 +45,7 @@ export default function Kingdom() {
     <div className="menu">
       {tab === 'free' && Object.entries(THEMES).map(([k, t]) => <button key={k} className="card land" style={{ background: `linear-gradient(${t.sky} 55%, ${t.land} 55%)` }} aria-label={t.name[0]} onClick={() => open(create(k), `${t.name[0]}에 마음대로 지어 보자!`, t.name[1])}><ThemePic k={k} /></button>)}
       {tab === 'plan' && Object.entries(PLANS).map(([k, p]) => <PlanCard key={k} id={'plan' + k} p={p} onTap={() => open(create(p.theme, [], k), `${p.name[0]}! 반짝이는 자리에 똑같이 놓아 보자!`, p.name[1])} />)}
-      {tab === 'start' && Object.entries(STARTS).map(([k, p]) => <PlanCard key={k} id={'start' + k} p={p} onTap={() => open(create(p.theme, p.blocks), `${p.name[0]}이야. 네가 이어서 지어 줄래?`, p.name[1])} />)}
+      {tab === 'start' && Object.entries(STARTS).map(([k, p]) => <PlanCard key={k} id={'start' + k} p={p} onTap={() => k === 'river' ? open(create(p.theme, p.blocks, 'river'), '개울 건너편에 꽃이 피었어! 동물 친구가 건너갈 수 있게 다리를 놓아 줘.', 'Build a bridge!') : open(create(p.theme, p.blocks), `${p.name[0]}이야. 네가 이어서 지어 줄래?`, p.name[1])} />)}
       {tab === 'free' && s.builds.length > 0 && <i className="rule" />}
       {tab === 'free' && [...s.builds].sort((a, b) => b.at - a.at).map((b) => <button key={b.id} className="card" aria-label="내가 지은 것" style={{ background: THEMES[b.theme]?.sky }} onClick={() => open(b, '네가 지은 거네! 더 꾸며 볼까?', 'You built this!')}><BuildPic id={buildKey(b)} blocks={b.blocks} />{b.pet && <span className="tag"><PetFace id={b.pet} /></span>}</button>)}
     </div></div>
@@ -207,25 +211,44 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     if (ratio >= 3) say(`${strong ? '쌩쌩! 센 바람이야! ' : '휘이잉! '}흔들흔들! 높고 가는 탑은 바람에 많이 흔들려. 아래를 넓게 하면 더 튼튼해!`, 'Whoosh! It wobbles!')
     else say(`${strong ? '쌩쌩! 센 바람에도 ' : '휘이잉! '}끄떡없어! 튼튼해!${spin ? ' 바람개비가 빙글빙글 돌아!' : ' 꼭대기에 바람개비를 달아 볼까?'}`, spin ? 'Spin, spin!' : 'So strong!')
   }
+  // ---- 개울 건너기 (B02): 다리를 놓고 '건너 보기'를 누르면 동물 친구가 건너편 꽃까지 걸어간다. 물에는 들어가지 않고, 길이 없으면 물가에서 멈춘다
+  const river = first.plan === 'river', walker = s.pets.find((p) => p.id === s.pet) ?? s.pets[0]
+  const [cross, setCross] = useState<{ path: V3[]; ok: boolean; k: number } | null>(null), [crossing, setCrossing] = useState(false), crossed = useRef(false)
+  const tryCross = () => {
+    if (crossing || !walker) return
+    const cells = walkable(list), wet = new Set<number>()
+    for (const b of list) if (b.k === 'pond') { const [w, d] = foot(b.k, b.r); for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) wet.add((b.z + j) * N + b.x + i) }
+    // 물 칸의 바닥(땅 높이)은 디딜 수 없다. 다리·판 위(더 높은 바닥)만 디딘다
+    wet.forEach((k) => { cells[k].floors = cells[k].floors.filter((y) => y > 0.3) })
+    const all = reach(cells, START), far = all.filter((x) => x.j <= 4), d = (x: Spot) => Math.hypot(x.i - 8, x.j - 3)
+    const goal = far.length ? far.reduce((m, x) => (d(x) < d(m) ? x : m)) : all.reduce((m, x) => (x.j < m.j ? x : m), all[0])
+    setCross({ path: route(goal).map(at3), ok: far.length > 0, k: Date.now() }); setCrossing(true); setSel(null); setBrush(null); sfx.pop(); say(`${named(walker.name)}, 건너 볼까? 영차영차!`, "Let's go!")
+  }
+  const crossDone = (ok: boolean) => {
+    setCrossing(false)
+    if (ok) { sfx.yay(); setYay((n) => n + 1); say(`건넜다! ${named(walker!.name)}가 꽃을 만났어! 킁킁, 좋은 냄새!`, 'We made it!'); if (!crossed.current) { crossed.current = true; award('explore') } }
+    else { sfx.tap(); say('어? 물 앞에서 멈췄어. 건너갈 다리가 있으면 좋겠다!', 'I need a bridge!') }
+  }
+  if (import.meta.env.DEV) (window as unknown as { cross: unknown }).cross = { crossing, ok: cross?.ok ?? null, path: cross?.path ?? [] }
   const leave = () => { setMode('build'); view.current = { ...view.current, dist: 25, pitch: 0.78, at: [0, 0.5, 0], min: 8, max: 40, lo: 0.2, hi: 1.45, roam: 8 }; say('더 지어 볼까?', 'Keep building!') }
   useEffect(() => { if (play) enter('play') }, [])
 
   const doll = s.dolls.find((d) => d.id === s.doll) ?? s.dolls[0], home = s.pets.find((p) => p.id === born.current.pet), pets = s.pets.filter((p) => p !== home), pet = pets.find((p) => p.id === s.pet) ?? pets[0]
-  const groups: [string, string[]][] = plan && step ? [[step.k, [...new Set(plan.blocks.map((b) => b.k))]]] : [[t.icon, piece ? [...Object.keys(piece.items), ...t.first.filter((k) => !piece.items[k])] : t.first], ...GROUPS], cards = (groups[tab + 1] ?? groups[0])[1]
+  const groups: [string, string[]][] = plan && step ? [[step.k, [...new Set(plan.blocks.map((b) => b.k))]]] : [[river ? 'bridge' : t.icon, river ? RIVER_FIRST : piece ? [...Object.keys(piece.items), ...t.first.filter((k) => !piece.items[k])] : t.first], ...GROUPS], cards = (groups[tab + 1] ?? groups[0])[1]
   const choosing = (k: string) => { setHand(false); setSel(null); turn.current = 0; setBrush(k); say(SHAPES[k].name[0], SHAPES[k].name[1]) }
 
   return <div className={`room kingdom ${mode !== 'build' ? 'full' : ''}`}>
     <div className="stage">
       <Touch view={view} eye={eye} {...touch}>
         <Stage3D fov={32} at={[12, 18, 20]}><Rig view={view} eye={eye} speed={mode === 'build' ? 7 : 4.5} /><Light size={mode === 'build' ? 15 : 15} warm={t.light} /><Land theme={first.theme} grid={mode === 'build'} />
-          {mode === 'build' ? <><Sway><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} /></Sway>{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{(ghost ?? sel) && <Pick b={(ghost ?? sel)!} />}</>
+          {mode === 'build' ? <><Sway><Blocks list={drag && sel ? seen.filter((b) => b !== sel) : seen} pop={pop} /></Sway>{rings.map((b, i) => <Ghost key={i} b={b} c={step.c} beat />)}{river && walker && <Crosser pet={walker} go={cross} done={crossDone} />}{ghost && <Ghost b={ghost} c={ghost.c} strong solid={drag} />}{(ghost ?? sel) && <Pick b={(ghost ?? sel)!} />}</>
             : <Explore build={born.current} doll={doll} pet={pet} home={home} gift={mode === 'gift'} view={view} guide={guide} />}
         </Stage3D>
       </Touch>
       {mode === 'build' ? <>
         <div className="side left low"><Btn label="되돌리기" className={steps ? '' : 'off'} onTap={undo}><UndoIcon /></Btn>{redos > 0 && <Btn label="다시 하기" onTap={redo}><span className="flipx"><UndoIcon /></span></Btn>}{!sel && <Btn label="블록 고르기" on={hand} onTap={() => { setHand(!hand); setSel(null); if (!hand) say('옮기거나 바꾸고 싶은 블록을 눌러 봐.', 'Pick a block.') }}><HandIcon /></Btn>}</div>
         {drag ? <div ref={bin} className={`blockbin ${over ? 'on' : ''}`}><TrashIcon /></div> : sel ? <div className="foot clearl"><Btn label="돌리기" onTap={spin}><TurnIcon /></Btn><Btn label="하나 더" onTap={copy}><CopyIcon /></Btn><Btn label="치우기" onTap={() => { change(list.filter((b) => b !== sel)); setSel(null) }}><TrashIcon /></Btn><Btn label="다 했어요" className="go" onTap={() => { setSel(null); setHand(false) }}><CheckIcon /></Btn></div>
-          : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn><Btn label="바람 불기" className={blowing ? 'on' : ''} onTap={blow}><WindIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
+          : list.length > 0 && <div className="foot right"><Btn label="지붕 열어 보기" on={peek} onTap={() => setPeek(!peek)}><PeekIcon /></Btn>{river && <Btn label="건너 보기" className={`go ${crossing ? 'on' : 'call'}`} onTap={tryCross}><PawIcon /></Btn>}<Btn label="바람 불기" className={blowing ? 'on' : ''} onTap={blow}><WindIcon /></Btn><Btn label="동물에게 선물하기" onTap={() => { setAsk(true); say('누구에게 이 집을 선물할까?', 'Who is it for?') }}><GiftIcon /></Btn><Btn label="들어가서 놀기" className={`go big ${plan && step ? '' : 'call'}`} onTap={() => enter('play')}><DoorIcon /></Btn></div>}
       </> : <>
         <div className="foot right"><Btn label="다른 인형" className="face" onTap={() => { const i = s.dolls.indexOf(doll), d = s.dolls[(i + 1) % s.dolls.length]; edit((g) => { g.doll = d.id }); sayName(d, '', d.name || '안녕!') }}><DollSvg d={doll} box={faceBox} /></Btn><Btn label="다른 동물" onTap={() => { const p = pets[(pets.indexOf(pet) + 1) % pets.length]; edit((g) => { g.pet = p.id }); say(`${named(p.name)}도 같이 놀자!`) }}><PetFace id={pet.id} /></Btn><Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn></div>
       </>}
@@ -242,6 +265,27 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     <Confetti k={yay} />
   </div>
 }
+/** 개울 건너기: 친구가 서 있는 곳(가까운 물가)과 처음 상자 칸 (다리가 될 블록을 먼저) */
+const START: Spot = { i: 8, j: 12, y: 0 }, START3 = at3(START), RIVER_FIRST = ['bridge', 'slab', 'pillar', 'cube', 'stairs', 'floor', 'box']
+/** 개울을 건너는 동물 친구: 길(path)을 따라 걷고, 다 가면 done(건넜나) */
+function Crosser({ pet, go, done }: { pet: Pet; go: { path: V3[]; ok: boolean; k: number } | null; done: (ok: boolean) => void }) {
+  const m = useRef(new Mover(START3)), act = useRef(newAct('sit')), g = useRef<Group>(null), fin = useRef(done), on = useRef(false)
+  fin.current = done
+  useEffect(() => {
+    if (!go) return
+    m.current.put(START3); const rest = go.path.slice(1)
+    if (!rest.length) { fin.current(go.ok); return }
+    m.current.go(rest); on.current = true; act.current.pose = 'walk'
+  }, [go?.k])
+  useFrame((_, dt) => {
+    const mv = m.current
+    if (on.current && mv.step(Math.min(dt, 0.05), 2.4)) { on.current = false; act.current.pose = go?.ok ? 'happy' : 'sit'; fin.current(!!go?.ok) }
+    const o = g.current; if (!o) return
+    o.position.set(...mv.p); o.rotation.y = mv.moving ? mv.yaw : go?.ok && !on.current ? Math.PI : 0
+  })
+  return <group ref={g}><PetModel kind={pet.id} act={act} wear={pet.wear} size={0.9} /></group>
+}
+const PawIcon = () => <svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="13" ry="11" fill="#fff" /><circle cx="17" cy="27" r="6" fill="#fff" /><circle cx="27" cy="18" r="6" fill="#fff" /><circle cx="38" cy="18" r="6" fill="#fff" /><circle cx="48" cy="27" r="6" fill="#fff" /></svg>
 /** 바람 불기 단추: 바람 줄기 셋 */
 const WindIcon = () => <svg viewBox="0 0 64 64"><path d="M8 24h30a7 7 0 1 0-7-7M8 34h40a7 7 0 1 1-7 7M8 44h20" stroke="#8fcdf4" strokeWidth="6" fill="none" strokeLinecap="round" /></svg>
 const DoorIcon = () => <svg viewBox="0 0 64 64"><path d="M12 57V26C12 -1 52 -1 52 26V57Z" fill="#fff" /><path d="M19 57V27C19 8 45 8 45 27V57Z" fill="#ffd9bd" /><circle cx="39" cy="36" r="3.500" fill="#ff9db5" /></svg>
