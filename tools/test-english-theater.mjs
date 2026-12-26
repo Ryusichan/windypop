@@ -1,5 +1,5 @@
 // 영어 모험 '작은 극장'을 진짜 터치로: node tools/test-english-theater.mjs <폴더> [폭 높이]
-// 지도에서 들어가기 → 카드를 눌러 "I see a …" 채우기 → 카드를 빈자리로 끌어 올리기 → 셋째 → 무대에 나온 것 다시 듣기 → 나가기
+// 지도에서 들어가기 → 카드를 눌러 "I see a …" 채우기 → 카드를 빈자리로 끌어 올리기 → 셋째 → 넷째는 말 틀(눈·손)을 골라 카드 → 무대에 나온 것 다시 듣기 → 나가기
 import { open } from './cdp.mjs'
 const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
 const p = await open('http://localhost:5190/', { w: W, h: H, out })
@@ -32,12 +32,21 @@ ok('카드를 빈자리로 끌어 올려도 된다', await p.until(`(window.caps
 await p.until('window.theater.round===2 && !window.theater.busy', 10000)
 c = await T('cards'); await p.tap(`[data-id="card-${c[2]}"]`)
 ok('셋째 문장 "Look! It\'s …!"', await p.until(`(window.caps??[]).some(x=>/^Look! It's an? /.test(x))`, 5000))
-await p.until('window.theater.round===3', 10000)
+await p.until('window.theater.round===3 && !window.theater.busy', 10000)
+ok('넷째: 말을 골라 보라고 한다', await heard('어떤 말을 할지'))
+ok('넷째: 눈 그림·손 그림 말 틀 둘이 나란히 보인다', (await p.js("document.querySelectorAll('.tframe').length")) === 2 && await p.js("[...document.querySelectorAll('.tframe')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height>=56&&b.querySelector('svg')})")); await shot('choose')
+c = await T('cards'); await p.tap(`[data-id="card-${c[0]}"]`); await p.sleep(700)
+ok('넷째: 틀을 고르기 전에는 카드를 눌러도 아무 일 없다 (꾸중 없이)', (await T('made.length')) === 3)
+await fresh(); await p.tap('[aria-label="I have 하고 가진 말"]')
+ok('넷째: 손 그림을 누르면 "I have a…" 하고 멈춘다', await heard('I have a', 3000) && (await T('mine')) === 1)
+await p.sleep(400); await shot('chosen'); await p.tap(`[data-id="card-${c[1]}"]`)
+ok('넷째: 고른 틀로 문장이 만들어진다', await p.until(`(window.caps??[]).some(x=>/^I have an? /.test(x)&&x.includes(${JSON.stringify('')}))&&window.theater.made.length===4`, 5000))
+await p.until('window.theater.round===4', 10000)
 ok('다 만들면 다시 들어 보라고 한다', await heard('멋진 이야기가'))
-ok('무대에 셋이 나와 있다', (await p.js("document.querySelectorAll('[data-id^=\"made-\"]').length")) === 3); await p.sleep(1200); await shot('free')
+ok('무대에 넷이 나와 있다', (await p.js("document.querySelectorAll('[data-id^=\"made-\"]').length")) === 4); await p.sleep(1200); await shot('free')
 await fresh(); await p.tap('[aria-label="1번째 문장 다시 듣기"]')
 ok('만든 문장을 다시 들려준다', await p.until(`(window.caps??[]).some(x=>/^I see an? /.test(x))`, 3000))
-ok('만든 문장이 내 말 카드로 남는다', (await p.js('(game.getState().s.english.cards??[]).length'))>=3)
+ok('만든 문장이 내 말 카드로 남는다', (await p.js('(game.getState().s.english.cards??[]).length'))>=4)
 await p.tap('[aria-label="다 놀았어요"]'); await p.sleep(800)
 ok('다 놀면 영어 놀이터로 돌아간다', await has('[aria-label="작은 극장"]'))
 await p.close()
