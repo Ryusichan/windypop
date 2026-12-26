@@ -1,0 +1,67 @@
+/* 반죽부터 피어나는 빵 (cook/Bread.tsx): 왼쪽 레시피 그림, 가운데 그릇·도마·오븐, 오른쪽 쟁반 */
+.bread { overflow: hidden; background: #fbe3e3; }
+.bread .bbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
+.bread .bsteps { position: absolute; left: calc(2% + var(--sl)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: clamp(6px, 1.2vmin, 12px); padding: clamp(8px, 1.2vmin, 12px); background: #fff8eccc; border-radius: 30px; box-shadow: 0 0 0 3px #f3dcae; }
+.bread .bstep { position: relative; width: clamp(60px, 10vmin, 86px); height: clamp(60px, 10vmin, 86px); padding: 6px; background: #fff; }
+.bread .bstep svg { width: 100%; height: 100%; display: block; }
+.bread .bstep.did { background: #f1fbe8; }
+.bread .bstep.call { outline: 4px solid #ffd166; outline-offset: 3px; }
+.bread .bdid { position: absolute; right: -6px; top: -6px; width: 26px; height: 26px; border-radius: 50%; background: #7cc96b; padding: 3px; }
+.bread .bdid svg { width: 100%; height: 100%; }
+.bread .bwork { position: absolute; left: 50%; bottom: 6%; height: min(60vh, 500px); aspect-ratio: 4 / 3; transform: translateX(-50%); touch-action: none; }
+.bread .bbowl { aspect-ratio: 1; }
+.bread .bbowl .bimg, .bread .boven .bimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 10px 14px #a8604033); }
+.bread .bbowl .bin { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.bread .bdrop { animation: bdrop .4s ease-out both; }
+.bread .bpop { animation: bgrow .6s cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: 160px 120px; }
+.bread .bring { position: absolute; left: 50%; top: 50%; width: 46%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
+.bread .bhint { position: absolute; left: 50%; top: 50%; width: 28%; transform: translate(-50%, -56%); pointer-events: none; animation: bturn 1.8s linear infinite; z-index: 2; }
+.bread .bhint svg { width: 100%; display: block; }
+.bread .bboard svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 8px 12px #a8604026); }
+.bread .bknife { cursor: crosshair; }
+.bread .bsq0 { animation: bsq0 .35s ease-out; transform-origin: 0 60px; }
+.bread .bsq1 { animation: bsq1 .35s ease-out; transform-origin: 0 60px; }
+.bread .bcloth { transition: transform 1s ease-in-out, opacity 1s; transform-origin: 200px 214px; animation: bcloth .5s ease-out backwards; }
+.bread .bcloth.up { transform: translateY(-120px); opacity: 0; }
+.bread .bpress { position: absolute; left: 50%; top: 2%; transform: translateX(-50%); display: flex; gap: 10px; }
+.bread .bpress i { width: 22px; height: 22px; border-radius: 50%; background: #fff8; box-shadow: 0 0 0 3px #f3dcae; }
+.bread .bpress i.on { background: #ffd166; }
+.bread .boven { aspect-ratio: 1; }
+.bread .bglow { position: absolute; left: 21%; top: 44%; width: 58%; height: 33%; border-radius: 12%; background: radial-gradient(#ffb347dd, #ff8a3d00 80%); opacity: 0; z-index: 1; transition: opacity .8s; pointer-events: none; }
+.bread .bglow.on { opacity: .8; animation: bflick 1s ease-in-out infinite; }
+.bread .binside { position: absolute; left: 33%; top: 50%; width: 34%; pointer-events: none; transition: transform 3s ease-out; animation: bdrop .4s ease-out backwards; }
+.bread .binside.on, .bread .binside.yes { transform: scale(1.15); }
+.bread .binside path { transition: fill 3s ease-in, stroke 3s ease-in; }
+.bread .bbake { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); }
+.bread .bwait { position: absolute; right: -20%; top: 40%; width: 16%; }
+.bread .bfill { stroke-dashoffset: 252; animation: bfill 3.2s linear forwards; }
+.bread .btray { position: absolute; right: calc(2% + var(--sr)); top: calc(var(--b) + 36px + var(--st)); display: grid; grid-template-columns: repeat(2, auto); gap: clamp(8px, 1.4vmin, 14px); padding: clamp(8px, 1.4vmin, 14px); background: #fff8eccc; border-radius: 30px; box-shadow: 0 0 0 3px #f3dcae, 0 6px 16px #a8604026; }
+.bread .btray .card, .bread .bcut { width: clamp(62px, 11.5vmin, 104px); height: clamp(62px, 11.5vmin, 104px); padding: 6px; background: #fff; }
+.bread .btray .card img, .bread .btray .card svg, .bread .bcut svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bread .btray .card.on { box-shadow: 0 0 0 5px #ffd166; }
+.bread .bok { position: absolute; right: calc(4% + var(--sr)); bottom: calc(6% + var(--sb)); }
+.bread .bnext { position: absolute; left: calc(5% + var(--sl)); bottom: calc(5% + var(--sb)); }
+.bread .bparty { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 2vmin; width: min(92vw, 1000px); justify-content: center; pointer-events: none; }
+.bread .bfriend { height: min(56vh, 460px); object-fit: contain; animation: bhop 1.2s ease-in-out infinite alternate; }
+.bread .bfriend.cat { height: min(34vh, 280px); animation-delay: .4s; }
+.bread .bplate { position: relative; width: min(40vw, 420px); aspect-ratio: 4 / 3; }
+.bread .bplate img { position: absolute; left: -8%; top: 10%; width: 116%; height: 100%; object-fit: contain; }
+.bread .bplate svg { position: absolute; left: 14%; top: 12%; width: 72%; overflow: visible; }
+@keyframes bdrop { from { transform: translateY(-60px); opacity: 0; } }
+@keyframes bgrow { from { transform: scale(.4); } }
+@keyframes bturn { to { transform: translate(-50%, -56%) rotate(360deg); } }
+@keyframes bsq0 { 40% { transform: scale(1.18, .78); } }
+@keyframes bsq1 { 40% { transform: scale(1.18, .78); } }
+@keyframes bcloth { from { transform: translateY(-80px); opacity: 0; } }
+@keyframes bflick { 50% { opacity: .4; } }
+@keyframes bfill { to { stroke-dashoffset: 0; } }
+@keyframes bhop { to { transform: translateY(-10px); } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .bread .bsteps { top: calc(var(--b) + 8px + var(--st)); }
+  .bread .bsteps.six { display: grid; grid-template-columns: repeat(2, auto); }
+  .bread .bstep { width: 56px; height: 56px; }
+  .bread .btray { top: calc(var(--b) + 10px + var(--st)); }
+  .bread .btray .card, .bread .bcut { width: 58px; height: 58px; }
+  .bread .bwork { height: 58vh; bottom: 5%; }
+}
+@media (prefers-reduced-motion: reduce) { .bread .bhint, .bread .bfriend, .bread .bglow.on { animation: none; } }
