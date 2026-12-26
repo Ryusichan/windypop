@@ -38,9 +38,10 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     for (let j = N - 1; j >= 0; j--) for (const i of [7, 8, 6, 9, 5, 10, 4, 11, 3, 12]) if (cells[j * N + i].floors.includes(0)) return { i, j, y: 0 }; return { i: 8, j: 15, y: 0 } }, [cells])
   const all = useMemo(() => reach(cells, start), [cells, start])
   // 사는 자리: 지붕 밑 → 문 옆 → 아무 데나
-  const nest = useMemo(() => all.find((s) => s.n! > 1 && covered(cells, s)) ?? all[Math.min(all.length - 1, 30)], [all, cells])
+  // 지붕 밑 첫 칸이 문간이면 친구가 문에 걸쳐 잔다. 두 칸 더 들어간 곳이 있으면 거기로
+  const nest = useMemo(() => { const c = all.filter((s) => s.n! > 1 && covered(cells, s)); return c.find((s) => s.n! >= c[0].n! + 2) ?? c[0] ?? all[Math.min(all.length - 1, 30)] }, [all, cells])
   const sm = useRef<Mover>(), dm = (sm.current ??= new Mover(at3(start))), sp = useRef<Mover>(), pm = (sp.current ??= new Mover([at3(start)[0] + 1, 0, at3(start)[2]])), sh = useRef<Mover>(), hm = (sh.current ??= new Mover(gift ? [at3(start)[0] - 1, 0, at3(start)[2]] : at3(nest)))
-  const spot = useRef(start), pspot = useRef(start), near = useRef({ x: 0, y: 0, z: 0, on: true }), then = useRef<(() => void) | null>(null), wait = useRef(0)
+  const watch = useRef(!!gift), spot = useRef(start), pspot = useRef(start), near = useRef({ x: 0, y: 0, z: 0, on: true }), then = useRef<(() => void) | null>(null), wait = useRef(0)
   const [mood, setMood] = useState<Mood>('open'), [puff, setPuff] = useState<{ k: number; at: V3; c: string; heart: boolean }>({ k: 0, at: [0, 0, 0], c: '#ff8fb0', heart: true }), [hid, setHid] = useState<Set<Block>>(new Set()), hk = useRef('')
   const rest = useRef<{ kind: 'ride' | 'lie' | 'sit' | 'swing' | 'slide' | 'bounce'; b: Block } | null>(null), dg = useRef<THREE.Group>(null), pg = useRef<THREE.Group>(null), hg = useRef<THREE.Group>(null), pa = useRef(newAct('stand')), ha = useRef(newAct('sit')), tick = useRef(0), t0 = useRef(0), t1 = useRef(0)
   const shown = useMemo(() => (hid.size ? list.filter((b) => !hid.has(b)) : list), [list, hid])
@@ -133,22 +134,26 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     if (!pm.moving) pm.yaw = Math.atan2(dm.p[0] - pm.p[0] || camera.position.x - pm.p[0], dm.p[2] - pm.p[2] || camera.position.z - pm.p[2]) * 0.4 + Math.atan2(camera.position.x - pm.p[0], camera.position.z - pm.p[2]) * 0.6
     if (pg.current) { pg.current.position.set(...pm.p); pg.current.rotation.y = pm.yaw }
     if (home && hg.current) {
-      if (hm.step(dt, 2.2)) { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); say(`${named(home.name)}가 새 집에서 코 자네.`, 'Sweet dreams!') }
+      if (hm.step(dt, 2.2)) { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); if (covered(cells, nest)) say(`${named(home.name)}가 새 집에서 코 자네.`, 'Sweet dreams!'); else say(`${named(home.name)}가 여기서 쉴래. 지붕이 있으면 더 포근하겠다!`, 'A roof would be cozy!') }
       else if (hm.moving) ha.current.pose = 'walk'
       hg.current.position.set(...hm.p); hg.current.rotation.y = hm.moving ? hm.yaw : Math.atan2(camera.position.x - hm.p[0], camera.position.z - hm.p[2])
     }
     // 카메라는 인형을 따라가고, 사이를 가리는 블록은 잠깐 비켜 준다
-    const v = view.current; v.at = [p[0], p[1] + 0.6, p[2]]
+    // 방금 선물했으면 인형을 움직이기 전까지 인형과 집에 들어가는 친구 사이를 본다
+    if (dm.moving) watch.current = false
+    // 친구가 새 집에서 잠들면 그 친구를 보고, 가리는 벽·지붕을 비켜 준다 (안에서 자는 모습이 보이게)
+    const nap = watch.current && !!home && !hm.moving && ha.current.pose === 'sleep', tg = nap ? hm.p : dm.p
+    const v = view.current; v.at = nap ? [hm.p[0], hm.p[1] + 0.6, hm.p[2]] : watch.current && home ? [(p[0] + hm.p[0]) / 2, Math.max(p[1], hm.p[1]) + 0.6, (p[2] + hm.p[2]) / 2] : [p[0], p[1] + 0.6, p[2]]
     tick.current -= dt
     if (tick.current > 0) return
     tick.current = 0.15
-    const h = new Set<Block>(), me = all.find((s) => { const q = at3(s); return Math.abs(q[0] - dm.p[0]) < 0.51 && Math.abs(q[2] - dm.p[2]) < 0.51 && Math.abs(q[1] - dm.p[1]) < 0.4 }), y = dm.p[1]
+    const h = new Set<Block>(), me = all.find((s) => { const q = at3(s); return Math.abs(q[0] - tg[0]) < 0.51 && Math.abs(q[2] - tg[2]) < 0.51 && Math.abs(q[1] - tg[1]) < 0.4 }), y = tg[1]
     if (me && covered(cells, me)) for (const b of list) if (b.y >= y + 1.2) h.add(b)
     const cp = camera.position, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw)
     for (const side of [-0.45, 0, 0.45]) {
-      const q = [dm.p[0] + cy * side, y + 0.75, dm.p[2] - sy * side], d = [q[0] - cp.x, q[1] - cp.y, q[2] - cp.z], far = Math.hypot(...d), u = d.map((n) => n / far)
-      let rest = list.filter((b) => !h.has(b))
-      for (let i = 0; i < 12; i++) { const c = cast(rest, [cp.x, cp.y, cp.z], u); if (!c?.b || c.t > far - 0.35) break; if (top(c.b) > y + 0.55) h.add(c.b); rest = rest.filter((b) => b !== c.b) }
+      const q = [tg[0] + cy * side, y + 0.75, tg[2] - sy * side], d = [q[0] - cp.x, q[1] - cp.y, q[2] - cp.z], far = Math.hypot(...d), u = d.map((n) => n / far)
+      let left = list.filter((b) => !h.has(b))
+      for (let i = 0; i < 12; i++) { const c = cast(left, [cp.x, cp.y, cp.z], u); if (!c?.b || c.t > far - 0.35) break; if (top(c.b) > y + 0.55) h.add(c.b); left = left.filter((b) => b !== c.b) }
     }
     // 타고 있는 것은 숨기지 않는다
     if (o) h.delete(o.b)

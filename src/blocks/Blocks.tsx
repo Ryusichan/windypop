@@ -71,6 +71,15 @@ const EN_PIECE: Record<string, { ko: string; en: string; items: Record<string, s
   'en:L06D05': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 미끄럼틀, 그네, 방방이로 놀이터를 만들어 봐.', en: "Let's make a playground!", items: { slide: 'A slide! Whee!', swing: 'A swing!', tramp: 'Jump, jump!' }, all: 'A slide and a swing! What a fun playground!' },
   'en:L06D07': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 나무와 풀밭을 놓아 봐.', en: 'Tree, grass, leaf!', items: { tree: 'A tree! Green leaves!', grass: 'Grass!' }, all: 'A tree and grass! So green!' },
 }
+/** 동물 친구 집을 지을 때 차례마다 하는 말 (n: 친구 이름) */
+const PET_SAY: Record<string, (n: string) => [string, string]> = {
+  floor: (n) => [`${n}의 집을 지어 주자! 먼저 넓은 바닥을 반짝이는 자리에 놓아 봐.`, 'First, the floor!'],
+  cube: (n) => [`이제 벽을 세우자. ${n}가 춥지 않게!`, 'Now the walls!'],
+  door: (n) => [`${n}가 드나들 문이야! 문이 있어야 들어갈 수 있어.`, 'A door!'],
+  window: () => ['창문도 달자. 밖이 보이게!', 'A window!'],
+  bed: (n) => [`${n}가 코 잘 폭신한 침대!`, 'A bed!'],
+  bigroof: () => ['마지막으로 큰 지붕을 덮어 줘!', 'And the roof!'],
+}
 function Editor({ first, play, back }: { first: Build; play: boolean; back: () => void }) {
   const s = useGame((g) => g.s), [list, setList] = useState(first.blocks), hist = useRef<Block[][]>([]), [steps, setSteps] = useState(0), fut = useRef<Block[][]>([]), [redos, setRedos] = useState(0), born = useRef(first)
   const t = THEMES[first.theme] ?? THEMES.princess, plan = first.plan ? PLANS[first.plan] : undefined
@@ -89,6 +98,9 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   // ---- 따라 짓기: 아직 안 놓은 것 가운데 첫 모양을 반짝이게
   const todo = useMemo(() => plan?.blocks.filter((p) => !list.some((b) => same(b, p))) ?? [], [plan, list]), step = todo[0], rings = todo.filter((p) => p.k === step.k && p.y === step.y)
   const had = useRef(todo.length)
+  // 동물 친구 집 본보기: 지금 같이 노는 동물 친구를 위해 짓는다 (차례마다 무엇을 놓는지 말해 준다)
+  const friend = first.plan === 'pet' ? s.pets.find((p) => p.id === s.pet) ?? s.pets[0] : undefined, said = useRef(''), later = useRef(0)
+  useEffect(() => () => clearTimeout(later.current), [])
   // 영어 모험 수 날(EN_COUNT)에서 놀러 오면: 마음대로 짓기에서 블록을 놓을 때마다 영어로 센다 (여섯이나 아홉까지)
   const arg = useGame((g) => g.arg) ?? '', cnt = EN_COUNT[arg], en = !!cnt && !plan, counted = useRef(0)
   const piece = plan ? undefined : EN_PIECE[arg], [placed, setPlaced] = useState<string[]>([])
@@ -97,7 +109,13 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   useEffect(() => {
     if (!plan) return
     if (step && step.k !== brush) { setColor(null) }
-    if (!step && had.current) { setYay((n) => n + 1); sfx.yay(); say('우와! 다 지었어! 이제 들어가 볼까?', 'You did it!'); setBrush(null) }
+    if (!step && had.current && friend) {
+      // 동물 친구 집: 다 지으면 그 친구에게 선물하고, 친구가 문으로 들어가 본다
+      setYay((n) => n + 1); sfx.yay(); setBrush(null); keep(list, { pet: friend.id }); say(`${named(friend.name)}의 집이 다 됐어! ${named(friend.name)}가 들어가 볼까?`, 'A new home for you!')
+      later.current = window.setTimeout(() => enter('gift'), 3200)
+    }
+    else if (!step && had.current) { setYay((n) => n + 1); sfx.yay(); say('우와! 다 지었어! 이제 들어가 볼까?', 'You did it!'); setBrush(null) }
+    else if (step && friend && PET_SAY[step.k] && step.k !== said.current) { said.current = step.k; say(...PET_SAY[step.k](named(friend.name))) }
     else if (step && had.current === plan.blocks.length) say(`${SHAPES[step.k].name[0]}! 반짝이는 블록을 골라서 놓아 봐.`, `${SHAPES[step.k].name[1]}!`)
     had.current = todo.length
   }, [todo.length, step?.k])

@@ -25,7 +25,14 @@ function room(x: number, z: number, w: number, d: number, y: number, c: string, 
   return o
 }
 export interface Plan { name: [string, string]; theme: string; blocks: Block[] }
+/** 동물 친구 집: 바닥 → 벽 → 문 → 창문 → 침대 → 지붕 차례로 반짝인다 (따라 짓기는 이 배열 차례대로 하나씩 반짝인다).
+ * 벽은 바닥(높이 0.5) 위에 선다. 다 지으면 동물 친구가 문으로 들어가 지붕 밑에서 쉰다 */
+const petHouse = (): Block[] => {
+  const walls = room(6, 5, 4, 4, 0.5, 'butter', 1, [2]), by = (k: string) => walls.filter((w) => w.k === k)
+  return [b('floor', 6, 5, 0, 'peach'), ...[...by('cube'), ...by('wall')].sort((p, q) => p.y - q.y), ...by('door'), ...by('window'), b('bed', 8, 6, 0.5, 'pink'), b('bigroof', 6, 5, 2.5, 'red')]
+}
 export const PLANS: Record<string, Plan> = {
+  pet: { name: ['동물 친구 집', 'A house for my pet'], theme: 'rainbow', blocks: [...petHouse(), b('tree', 11, 6), b('flower', 5, 10, 0, 'pink'), b('flower', 10, 10, 0, 'sky')] },
   house: { name: ['작은 집', 'A little house'], theme: 'rainbow', blocks: [...room(6, 5, 4, 4, 0, 'butter', 1, [2]), b('bed', 8, 6, 0, 'pink'), b('bigroof', 6, 5, 2, 'red'), b('tree', 11, 6), b('fence', 4, 11), b('fence', 9, 11), b('flower', 5, 9, 0, 'pink'), b('flower', 10, 9, 0, 'sky')] },
   castle: { name: ['공주 성', 'A princess castle'], theme: 'princess', blocks: [b('tower', 3, 3, 0, 'pink'), b('tower', 11, 3, 0, 'pink'), b('tower', 3, 10, 0, 'pink'), b('tower', 11, 10, 0, 'pink'), b('cone', 3, 3, 3, 'lavender'), b('cone', 11, 3, 3, 'lavender'), b('cone', 3, 10, 3, 'lavender'), b('cone', 11, 10, 3, 'lavender'),
     b('rampart', 5, 3, 0, 'white'), b('rampart', 7, 3, 0, 'white'), b('rampart', 9, 3, 0, 'white'), ...[5, 7].flatMap((z) => [b('rampart', 3, z, 0, 'white', 1), b('rampart', 12, z, 0, 'white', 1)]), b('gate', 6, 11, 0, 'white'), b('cube', 5, 11, 0, 'white'), b('box', 9, 11, 0, 'white'), b('crown', 7, 11, 3), b('flower', 6, 7, 0, 'pink'), b('flower', 9, 7, 0, 'butter')] },
