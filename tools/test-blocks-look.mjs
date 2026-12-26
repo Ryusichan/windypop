@@ -1,0 +1,43 @@
+// 블록 따라 짓기 '그림 보고 짓기'를 진짜 터치로: node tools/test-blocks-look.mjs <폴더> [폭 높이]
+// 그림 카드(앞·옆 두 그림)만 보고 탑·성벽·탑을 땅 아무 자리에 → 놓을 때마다 카드의 조각이 진해짐 → 다 맞으면 칭찬·다음 그림 → 둘째 그림은 다른 색 탑도 맞은 것으로
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
+const p = await open('http://localhost:5190/', { w: W, h: H, out })
+const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`look${W}_${n}`)
+const heard = (t, ms = 8000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))`, ms)
+const fresh = () => p.js('window.caps=[]')
+const cnt = (plan) => p.js(`game.getState().s.builds.find(b=>b.plan==='${plan}')?.blocks.length??0`)
+const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel)})].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&Math.min(r.width,r.height)>=56})`)
+/** 카드의 블록을 골라 세상 자리 (x,z)를 누른다 */
+const put = async (plan, card, x, z) => { await p.tap(`.cards [aria-label="${card}"]`); await p.sleep(250); const n = await cnt(plan); await p.tap(await p.where(x, 0.05, z)); await p.until(`(game.getState().s.builds.find(b=>b.plan==='${plan}')?.blocks.length??0)>${n}`, 3000); await p.sleep(400) }
+const lit = () => p.js("document.querySelectorAll('.lookcard .lookv:first-child .loff').length")
+await p.until('!!window.game && game.getState().ready')
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.builds=s.builds.filter(b=>!(b.plan||'').startsWith('look'))})")
+await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
+await p.js("game.getState().go('blocks')"); await p.until(`!!document.querySelector('[aria-label="따라 짓기"]')`, 20000); await p.sleep(400)
+await p.tap('[aria-label="따라 짓기"]'); await p.until(`!!document.querySelector('[aria-label="그림 보고 짓기"]')`, 10000); await p.sleep(400)
+await p.tap('[aria-label="그림 보고 짓기"]'); await p.until("!!document.querySelector('.touch canvas')"); await p.sleep(3000)
+ok('그림 카드를 보고 지어 보자고 한다', await heard('그림 카드 속 성을 보고'))
+ok('그림 카드(앞·옆)가 화면 안에, 조각은 모두 흐린 점선', (await p.js("document.querySelectorAll('.lookcard .lookv').length")) === 2 && await inView('.lookcard') && (await lit()) === 3)
+ok('블록 상자 첫 칸이 그림 속 블록 (탑·성벽)', await p.js(`['탑','성벽'].every(n=>!!document.querySelector('.cards [aria-label="'+n+'"]'))`)); await shot('start')
+// 그림과 다른 자리(오른쪽 앞)에 짓는다: 탑 (5,6) → 성벽 (7,6) → 탑 (9,6)
+await fresh(); await put('look0', '탑', -2, -1)
+ok('탑 하나: 카드의 탑 하나가 진해지고 "맞아!"', (await lit()) === 2 && await heard('맞아', 3000))
+await put('look0', '성벽', 0, -1.5)
+ok('성벽: 둘째 조각도 진해진다', (await lit()) === 1)
+await shot('half')
+await fresh(); await put('look0', '탑', 2, -1)
+ok('다 맞으면 칭찬하고 다음 그림이 있다고 한다 (색은 달라도 된다)', await heard('그림이랑 똑같은 성이 됐어', 5000) && (await lit()) === 0)
+ok('다음 그림 단추가 반짝인다', await p.js(`!!document.querySelector('[aria-label="다음 그림"].call')`)); await p.sleep(800); await shot('done')
+await p.tap('.lookcard'); await p.sleep(400)
+ok('그림 카드를 누르면 커진다', await p.js("document.querySelector('.lookcard').classList.contains('big')")); await shot('big')
+await p.tap('.lookcard'); await p.sleep(300)
+// 둘째 그림: 다른 색(하늘색) 탑도 맞은 것으로
+await fresh(); await p.tap('[aria-label="다음 그림"]'); await p.sleep(2500)
+const h6 = await heard('다음 그림이야', 5000), l6 = await lit()
+ok('다음 그림으로: 조각 여섯 (탑·성문·뾰족 지붕·깃발) ' + l6, h6 && l6 === 6)
+if (!h6) console.log(await p.js('JSON.stringify(window.caps)'))
+await p.tap('[aria-label="하늘색"]'); await p.sleep(200)
+await fresh(); await put('look1', '탑', -3, -1)
+ok('색이 달라도 탑이 맞은 것으로 진해진다', (await lit()) === 5 && await heard('맞아', 3000)); await shot('color')
+await p.close()
