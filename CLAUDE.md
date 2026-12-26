@@ -59,6 +59,7 @@ node tools/test-english-visit3.mjs <사진 폴더> [폭 높이] # '놀러 가기
 node tools/test-english-home.mjs <사진 폴더> [폭 높이]   # 집 앞마당 글자 블록을 눌러 영어 모험에 들어가기
 node tools/test-english-hunt.mjs <사진 폴더> [폭 높이]   # 영어 지도의 '듣고 찾아 피크닉': 듣고 찾기·두 번이면 반짝임·다른 모양으로 다시 찾기
 node tools/test-pet-wish.mjs <사진 폴더> [폭 높이]        # 동물 방 '하루의 펫 친구': 가만히 있으면 바라는 것(물·놀이·잠·밥)을 보이고 맞게 해 주기 (4분쯤)
+node tools/test-blocks-pet.mjs <사진 폴더> [폭 높이]      # 블록 따라 짓기 '동물 친구 집': 차례로 지으면 친구가 문으로 들어가 침대에서 잔다
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
