@@ -7,8 +7,10 @@ const ok = (c, m) => console.log(c ? '✓' : '✗', m)
 const t = () => p.js('window.think')
 const pick = (name) => `.ttray [aria-label="${name}"]`
 await p.until('!!window.game && game.getState().ready'); await p.sleep(1500)
-await p.tap('[aria-label="생각 놀이터"]'); await p.until('!!window.think', 20000); await p.sleep(1200)
-ok((await p.js('game.getState().room')) === 'think' && (await t()).lv === 0, '집 위쪽 단추로 생각 놀이터에 들어간다')
+await p.tap('[aria-label="생각 놀이터"]'); await p.until('!!document.querySelector(".tmenu")', 20000); await p.sleep(800)
+await p.shot(w + '_t0')
+await p.tap('[aria-label="반짝이 길"]'); await p.until('!!window.think', 20000); await p.sleep(1200)
+ok((await p.js('game.getState().room')) === 'think' && (await t()).lv === 0, '집 위쪽 단추로 생각 놀이터에 들어가 반짝이 길을 고른다')
 await p.shot(w + '_t1')
 // 1: 별 꽃 별 꽃 별 [ ] — 꽃이 맞다. 먼저 별을 놓아 본다
 await p.tap(pick('별')); await p.sleep(400)

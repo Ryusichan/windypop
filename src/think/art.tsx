@@ -11,3 +11,6 @@ export const ART: Record<Tile, ReactNode> = {
 }
 /** 집 위쪽 단추 그림: 별·꽃·별이 이어진 길 */
 export const ThinkIcon = () => <svg viewBox="0 0 64 64"><path d="M4 46q28-14 56 0" fill="none" stroke="#e8d2a8" strokeWidth="10" strokeLinecap="round" /><g transform="translate(4 18) scale(.2)">{ART.star}</g><g transform="translate(22 12) scale(.2)">{ART.flower}</g><g transform="translate(40 18) scale(.2)">{ART.star}</g></svg>
+
+/** 낱말 뒤에 받침에 맞는 조사를 붙인다: jo('연', '을', '를') → '연을', jo('사과', '이', '가') → '사과가' */
+export const jo = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 > 0 ? a : b) }
