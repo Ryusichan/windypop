@@ -12,16 +12,19 @@ import { hear, note } from './note'
 import { Mission, SCENES } from './Mission'
 import Abc, { AbcBlocks } from './Abc'
 import Hunt from './Hunt'
+import Brush from './Brush'
 import './english.css'
 
 
+/** 마법 붓 놀이 단추: 물감이 묻은 붓 */
+const BrushIcon = () => <svg viewBox="0 0 64 64"><path d="M40 8l16 16-20 20-8-8z" fill="#c9a37a" /><path d="M36 12l16 16-4 4-16-16z" fill="#e7c9a6" /><path d="M28 36l-6 6c-6 0-10 4-10 12 8 0 12-4 12-10l6-6z" fill="#f4576b" /><circle cx="14" cy="22" r="6" fill="#4f8fe6" /><circle cx="24" cy="12" r="5" fill="#ffd43b" /></svg>
 /** 낱말 카드: 그림 + 큰 영어 글자 */
 const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{word && <b>{WORDS[w].text}</b>}</>
 
 /** 복습 날의 그림: 그날 다시 만나는 낱말 하나 (날마다 다르게). 복습 날이 모두 같은 바구니라 가려볼 수 없었다 */
 const again = (d: Day) => { const pool = [...d.wordIds, ...(d.reviewWordIds ?? [])].filter((w) => PICS[w]); return pool.length ? PICS[pool[(d.day * 5) % pool.length]] : null }
 export default function English() {
-  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'hunt'>('map'), [day, setDay] = useState<Day | null>(null)
+  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'hunt' | 'brush'>('map'), [day, setDay] = useState<Day | null>(null)
   const next = nextDay(e)
   // 보여 줄 단계: 하던 날이나 다음에 하면 좋은 날이 있는 단계부터. 잠긴 단계는 없어서 화살표로 어느 단계든 간다
   const [lv, setLv] = useState(() => Math.max(0, LEVELS.findIndex((l) => l.days.some((d) => d.id === (e.at?.day ?? next?.id))))), level = LEVELS[lv]
@@ -32,12 +35,14 @@ export default function English() {
   if (view === 'play' && day) return <Lesson key={day.id} day={day} back={() => setView('map')} />
   if (view === 'abc') return <Abc back={() => setView('map')} />
   if (view === 'hunt') return <Hunt back={() => setView('map')} />
+  if (view === 'brush') return <Brush back={() => setView('map')} />
   if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">{Object.keys(WORDS).filter((w) => e.words[w] && PICS[w]).map((w) => <button key={w} className="card eword" aria-label={WORDS[w].text} onClick={() => { sfx.tap(); hear(w) }}><Card w={w} /></button>)}</div></div>
   const seen = Object.keys(e.words).length
   return <div className="room full english"><RoomBar>
       {seen > 0 && <Btn label="내 낱말 카드" onTap={() => { setView('dex'); say('내가 만난 낱말들이야. 눌러서 들어 봐!', 'Here are your words. Tap to listen!') }}><BookIcon /></Btn>}
       <Btn label="글자 놀이" onTap={() => { sfx.pop(); setView('abc') }}><AbcBlocks /></Btn>
       <Btn label="듣고 찾아 피크닉" className="ehunt" onTap={() => { sfx.pop(); setView('hunt') }}><Basket /></Btn>
+      <Btn label="말하는 마법 붓" className="ehunt" onTap={() => { sfx.pop(); setView('brush') }}><BrushIcon /></Btn>
       {lv > 0 && <Btn label="앞 단계" className="elv back" onTap={() => turn(-1)}><NextIcon /></Btn>}
       {lv < LEVELS.length - 1 && <Btn label="다음 단계" className="elv" onTap={() => turn(1)}><NextIcon /></Btn>}
     </RoomBar>
