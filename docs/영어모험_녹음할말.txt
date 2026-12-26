@@ -1224,3 +1224,34 @@ Draw!
 Paint!
 Color!
 Paint, draw, and color! Beautiful!
+
+# 2026-12-26 '놀러 가기' 넷째 묶음 (블록 낱말 날: 2단계 3·5일, 6단계 2·3·5·7일)
+Door, window, bed!
+A door!
+A window!
+A bed!
+A door, a window, and a bed! A nice house!
+Table, chair, lamp!
+A table!
+A chair!
+A lamp!
+A table, a chair, and a lamp! So cozy!
+Wall, roof, gate!
+A wall!
+A roof!
+A gate!
+A wall, a roof, and a gate! Great building!
+Block, bridge, stairs!
+A block!
+A bridge!
+Stairs! Up, up!
+A block, a bridge, and stairs! Great building!
+Let's make a playground!
+A slide! Whee!
+A swing!
+Jump, jump!
+A slide and a swing! What a fun playground!
+Tree, grass, leaf!
+A tree! Green leaves!
+Grass!
+A tree and grass! So green!
