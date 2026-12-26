@@ -55,7 +55,7 @@ node tools/test-english-photo.mjs <사진 폴더> [폭 높이]  # 영어 모험:
 node tools/test-english-abc.mjs <사진 폴더> [폭 높이]    # 영어 모험 글자 놀이: 글자 칠하기·낱말 만들기·문장 만들기
 node tools/test-english-visit.mjs <사진 폴더> [폭 높이]  # '놀러 가기'로 동물 방(공놀이·재주)·정원(낱말 그림)에 갔을 때
 node tools/test-english-visit2.mjs <사진 폴더> [폭 높이] # '놀러 가기' 둘째 묶음: 정원 덤불·집 가방·살롱 화장 색·요리 세기
-node tools/test-english-visit3.mjs <사진 폴더> [폭 높이] # '놀러 가기' 셋째 묶음(2~8단계): 블록 아홉·요리 과일과 간식·동물 돌보기·살롱 장신구·그림 색·마을 인사 (MAP=1 지도에서 '놀러 가기' 누르기만, PIECE=1 블록 낱말 날만, WEAR=1 인형 옷 날만, PARTY=1 그림 7일·잔치 날만)
+node tools/test-english-visit3.mjs <사진 폴더> [폭 높이] # '놀러 가기' 셋째 묶음(2~8단계): 블록 아홉·요리 과일과 간식·동물 돌보기·살롱 장신구·그림 색·마을 인사 (MAP=1 지도에서 '놀러 가기' 누르기만, PIECE=1 블록 낱말 날만, WEAR=1 인형 옷 날만, PARTY=1 그림 7일·잔치 날만, MEET=1 동물 친구 만나기만)
 node tools/test-english-home.mjs <사진 폴더> [폭 높이]   # 집 앞마당 글자 블록을 눌러 영어 모험에 들어가기
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳

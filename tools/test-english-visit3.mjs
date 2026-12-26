@@ -15,7 +15,7 @@ await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})"
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 
 // MAP=1·PIECE=1·WEAR=1 을 주면 그 부분만 돌고 끝난다
-const only = ['MAP', 'PIECE', 'WEAR', 'PARTY'].find((k) => process.env[k]), part = (k) => !only || only === k
+const only = ['MAP', 'PIECE', 'WEAR', 'PARTY', 'MEET'].find((k) => process.env[k]), part = (k) => !only || only === k
 // 블록 낱말 날 (2단계 3·5일, 6단계 2·3·5·7일): 그날 블록이 상자 맨 앞에서 반짝이고, 처음 놓을 때마다 영어로 말한다 (PIECE=1 이면 이것만)
 const PIECES = [['L02D03', '문, 창문, 침대', ['A door!', 'A window!', 'A bed! A door, a window, and a bed!']], ['L02D05', '식탁, 의자, 등불', ['A table!', 'A chair!', 'A lamp! A table, a chair, and a lamp!']], ['L06D02', '벽, 지붕, 성문', ['A wall!', 'A roof!', 'A gate! A wall, a roof, and a gate!']], ['L06D03', '블록, 다리, 계단', ['A block!', 'A bridge!', 'Stairs! Up, up! A block, a bridge, and stairs!']], ['L06D05', '놀이터를 만들어', ['A slide! Whee!', 'A swing!', 'Jump, jump! A slide and a swing!']], ['L06D07', '나무와 풀밭', ['A tree! Green leaves!', 'Grass! A tree and grass!']], ['L05D09', '둥근 블록, 네모 블록, 세모 지붕', ['A circle!', 'A square!', 'A triangle! A circle, a square, and a triangle!']]]
 if (part('PIECE')) for (const [d, ko, lines] of PIECES) {
@@ -80,10 +80,29 @@ if (part('PARTY')) {
   for (let i = 0; i < 9 && !(await p.js("(window.caps??[]).some(c=>c.includes('A balloon!'))")); i++) { const q = [(i % 2 ? 1 : -1) * (1.2 + (i * 0.618 % 1) * 2), 2.5 + ((i * 0.37) % 1) * 1.1, -0.7 + ((i * 0.53) % 1) * 1.3]; await p.tap(await p.where(...q)); await p.sleep(500) }
   ok('잔치 3일: 풍선을 터뜨리면 "A balloon! Pop! Candles and balloons!"', await heard('A balloon! Pop! Candles and balloons!', 3000)); await shot('party3')
 }
+
+// 동물 방 4단계 1일(puppy·kitten·unicorn): 친구 바꾸기로 강아지·고양이·유니콘 친구를 처음 만날 때마다 영어로 (MEET=1 이면 이것만)
+if (part('MEET')) {
+  const KIND = { choco: 'dog', gureum: 'dog', cookie: 'dog', nabi: 'cat', hodu: 'cat', byeol: 'unicorn' }, LINE = { dog: 'A puppy! Woof, woof!', cat: 'A kitten! Meow!', unicorn: 'A unicorn! Sparkle, sparkle!' }
+  const settle = () => p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000)
+  await room('pets', 'L04D01'); await settle()
+  ok('동물 만나기: 강아지, 고양이, 유니콘 친구를 만나 보자고 말한다', await heard('강아지, 고양이, 유니콘', 6000))
+  const k0 = KIND[await p.js('game.getState().s.pet')], m = []
+  if (k0) m.push(await heard(LINE[k0], 6000))
+  for (let i = 0; i < 4 && (await p.js('window.met.length')) < 3; i++) {
+    if (!(await glow('친구 바꾸기'))) break
+    await p.sleep(1500); await p.tap('[aria-label="친구 바꾸기"]'); await p.until("!!document.querySelector('.faces .card.call')", 5000); await p.sleep(400)
+    await fresh(); await p.tap('.faces .card.call'); await p.sleep(800); await settle()
+    m.push(await heard(LINE[KIND[await p.js('game.getState().s.pet')]] ?? '-', 6000))
+  }
+  await shot('meet')
+  ok(`동물 만나기: 강아지·고양이·유니콘을 처음 만날 때마다 영어로 (${marks(m)})`, m.length === 3 && m.every(Boolean) && (await p.js('window.met.length')) === 3)
+  ok('동물 만나기: 셋 다 만나면 "So cute!"를 이어서 말하고, 더는 반짝이지 않는다', await heard('A puppy, a kitten, and a unicorn! So cute!', 3000) && !(await glow('친구 바꾸기')))
+}
 if (only && only !== 'MAP') process.exit(0)
 
 // 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지
-const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village'], ['L05D07', 'art'], ['L05D09', 'blocks'], ['L08D02', 'party'], ['L08D03', 'party']]
+const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village'], ['L05D07', 'art'], ['L05D09', 'blocks'], ['L08D02', 'party'], ['L08D03', 'party'], ['L04D01', 'pets']]
 const went = []
 for (const [d, r] of MAPS) {
   await p.js("game.getState().go('home')"); await p.sleep(600)
