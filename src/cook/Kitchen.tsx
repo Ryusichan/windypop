@@ -10,6 +10,8 @@ import { RECIPES } from './recipes'
 import { STEPS, WITH_TRAY, type StepProps } from './steps'
 import type { Step } from './recipes'
 import Guest, { GuestCardArt } from './Guest'
+import Share, { ShareCardArt } from './Share'
+import Smoothie, { SmoothieCardArt } from './Smoothie'
 
 const at = (list: [string, number, number, string?][]) => list.map(([k, x, y, c]) => ({ k, x, y, c }))
 /** 메뉴판에 보여 줄 본보기 (이대로 만들 필요는 없다) */
@@ -51,6 +53,7 @@ export default function Kitchen() {
   const top = EN_TOP[arg ?? ''], menu = EN_MENU[arg ?? ''], [tops, setTops] = useState<string[]>([]), [menus, setMenus] = useState<string[]>([])
   const guide = top ?? menu
   const [guest, setGuest] = useState(false) // 손님 과일 접시 (Guest.tsx)
+  const [extra, setExtra] = useState<'share' | 'smoothie' | null>(null) // 간식 나누기 (Share.tsx) · 무지개 스무디 (Smoothie.tsx)
   useEffect(() => { if (!served) say(en ? '영어 모험에서 배운 수! 반짝이는 접시에 하나씩 올리면서 영어로 세어 보자.' : guide ? guide.ko : '무엇을 만들어 볼까? 골라 봐!', en ? "Let's count in English!" : guide ? guide.en : 'What shall we cook?') }, [])
   const many = dish ? (dish.toppings?.length ?? 0) + (dish.layers?.length ?? 0) : 0
   useEffect(() => {
@@ -67,9 +70,10 @@ export default function Kitchen() {
   if (import.meta.env.DEV) (window as unknown as { enCook: unknown }).enCook = { tops, menus }
 
   if (guest) return <Guest back={() => { setGuest(false); say('또 무엇을 만들까?', 'What next?') }} />
+  if (extra) { const out = () => { setExtra(null); say('또 무엇을 만들까?', 'What next?') }; return extra === 'share' ? <Share back={out} /> : <Smoothie back={out} /> }
   if (served) return <Serve dish={served} count={en} again={() => { setServed(null); setPick(null); setDish(null); say('또 무엇을 만들까?', 'What next?') }} k={party} />
   if (!pick || !dish) return <div className="room full"><Wall /><RoomBar />
-    <div className="menu"><button className="card guestcard" aria-label="손님 과일 접시" onClick={() => { sfx.pop(); setGuest(true) }}><GuestCardArt /></button>{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${(en || top) && k === 'free' ? 'call' : ''} ${menu?.items[k] && !menus.includes(k) ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); if (menu?.items[k]) { setMenus((m) => (m.includes(k) ? m : [...m, k])); window.setTimeout(() => window.setTimeout(() => sayEn(menu.items[k]), talking()), 200) /* 요리 첫 단계의 안내가 끝난 뒤에 */ } else say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
+    <div className="menu"><button className="card guestcard" aria-label="손님 과일 접시" onClick={() => { sfx.pop(); setGuest(true) }}><GuestCardArt /></button><button className="card guestcard" aria-label="간식 나누기" onClick={() => { sfx.pop(); setExtra('share') }}><ShareCardArt /></button><button className="card guestcard" aria-label="무지개 스무디" onClick={() => { sfx.pop(); setExtra('smoothie') }}><SmoothieCardArt /></button>{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${(en || top) && k === 'free' ? 'call' : ''} ${menu?.items[k] && !menus.includes(k) ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); if (menu?.items[k]) { setMenus((m) => (m.includes(k) ? m : [...m, k])); window.setTimeout(() => window.setTimeout(() => sayEn(menu.items[k]), talking()), 200) /* 요리 첫 단계의 안내가 끝난 뒤에 */ } else say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
 
   const steps = RECIPES[pick].steps, step = steps[i], S = STEPS[step.t] as unknown as ComponentType<StepProps<Step['t']>>
   const done = () => {

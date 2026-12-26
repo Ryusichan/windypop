@@ -1,0 +1,29 @@
+/* 무지개 스무디 실험 (cook/Smoothie.tsx): 가운데 믹서(문질러 간다), 왼쪽 고를 색, 오른쪽 과일 쟁반. 다 갈면 컵과 얹을 것 */
+.smoothie { overflow: hidden; background: #fbe3e3; }
+.smoothie .mbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
+.smoothie .mblender, .smoothie .mcup { position: absolute; left: 46%; bottom: 5%; height: min(66vh, 560px); aspect-ratio: 2 / 3; transform: translateX(-50%); touch-action: none; }
+.smoothie .mblender svg:first-child, .smoothie .mcup svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 14px #a8604033); }
+.smoothie .mcup { animation: mpop .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.smoothie .mlayer { animation: mdrop .4s ease-out both; }
+.smoothie .mring { position: absolute; left: 50%; top: 50%; width: 46%; transform: translate(-50%, -60%); pointer-events: none; }
+.smoothie .mhint { position: absolute; left: 50%; top: 50%; width: 30%; transform: translate(-50%, -66%); pointer-events: none; animation: mturn 1.8s linear infinite; opacity: .9; }
+.smoothie .mhint svg { width: 100%; display: block; }
+.smoothie .mchips { position: absolute; left: calc(4% + var(--sl)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.smoothie .mchip { width: clamp(60px, 11vmin, 92px); height: clamp(60px, 11vmin, 92px); padding: 4px; background: #fff; }
+.smoothie .mchip.on { box-shadow: 0 0 0 5px #ffd166; }
+.smoothie .mchip svg, .smoothie .mtop svg { width: 100%; height: 100%; }
+.smoothie .mtray { position: absolute; right: calc(2% + var(--sr)); top: calc(var(--b) + 36px + var(--st)); display: grid; grid-template-columns: repeat(2, auto); gap: clamp(8px, 1.4vmin, 14px); padding: clamp(8px, 1.4vmin, 14px); background: #fff8eccc; border-radius: 30px; box-shadow: 0 0 0 3px #f3dcae, 0 6px 16px #a8604026; }
+.smoothie .mtray .card { width: clamp(62px, 11.5vmin, 104px); height: clamp(62px, 11.5vmin, 104px); padding: 6px; }
+.smoothie .mtray .card img, .smoothie .mtop img { width: 100%; height: 100%; object-fit: contain; }
+.smoothie .mtops { position: absolute; right: calc(4% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+.smoothie .mtop { width: clamp(64px, 12vmin, 100px); height: clamp(64px, 12vmin, 100px); padding: 8px; background: #fff; }
+.smoothie .mnext { position: absolute; left: calc(5% + var(--sl)); bottom: calc(5% + var(--sb)); }
+@keyframes mpop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+@keyframes mdrop { from { transform: translateY(-80px); opacity: 0; } }
+@keyframes mturn { to { transform: translate(-50%, -66%) rotate(360deg); } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .smoothie .mtray { top: calc(var(--b) + 12px + var(--st)); }
+  .smoothie .mtray .card { width: 58px; height: 58px; }
+  .smoothie .mblender, .smoothie .mcup { height: 62vh; }
+}
+@media (prefers-reduced-motion: reduce) { .smoothie .mhint, .smoothie .mcup, .smoothie .mlayer { animation: none; } }

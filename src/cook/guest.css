@@ -40,3 +40,28 @@
   .guestroom .gorder { left: 42%; }
 }
 @media (prefers-reduced-motion: reduce) { .guestroom .gwho, .guestroom .gfruit, .guestroom .gorder.pulse, .guestroom .gorder.pulse .gdots i { animation: none; } }
+
+/* 두 친구의 간식 나누기 (cook/Share.tsx): 왼쪽에 공주와 접시, 가운데에 고양이와 접시, 오른쪽 위 쟁반, 오른쪽 아래 종 */
+.shareroom .sside { position: absolute; bottom: 4%; width: min(32vw, 46vh); }
+.shareroom .sside.s0 { left: calc(6% + var(--sl)); }
+.shareroom .sside.s1 { left: calc(42% + var(--sl) * .5); }
+.shareroom .swho { display: block; height: min(42vh, 360px); margin: 0 auto -12%; pointer-events: none; filter: drop-shadow(0 8px 10px #a8604033); }
+.shareroom .swho.cat { height: min(34vh, 300px); }
+.shareroom .swho.happy { animation: ghop .5s ease-in-out 3; }
+.shareroom .splate { position: relative; width: 100%; aspect-ratio: 1.2; }
+.shareroom .splate .gfruit { width: 28%; height: 34%; }
+.shareroom .gfruit.half img { clip-path: inset(0 50% 0 0); }
+.shareroom .gfruit.eat { transform: translate(-50%, -260%) scale(.2); }
+.shareroom .stray { grid-template-columns: auto; }
+.shareroom .bcard { position: relative; display: block; width: 100%; height: 100%; }
+.shareroom .bcard img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.shareroom .bdots { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); display: flex; gap: 3px; }
+.shareroom .bdots i { width: 9px; height: 9px; border-radius: 50%; background: #ff9db5; box-shadow: 0 0 0 2px #fff; }
+.shareroom .scut { position: absolute; right: calc(5% + var(--sr)); bottom: calc(5% + var(--sb) + clamp(90px, 18vmin, 150px)); }
+.shareroom .scut svg { width: 76%; height: 76%; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .shareroom .sside { width: min(28vw, 50vh); bottom: 2%; }
+  .shareroom .swho { height: 36vh; }
+  .shareroom .swho.cat { height: 30vh; }
+}
+.fly .bcard img { width: 100%; height: 100%; object-fit: contain; }
