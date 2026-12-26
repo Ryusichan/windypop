@@ -1379,3 +1379,131 @@ Play with me?
 That was fun!
 Some food, too?
 Yummy! Thank you!
+
+# 2026-12-26 말하는 마법 붓 (영어 지도 붓 단추, Brush.tsx). 색은 빨강·파랑·노랑·초록·분홍·보라·갈색, 그림은 별·하트·꽃·나비·풍선
+Let's paint! Paint the shiny picture.
+All done! Paint as you like. Tap the green button when you finish.
+Paint it red.
+Paint it blue.
+Paint it yellow.
+Paint it green.
+Paint it pink.
+Paint it purple.
+Paint it brown.
+A red star!
+A red heart!
+A red flower!
+A red butterfly!
+A red balloon!
+A blue star!
+A blue heart!
+A blue flower!
+A blue butterfly!
+A blue balloon!
+A yellow star!
+A yellow heart!
+A yellow flower!
+A yellow butterfly!
+A yellow balloon!
+A green star!
+A green heart!
+A green flower!
+A green butterfly!
+A green balloon!
+A pink star!
+A pink heart!
+A pink flower!
+A pink butterfly!
+A pink balloon!
+A purple star!
+A purple heart!
+A purple flower!
+A purple butterfly!
+A purple balloon!
+A brown star!
+A brown heart!
+A brown flower!
+A brown butterfly!
+A brown balloon!
+
+# 2026-12-26 작은 극장 (영어 지도 무대 단추, Theater.tsx). 문장은 통째로 녹음한다 (a/an 이 낱말마다 다르다)
+Welcome to the little theater! Pick a card to finish the sentence.
+What a story! Tap the stage to hear it again. Tap the green button when you finish.
+I see a…
+I have a…
+Look! It's a…
+I see a cat.
+I have a cat.
+Look! It's a cat!
+I see a dog.
+I have a dog.
+Look! It's a dog!
+I see a rabbit.
+I have a rabbit.
+Look! It's a rabbit!
+I see a bird.
+I have a bird.
+Look! It's a bird!
+I see a duck.
+I have a duck.
+Look! It's a duck!
+I see a puppy.
+I have a puppy.
+Look! It's a puppy!
+I see a kitten.
+I have a kitten.
+Look! It's a kitten!
+I see an unicorn.
+I have an unicorn.
+Look! It's an unicorn!
+I see a fox.
+I have a fox.
+Look! It's a fox!
+I see a turtle.
+I have a turtle.
+Look! It's a turtle!
+I see a butterfly.
+I have a butterfly.
+Look! It's a butterfly!
+I see a ball.
+I have a ball.
+Look! It's a ball!
+I see a balloon.
+I have a balloon.
+Look! It's a balloon!
+I see an apple.
+I have an apple.
+Look! It's an apple!
+I see a banana.
+I have a banana.
+Look! It's a banana!
+I see a cake.
+I have a cake.
+Look! It's a cake!
+I see a flower.
+I have a flower.
+Look! It's a flower!
+I see a star.
+I have a star.
+Look! It's a star!
+I see a hat.
+I have a hat.
+Look! It's a hat!
+I see a book.
+I have a book.
+Look! It's a book!
+I see a gift.
+I have a gift.
+Look! It's a gift!
+I see a crown.
+I have a crown.
+Look! It's a crown!
+I see a cup.
+I have a cup.
+Look! It's a cup!
+
+# 2026-12-26 동물 방 작은 공연 (PetRoom.tsx). 안내는 한국어, 영어 덧말
+Let's put on a show!
+Three is full!
+Showtime!
+What a show!

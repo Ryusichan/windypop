@@ -58,6 +58,8 @@ node tools/test-english-visit2.mjs <사진 폴더> [폭 높이] # '놀러 가기
 node tools/test-english-visit3.mjs <사진 폴더> [폭 높이] # '놀러 가기' 셋째 묶음(2~8단계): 블록 아홉·요리 과일과 간식·동물 돌보기·살롱 장신구·그림 색·마을 인사 (MAP=1 지도에서 '놀러 가기' 누르기만, PIECE=1 블록 낱말 날만, WEAR=1 인형 옷 날만, PARTY=1 그림 7일·잔치 날만, MEET=1 동물 방 4단계 1일·7단계 10일만)
 node tools/test-english-home.mjs <사진 폴더> [폭 높이]   # 집 앞마당 글자 블록을 눌러 영어 모험에 들어가기
 node tools/test-english-hunt.mjs <사진 폴더> [폭 높이]   # 영어 지도의 '듣고 찾아 피크닉': 듣고 찾기·두 번이면 반짝임·다른 모양으로 다시 찾기
+node tools/test-english-brush.mjs <사진 폴더> [폭 높이]  # 영어 지도의 '말하는 마법 붓': 들은 색 고르기·문지르기·톡톡·물감 끌기·마음대로
+node tools/test-english-theater.mjs <사진 폴더> [폭 높이] # 영어 지도의 '작은 극장': 카드로 문장 빈자리 채우기(누르기·끌기), 무대에 나오기
 node tools/test-pet-wish.mjs <사진 폴더> [폭 높이]        # 동물 방 '하루의 펫 친구': 가만히 있으면 바라는 것(물·놀이·잠·밥)을 보이고 맞게 해 주기 (4분쯤)
 node tools/test-blocks-pet.mjs <사진 폴더> [폭 높이]      # 블록 따라 짓기 '동물 친구 집': 차례로 지으면 친구가 문으로 들어가 침대에서 잔다
 node tools/test-pet-show.mjs <사진 폴더> [폭 높이]        # 동물 방 재주 부리기의 '작은 공연': 칸 셋 채우기·빼기·짠 차례대로 공연·저장
