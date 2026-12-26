@@ -15,7 +15,22 @@ await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})"
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 
 // 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지 (MAP=1 이면 이것만)
-const MAPS = [['L02D01', 'blocks'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village']]
+// 블록 낱말 날 (2단계 3·5일, 6단계 2·3·5·7일): 그날 블록이 상자 맨 앞에서 반짝이고, 처음 놓을 때마다 영어로 말한다 (PIECE=1 이면 이것만)
+const PIECES = [['L02D03', '문, 창문, 침대', ['A door!', 'A window!', 'A bed! A door, a window, and a bed!']], ['L02D05', '식탁, 의자, 등불', ['A table!', 'A chair!', 'A lamp! A table, a chair, and a lamp!']], ['L06D02', '벽, 지붕, 성문', ['A wall!', 'A roof!', 'A gate! A wall, a roof, and a gate!']], ['L06D03', '블록, 다리, 계단', ['A block!', 'A bridge!', 'Stairs! Up, up! A block, a bridge, and stairs!']], ['L06D05', '놀이터를 만들어', ['A slide! Whee!', 'A swing!', 'Jump, jump! A slide and a swing!']], ['L06D07', '나무와 풀밭', ['A tree! Green leaves!', 'Grass! A tree and grass!']]]
+if (!process.env.MAP) for (const [d, ko, lines] of PIECES) {
+  await room('blocks', d)
+  await p.until("document.querySelectorAll('.menu .card img').length>=6", 30000); await p.sleep(400)
+  await p.tap('[aria-label="공주 나라"]'); await p.until("!!document.querySelector('.touch canvas')", 20000); await p.sleep(3200)
+  ok(`블록 ${d}: ${ko}… 하고 안내한다`, await heard(ko, 5000))
+  ok(`블록 ${d}: 그날 블록 ${lines.length}개가 상자 맨 앞에서 반짝인다`, await p.js(`[...document.querySelectorAll('.cards .card')].slice(0,${lines.length}).every(c=>c.className.includes('want')) && !document.querySelectorAll('.cards .card')[${lines.length}]?.className.includes('want')`))
+  const b = await p.js("(()=>{const r=document.querySelector('.touch').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height]})()"), got = []
+  for (let k = 0; k < lines.length; k++) { await fresh(); await p.drag(`.cards .card:nth-child(${k + 1})`, [b[0] + (k - 1) * b[2] * 0.2, b[1] + 0.08 * b[3]], 12, 30); got.push(await heard(lines[k], 3000)); await p.sleep(400) }
+  await shot('piece_' + d)
+  ok(`블록 ${d}: 놓을 때마다 영어로, 다 놓으면 이어서 (${marks(got)})`, got.every(Boolean))
+}
+if (process.env.PIECE) process.exit(0)
+
+const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'],['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village']]
 const went = []
 for (const [d, r] of MAPS) {
   await p.js("game.getState().go('home')"); await p.sleep(600)

@@ -61,6 +61,15 @@ const same = (a: Block, b: Block) => a.k === b.k && a.x === b.x && a.z === b.z &
 const COUNT = ['One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six!', 'Seven!', 'Eight!', 'Nine!']
 /** 영어 모험에서 놀러 온 날 → 몇까지 세는지 (1단계 7일 four·five·six, 2단계 1일 seven·eight·nine) */
 const EN_COUNT: Record<string, [number, string]> = { 'en:L01D07': [6, 'Six blocks!'], 'en:L02D01': [9, 'Nine blocks!'] }
+/** 영어 모험에서 놀러 온 날 → 그날 낱말 블록. 블록 상자 맨 앞에 반짝이고, 처음 놓을 때마다 영어로 한 번, 다 놓으면 이어서 말한다 */
+const EN_PIECE: Record<string, { ko: string; en: string; items: Record<string, string>; all: string }> = {
+  'en:L02D03': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 문, 창문, 침대 블록을 놓아 봐.', en: 'Door, window, bed!', items: { door: 'A door!', window: 'A window!', bed: 'A bed!' }, all: 'A door, a window, and a bed! A nice house!' },
+  'en:L02D05': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 식탁, 의자, 등불 블록을 놓아 봐.', en: 'Table, chair, lamp!', items: { table: 'A table!', chair: 'A chair!', lamp: 'A lamp!' }, all: 'A table, a chair, and a lamp! So cozy!' },
+  'en:L06D02': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 벽, 지붕, 성문 블록을 놓아 봐.', en: 'Wall, roof, gate!', items: { wall: 'A wall!', roof: 'A roof!', gate: 'A gate!' }, all: 'A wall, a roof, and a gate! Great building!' },
+  'en:L06D03': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 블록, 다리, 계단을 놓아 봐.', en: 'Block, bridge, stairs!', items: { cube: 'A block!', bridge: 'A bridge!', stairs: 'Stairs! Up, up!' }, all: 'A block, a bridge, and stairs! Great building!' },
+  'en:L06D05': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 미끄럼틀, 그네, 방방이로 놀이터를 만들어 봐.', en: "Let's make a playground!", items: { slide: 'A slide! Whee!', swing: 'A swing!', tramp: 'Jump, jump!' }, all: 'A slide and a swing! What a fun playground!' },
+  'en:L06D07': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 나무와 풀밭을 놓아 봐.', en: 'Tree, grass, leaf!', items: { tree: 'A tree! Green leaves!', grass: 'Grass!' }, all: 'A tree and grass! So green!' },
+}
 function Editor({ first, play, back }: { first: Build; play: boolean; back: () => void }) {
   const s = useGame((g) => g.s), [list, setList] = useState(first.blocks), hist = useRef<Block[][]>([]), [steps, setSteps] = useState(0), fut = useRef<Block[][]>([]), [redos, setRedos] = useState(0), born = useRef(first)
   const t = THEMES[first.theme] ?? THEMES.princess, plan = first.plan ? PLANS[first.plan] : undefined
@@ -80,8 +89,10 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   const todo = useMemo(() => plan?.blocks.filter((p) => !list.some((b) => same(b, p))) ?? [], [plan, list]), step = todo[0], rings = todo.filter((p) => p.k === step.k && p.y === step.y)
   const had = useRef(todo.length)
   // 영어 모험 수 날(EN_COUNT)에서 놀러 오면: 마음대로 짓기에서 블록을 놓을 때마다 영어로 센다 (여섯이나 아홉까지)
-  const cnt = EN_COUNT[useGame((g) => g.arg) ?? ''], en = !!cnt && !plan, counted = useRef(0)
-  useEffect(() => { if (!en) return; const t = window.setTimeout(() => say('영어 모험에서 배운 수! 블록을 놓을 때마다 영어로 세어 보자.', "Let's count in English!"), 2600); return () => clearTimeout(t) }, [])
+  const arg = useGame((g) => g.arg) ?? '', cnt = EN_COUNT[arg], en = !!cnt && !plan, counted = useRef(0)
+  const piece = plan ? undefined : EN_PIECE[arg], [placed, setPlaced] = useState<string[]>([])
+  useEffect(() => { if (!en && !piece) return; const t = window.setTimeout(() => (piece ? say(piece.ko, piece.en) : say('영어 모험에서 배운 수! 블록을 놓을 때마다 영어로 세어 보자.', "Let's count in English!")), 2600); return () => clearTimeout(t) }, [])
+  if (import.meta.env.DEV) (window as unknown as { enPiece: unknown }).enPiece = placed
   useEffect(() => {
     if (!plan) return
     if (step && step.k !== brush) { setColor(null) }
@@ -105,6 +116,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     if (list.length >= MAX) { say('땅이 꽉 찼어! 새 나라에 또 지어 보자.', 'This land is full!'); return }
     pop.current = { b, t: 0 }; change([...list, b]); setSel(null); sfx.put()
     if (en && counted.current < cnt[0]) { const n = ++counted.current; sayEn(n < cnt[0] ? COUNT[n - 1] : COUNT[n - 1] + ' ' + cnt[1]); if (n === cnt[0]) { setYay((y) => y + 1); sfx.yay() } }
+    if (piece?.items[b.k] && !placed.includes(b.k)) { const u = [...placed, b.k], last = u.length === Object.keys(piece.items).length; setPlaced(u); sayEn(last ? piece.items[b.k] + ' ' + piece.all : piece.items[b.k]); if (last) { setYay((y) => y + 1); sfx.yay() } }
     if (b.k === 'rainbow' || b.k === 'star' || b.k === 'gem' || b.k === 'crown') sfx.twinkle()
   }
   const choose = (b: Block | null) => { setSel(b); if (b) { sfx.pop(); say(SHAPES[b.k].name[0], SHAPES[b.k].name[1]) } }
@@ -166,7 +178,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   useEffect(() => { if (play) enter('play') }, [])
 
   const doll = s.dolls.find((d) => d.id === s.doll) ?? s.dolls[0], home = s.pets.find((p) => p.id === born.current.pet), pets = s.pets.filter((p) => p !== home), pet = pets.find((p) => p.id === s.pet) ?? pets[0]
-  const groups: [string, string[]][] = plan && step ? [[step.k, [...new Set(plan.blocks.map((b) => b.k))]]] : [[t.icon, t.first], ...GROUPS], cards = (groups[tab + 1] ?? groups[0])[1]
+  const groups: [string, string[]][] = plan && step ? [[step.k, [...new Set(plan.blocks.map((b) => b.k))]]] : [[t.icon, piece ? [...Object.keys(piece.items), ...t.first.filter((k) => !piece.items[k])] : t.first], ...GROUPS], cards = (groups[tab + 1] ?? groups[0])[1]
   const choosing = (k: string) => { setHand(false); setSel(null); turn.current = 0; setBrush(k); say(SHAPES[k].name[0], SHAPES[k].name[1]) }
 
   return <div className={`room kingdom ${mode !== 'build' ? 'full' : ''}`}>
@@ -190,7 +202,7 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
     <RoomBar back={mode !== 'build' ? leave : back} />
     {mode === 'build' && <div className="tray">
       <div className="tabs">{groups.map(([k], i) => <Btn key={k + i} label={i ? GROUP_NAMES[i - 1] : plan && step ? '본보기 블록' : t.name[0]} on={tab === i - 1} onTap={() => { setTab(i - 1); say(i ? GROUP_NAMES[i - 1] : t.name[0]) }}><One k={k} /></Btn>)}</div>
-      <div className="cards" key={tab}>{cards.map((k) => <DragCard key={k} className={step?.k === k && brush !== k ? 'want' : ''} label={SHAPES[k].name[0]} on={brush === k && !hand} art={<One k={k} c={color ?? (step?.k === k ? step.c : undefined)} />} onTap={() => { sfx.tap(); choosing(k) }} onMove={(e) => { if (brush !== k) { setBrush(k); turn.current = 0; setHand(false) } setGhost(e && aim(k, 0, e)) }} onDrop={(e) => { setHand(false); add(aim(k, 0, e)) }} />)}</div>
+      <div className="cards" key={tab}>{cards.map((k) => <DragCard key={k} className={(step?.k === k && brush !== k) || (piece?.items[k] && !placed.includes(k)) ? 'want' : ''} label={SHAPES[k].name[0]} on={brush === k && !hand} art={<One k={k} c={color ?? (step?.k === k ? step.c : undefined)} />} onTap={() => { sfx.tap(); choosing(k) }} onMove={(e) => { if (brush !== k) { setBrush(k); turn.current = 0; setHand(false) } setGhost(e && aim(k, 0, e)) }} onDrop={(e) => { setHand(false); add(aim(k, 0, e)) }} />)}</div>
       <div className="dots">{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(sel ? sel.c : color) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { sfx.tap(); say(...COLOR_NAMES[c]); setColor(c); if (sel) swap(sel, { ...sel, c }) }} />)}</div>
     </div>}
     {ask && <div className="sheet" onClick={() => setAsk(false)}><div className="faces">{s.pets.map((p) => <button key={p.id} className={`card ${born.current.pet === p.id ? 'on' : ''}`} aria-label={p.name + '에게 선물'} onClick={() => { setAsk(false); keep(list, { pet: p.id }); sfx.yay(); say(`${named(p.name)}에게 집을 선물했어! 정말 좋아해!`, `A new home for you!`); setYay((n) => n + 1); enter('gift') }}><PetFace id={p.id} /></button>)}</div></div>}
