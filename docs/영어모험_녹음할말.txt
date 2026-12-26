@@ -1302,3 +1302,80 @@ Go to bed! Good night!
 Wake up! Good morning!
 Get dressed! Looking good!
 Go to bed, wake up, and get dressed! Good job!
+
+# 2026-12-26 듣고 찾아 피크닉 (영어 지도 위 바구니 단추, Hunt.tsx). 다 녹음하지 않아도 된다: 아이가 만난 낱말만 나온다
+Let's go on a picnic! Find what you hear and put it in the basket.
+The basket is full! Tap anything you like. Tap the green button when you finish.
+Find the apple.
+An apple!
+Apple. An apple.
+Find the ball.
+A ball!
+Ball. A ball.
+Find the banana.
+A banana!
+Banana. A banana.
+Find the orange.
+An orange!
+Orange. An orange.
+Find the strawberry.
+A strawberry!
+Strawberry. A strawberry.
+Find the cake.
+A cake!
+Cake. A cake.
+Find the cookie.
+A cookie!
+Cookie. A cookie.
+Find the sandwich.
+A sandwich!
+Sandwich. A sandwich.
+Find the cup.
+A cup!
+Cup. A cup.
+Find the hat.
+A hat!
+Hat. A hat.
+Find the book.
+A book!
+Book. A book.
+Find the carrot.
+A carrot!
+Carrot. A carrot.
+Find the egg.
+An egg!
+Egg. An egg.
+Find the bread.
+Bread!
+Bread. Bread.
+Find the cheese.
+Cheese!
+Cheese. Cheese.
+Find the juice.
+Juice!
+Juice. Juice.
+Find the milk.
+Milk!
+Milk. Milk.
+Find the crayon.
+A crayon!
+Crayon. A crayon.
+Find the block.
+A block!
+Block. A block.
+Find the flower.
+A flower!
+Flower. A flower.
+
+# 2026-12-26 하루의 펫 친구 (동물 방, PetRoom.tsx 의 WISH). 안내는 한국어이고 영어 덧말만
+What does it need?
+Some water, too?
+Gulp, gulp! Thank you!
+So sleepy!
+Time for bed?
+Sweet dreams.
+Let's play?
+Play with me?
+That was fun!
+Some food, too?
+Yummy! Thank you!
