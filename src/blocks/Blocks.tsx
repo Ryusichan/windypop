@@ -232,6 +232,8 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   const crossDone = (ok: boolean) => {
     setCrossing(false)
     if (ok) { sfx.yay(); setYay((n) => n + 1); say(`건넜다! ${named(walker!.name)}가 꽃을 만났어! 킁킁, 좋은 냄새!`, 'We made it!'); if (!crossed.current) { crossed.current = true; award('explore') } }
+    // 물 위에 판을 놓았는데 모자랐으면 길이 이야기를 한다 (나무라지 않고 다음 생각만)
+    else if (list.some((b) => b.k.startsWith('plank') && b.z <= 7 && b.z + foot(b.k, b.r)[1] - 1 >= 6)) { sfx.tap(); say('어? 판이 조금 짧아서 물이 남았어. 더 긴 판을 놓아 볼까?', 'A longer plank?') }
     else { sfx.tap(); say('어? 물 앞에서 멈췄어. 건너갈 다리가 있으면 좋겠다!', 'I need a bridge!') }
   }
   // ---- 마을 길 잇기 (B05): 길 돌(납작한 판·다리도 된다) 위로만 걷는다. 먼저 꽃밭, 닿으면 다음은 분수. 길이 끊기면 끝에서 멈추고 더 이어 달라고 한다
@@ -292,9 +294,9 @@ function Editor({ first, play, back }: { first: Build; play: boolean; back: () =
   </div>
 }
 /** 개울 건너기: 친구가 서 있는 곳(가까운 물가)과 처음 상자 칸 (다리가 될 블록을 먼저) */
-const START: Spot = { i: 8, j: 12, y: 0 }, START3 = at3(START), RIVER_FIRST = ['bridge', 'slab', 'pillar', 'cube', 'stairs', 'floor', 'box']
+const START: Spot = { i: 8, j: 12, y: 0 }, START3 = at3(START), RIVER_FIRST = ['plank1', 'plank3', 'plank5', 'bridge', 'slab', 'pillar', 'cube', 'stairs', 'floor', 'box']
 /** 마을 길 잇기: 버섯 집 옆 출발 칸, 길로 치는 블록, 가는 곳(가운데 칸 자리와 그 둘레 몇 칸 안이면 닿은 것) */
-const TOWN_START: Spot = { i: 4, j: 13, y: 0 }, TOWN_START3 = at3(TOWN_START), ROADS = ['road', 'slab', 'floor', 'bridge', 'cookie'], TOWN_FIRST = ['road', 'slab', 'floor', 'bridge', 'fence', 'flower', 'tree', 'lamp']
+const TOWN_START: Spot = { i: 4, j: 13, y: 0 }, TOWN_START3 = at3(TOWN_START), ROADS = ['road', 'slab', 'floor', 'bridge', 'cookie', 'plank1', 'plank3', 'plank5'], TOWN_FIRST = ['road', 'slab', 'floor', 'bridge', 'fence', 'flower', 'tree', 'lamp']
 const TOWN_GOALS: { c: [number, number]; r: number; ko: string }[] = [{ c: [13, 3], r: 2.6, ko: '꽃밭' }, { c: [2, 4], r: 2.6, ko: '분수' }]
 /** 개울을 건너는 동물 친구: 길(path)을 따라 걷고, 다 가면 done(건넜나) */
 function Crosser({ pet, from, go, done }: { pet: Pet; from: V3; go: { path: V3[]; ok: boolean; k: number } | null; done: (ok: boolean) => void }) {

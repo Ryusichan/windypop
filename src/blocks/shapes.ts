@@ -14,6 +14,8 @@ export const SHAPES: Record<string, Shape> = {
   slab: { name: ['납작 블록', 'A flat block'], w: 2, d: 2, h: 0.5, c: 'butter', parts: () => [box(1.98, 0.5, 1.98, 0, 0, 0, 1, 0.09)] },
   /** 길 돌 (마을 길 잇기): 낮고 넓적한 돌판. 동물 친구가 이 위로 걷는다 */
   road: { name: ['길 돌', 'A path stone'], w: 2, d: 2, h: 0.12, c: 'peach', parts: () => [box(1.96, 0.12, 1.96, 0, 0, 0, 1, 0.04), ...([[-0.5, -0.45], [0.45, -0.4], [-0.35, 0.5], [0.5, 0.45]] as [number, number][]).map(([x, z]) => cyl(0.26, 0.28, 0.04, x, 0.12, z, 0.88, 10))] },
+  // 개울 건너기(B02)의 널빤지 셋: 짧은 판(1칸)은 두 칸 개울에 모자라고, 알맞은 판(3칸)·긴 판(5칸)은 걸쳐진다. 물 위에서 디딜 수 있게 높이 0.36
+  ...Object.fromEntries(([['plank1', 1, '짧은 판', 'A short plank'], ['plank3', 3, '알맞은 판', 'A plank'], ['plank5', 5, '긴 판', 'A long plank']] as [string, number, string, string][]).map(([k, d, ko, en]) => [k, { name: [ko, en], w: 1, d, h: 0.36, c: 'peach', parts: () => [box(0.92, 0.3, d - 0.06, 0, 0.06, 0, 1, 0.06), ...[-0.22, 0.22].map((x) => box(0.05, 0.02, d - 0.3, x, 0.36, 0, 0.88, 0.01)), ...[-(d / 2) + 0.25, d / 2 - 0.25].map((z) => box(0.96, 0.08, 0.14, 0, 0, z, 0.85, 0.03))] } as Shape])),
   floor: { name: ['넓은 마루', 'A wide floor'], w: 4, d: 4, h: 0.5, c: 'peach', parts: () => [box(3.98, 0.5, 3.98, 0, 0, 0, 0.94, 0.09), ...[-1.5, -0.5, 0.5, 1.5].map((x) => box(0.92, 0.06, 3.86, x, 0.45, 0, 1, 0.03))] },
   cyl: { name: ['둥근 블록', 'A round block'], w: 1, d: 1, h: 1, c: 'mint', parts: () => [cyl(0.49, 0.49, 0.9, 0, 0.05, 0), cyl(0.43, 0.49, 0.06, 0, 0.94, 0, 0.97), cyl(0.49, 0.43, 0.06, 0, 0, 0, 0.9)] },
   pillar: { name: ['기둥', 'A pillar'], w: 1, d: 1, h: 2, c: 'white', parts: () => [box(0.96, 0.25, 0.96, 0, 0, 0, 1, 0.07), box(0.96, 0.25, 0.96, 0, 1.75, 0, 1, 0.07), cyl(0.34, 0.38, 1.5, 0, 0.25, 0, 0.96), ...around(8, (a) => cyl(0.055, 0.06, 1.5, Math.cos(a) * 0.35, 0.25, Math.sin(a) * 0.35, 1, 6))] },
@@ -71,7 +73,7 @@ export const SHAPES: Record<string, Shape> = {
   ...MORE, ...PLANTS,
 }
 export const GROUPS: [string, string[]][] = [
-  ['cube', ['cube', 'box', 'slab', 'road', 'floor', 'cyl', 'pillar', 'arch', 'stairs']],
+  ['cube', ['cube', 'box', 'slab', 'road', 'plank1', 'plank3', 'plank5', 'floor', 'cyl', 'pillar', 'arch', 'stairs']],
   ['bigroof', ['wall', 'window', 'door', 'roof', 'bigroof', 'cone', 'dome', 'fence', 'table', 'chair', 'bed', 'lamp']],
   ['tower', ['rampart', 'tower', 'gate', 'bridge', 'flag', 'pinwheel', 'crown', 'throne', 'fountain', 'star', 'heart', 'gem', 'cloud', 'rainbow', 'chest']],
   ['swing', ['swing', 'slide', 'tramp', 'carousel', 'mill', 'flower', 'tree', 'grass', 'pond', 'mushroom', 'stump']],
