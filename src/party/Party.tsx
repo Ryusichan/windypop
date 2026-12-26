@@ -8,7 +8,7 @@ import { Ball, Box, Cyl } from '../core/kit'
 import { PaperDoll, SPHERE, Stage3D, ease, mat } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, Confetti, DragCard, RoomBar } from '../core/ui'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
-import { say } from '../core/voice'
+import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { Kid, type KidPose } from '../core/Kid'
 import { Still } from '../core/still'
@@ -29,12 +29,19 @@ const SONG: [number, number][] = [[67, 0.75], [67, 0.25], [69, 1], [67, 1], [72,
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12)
 
 type Step = 'cake' | 'candle' | 'sing' | 'fun'
+/** 영어 모험에서 놀러 온 날: 8단계 2일(birthday·party), 3일(candle·balloon). 처음 꽂는 초, 잔치가 시작될 때, 처음 터뜨린 풍선에서 영어로 한 번씩 */
+const EN_PARTY: Record<string, { ko: string; en: string; candle?: string; fun?: string; balloon?: string }> = {
+  'en:L08D02': { ko: '영어 모험에서 만난 낱말이야! 생일잔치를 하자. 초를 꽂고, 불을 켜고, 후! 하고 꺼 봐.', en: "It's a birthday party!", fun: 'Happy birthday! What a fun party!' },
+  'en:L08D03': { ko: '영어 모험에서 만난 낱말이야! 케이크에 초를 꽂고, 풍선도 터뜨려 보자.', en: 'Candles and balloons!', candle: 'A candle!', balloon: 'A balloon! Pop! Candles and balloons! What a party!' },
+}
 export default function Party() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg), mine = s.dishes.filter((d) => CAKES.includes(d.recipe)).reverse()
   const [step, setStep] = useState<Step>(arg ? 'candle' : 'cake'), [dish, setDish] = useState<Dish>(() => s.dishes.find((d) => d.id === arg) ?? mine[0] ?? SAMPLE), [lit, setLit] = useState<boolean[]>([]), [dark, setDark] = useState(false), [yay, setYay] = useState(0), [gone, setGone] = useState<number[]>([]), [shot, setShot] = useState<string | null>(null), [flash, setFlash] = useState(0), [ready, setReady] = useState(false)
   const tall = innerWidth < innerHeight, view = useRef<View>({ yaw: 0, pitch: 0.13, dist: tall ? 7 : 8.4, at: [0, 1.5, 0], min: 4, max: 12, lo: 0.05, hi: 0.7, roam: 1, swing: 0.5 }), eye = useRef<Eye | null>(null), swipe = useRef(0), last = useRef({ x: 0, y: 0 }), song = useRef<number[]>([])
+  const en = EN_PARTY[arg ?? ''], told = useRef<string[]>([]), tell = (k: 'candle' | 'fun' | 'balloon') => { const l = en?.[k]; if (!l || told.current.includes(k)) return false; told.current.push(k); sayEn(l); return true }
+  if (import.meta.env.DEV) (window as unknown as { enParty: unknown }).enParty = told.current
   const near = (d: number, y: number) => { view.current = { ...view.current, dist: d * (tall ? 0.8 : 1), at: [0, y, 0], yaw: 0, pitch: 0.13 } }
-  useEffect(() => { say(step === 'cake' ? '생일잔치를 하자! 어떤 케이크로 할까?' : '케이크를 톡톡 눌러서 초를 꽂아 봐!', 'Happy birthday!'); if (step === 'candle') near(5, 1.75) }, [])
+  useEffect(() => { if (en) say(en.ko, en.en); else say(step === 'cake' ? '생일잔치를 하자! 어떤 케이크로 할까?' : '케이크를 톡톡 눌러서 초를 꽂아 봐!', 'Happy birthday!'); if (step === 'candle') near(5, 1.75) }, [])
   useEffect(() => () => { song.current.forEach(clearTimeout) }, [])
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot) }, [shot])
 
@@ -49,7 +56,7 @@ export default function Party() {
     const next = lit.map((v, i) => v && !at.includes(i)); setLit(next); sfx.blow()
     if (next.some(Boolean)) return
     song.current.forEach(clearTimeout); setReady(true)
-    setTimeout(() => { setDark(false); setStep('fun'); setYay((n) => n + 1); near(8.8, 1.6); sfx.yay(); say('우와! 생일 축하해! 풍선도 톡톡 터뜨려 봐!', 'Happy birthday to you!'); edit((g) => { g.pets = g.pets.map((p) => ({ ...p, joy: 100 })) }); setTimeout(() => award('party'), 2800) }, 700)
+    setTimeout(() => { setDark(false); setStep('fun'); setYay((n) => n + 1); near(8.8, 1.6); sfx.yay(); if (!tell('fun')) say('우와! 생일 축하해! 풍선도 톡톡 터뜨려 봐!', 'Happy birthday to you!'); edit((g) => { g.pets = g.pets.map((p) => ({ ...p, joy: 100 })) }); setTimeout(() => award('party'), 2800) }, 700)
   }
   /** 손가락 가까이에 있는 촛불들 */
   const flames = (e: { clientX: number; clientY: number }, wide: number) => { const r = rayAt(eye.current, e); if (!r) return []; return lit.map((v, i) => [v, i] as const).filter(([v, i]) => { if (!v) return false; const p = spot(i, lit.length); return r.ray.distanceToPoint(new THREE.Vector3(p[0], p[1] + 0.32, p[2])) < wide }).map((x) => x[1]) }
@@ -61,10 +68,10 @@ export default function Party() {
       const r = rayAt(eye.current, e); if (!r) return
       if (step === 'sing') return blow(flames(e, 0.4))
       if (r.ray.distanceToPoint(new THREE.Vector3(CAKE[0], CAKE[1] + 0.9, CAKE[2])) < 1) {
-        if (step === 'candle') { if (lit.length < MAXC) { const n = lit.length; setLit([...lit, true]); sfx.pop(); say(COUNT[n] + '!', NUM[n] + '!') } else say('열 개나 꽂았어! 이제 불을 켜자!', 'Ten candles!'); return }
+        if (step === 'candle') { if (lit.length < MAXC) { const n = lit.length; setLit([...lit, true]); sfx.pop(); if (!tell('candle')) say(COUNT[n] + '!', NUM[n] + '!') } else say('열 개나 꽂았어! 이제 불을 켜자!', 'Ten candles!'); return }
         if (step === 'fun') { sfx.munch(); say('냠냠! 맛있다!', 'Yummy!'); return }
       }
-      if (step === 'fun') { const i = balloons.findIndex((b, k) => !gone.includes(k) && r.ray.distanceToPoint(new THREE.Vector3(...b.p)) < 0.36); if (i >= 0) { sfx.snap(); sfx.pop(); setGone([...gone, i]); setYay((n) => n + 1); if (gone.length + 1 === balloons.length) setTimeout(() => setGone([]), 2500) } else sfx.twinkle() }
+      if (step === 'fun') { const i = balloons.findIndex((b, k) => !gone.includes(k) && r.ray.distanceToPoint(new THREE.Vector3(...b.p)) < 0.36); if (i >= 0) { sfx.snap(); sfx.pop(); setGone([...gone, i]); setYay((n) => n + 1); tell('balloon'); if (gone.length + 1 === balloons.length) setTimeout(() => setGone([]), 2500) } else sfx.twinkle() }
     },
   }
   const snap = async () => { const b = await eye.current?.shot(900); if (!b) return; sfx.snap(); setFlash((n) => n + 1); await keepPhoto('party', b, dish.id); setShot(URL.createObjectURL(b)); say('찰칵! 잔치 사진이야!', 'Say cheese!'); award('photo') }

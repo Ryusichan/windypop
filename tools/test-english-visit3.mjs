@@ -15,9 +15,9 @@ await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})"
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 
 // MAP=1·PIECE=1·WEAR=1 을 주면 그 부분만 돌고 끝난다
-const only = ['MAP', 'PIECE', 'WEAR'].find((k) => process.env[k]), part = (k) => !only || only === k
+const only = ['MAP', 'PIECE', 'WEAR', 'PARTY'].find((k) => process.env[k]), part = (k) => !only || only === k
 // 블록 낱말 날 (2단계 3·5일, 6단계 2·3·5·7일): 그날 블록이 상자 맨 앞에서 반짝이고, 처음 놓을 때마다 영어로 말한다 (PIECE=1 이면 이것만)
-const PIECES = [['L02D03', '문, 창문, 침대', ['A door!', 'A window!', 'A bed! A door, a window, and a bed!']], ['L02D05', '식탁, 의자, 등불', ['A table!', 'A chair!', 'A lamp! A table, a chair, and a lamp!']], ['L06D02', '벽, 지붕, 성문', ['A wall!', 'A roof!', 'A gate! A wall, a roof, and a gate!']], ['L06D03', '블록, 다리, 계단', ['A block!', 'A bridge!', 'Stairs! Up, up! A block, a bridge, and stairs!']], ['L06D05', '놀이터를 만들어', ['A slide! Whee!', 'A swing!', 'Jump, jump! A slide and a swing!']], ['L06D07', '나무와 풀밭', ['A tree! Green leaves!', 'Grass! A tree and grass!']]]
+const PIECES = [['L02D03', '문, 창문, 침대', ['A door!', 'A window!', 'A bed! A door, a window, and a bed!']], ['L02D05', '식탁, 의자, 등불', ['A table!', 'A chair!', 'A lamp! A table, a chair, and a lamp!']], ['L06D02', '벽, 지붕, 성문', ['A wall!', 'A roof!', 'A gate! A wall, a roof, and a gate!']], ['L06D03', '블록, 다리, 계단', ['A block!', 'A bridge!', 'Stairs! Up, up! A block, a bridge, and stairs!']], ['L06D05', '놀이터를 만들어', ['A slide! Whee!', 'A swing!', 'Jump, jump! A slide and a swing!']], ['L06D07', '나무와 풀밭', ['A tree! Green leaves!', 'Grass! A tree and grass!']], ['L05D09', '둥근 블록, 네모 블록, 세모 지붕', ['A circle!', 'A square!', 'A triangle! A circle, a square, and a triangle!']]]
 if (part('PIECE')) for (const [d, ko, lines] of PIECES) {
   await room('blocks', d)
   await p.until("document.querySelectorAll('.menu .card img').length>=6", 30000); await p.sleep(400)
@@ -47,10 +47,43 @@ if (part('WEAR')) {
   const c = []; await tabTo('손가락으로'); await card('립스틱! 입술에 문질러 봐.'); c.push(await heard('Lipstick!', 3000)); await tabTo('머리를 감고'); await card('빗으로 살살 빗어 줘!'); c.push(await heard('A comb! Brush, brush!', 3000)); await tabTo('반짝반짝'); await card('큰 리본'); c.push(await heard('A ribbon! Lipstick, a comb, and a ribbon!', 3000)); await shot('wear5')
   ok(`인형 L05D05: 고를 때마다 영어로, 다 하면 이어서 (${marks(c)})`, c.every(Boolean))
 }
+
+// 그림방 5단계 7일(gray·gold·silver)과 잔치 8단계 2일(birthday·party)·3일(candle·balloon) (PARTY=1 이면 이것만)
+if (part('PARTY')) {
+  await room('art', 'L05D07')
+  await p.until("!!document.querySelector('.easel canvas')", 20000); await p.sleep(1500)
+  ok('그림방 7일: 회색·금색·은색이 반짝인다', (await p.js("[...document.querySelectorAll('.dot.call')].map(d=>d.getAttribute('aria-label')).sort().join()")) === ['회색', '금색', '은색'].sort().join())
+  const ink = (x, y) => p.js(`(()=>{const b=document.querySelector('.easel canvas').getBoundingClientRect();return [b.left+b.width*${x},b.top+b.height*${y}]})()`), g = []
+  for (const [k, en, y] of [['회색', 'Gray!', 0.3], ['금색', 'Gold!', 0.5], ['은색', 'Silver!', 0.7]]) {
+    await p.js(`document.querySelector('[aria-label="${k}"]').scrollIntoView({inline:'center',block:'nearest'})`); await p.sleep(300)
+    await fresh(); await p.tap(`[aria-label="${k}"]`); g.push(await heard(en, 3000))
+    await p.path([await ink(0.2, y), await ink(0.45, y), await ink(0.7, y)], 30); await p.sleep(400)
+  }
+  ok(`그림방 7일: 누르면 Gray! Gold! Silver! (${marks(g)})`, g.every(Boolean))
+  ok('그림방 7일: 세 색으로 그리면 영어로 칭찬한다', await heard('Gray, Gold, and Silver! Beautiful!', 6000)); await shot('art7')
+  // 잔치: 초 꽂기 → 촛불 켜기 → 쓱 밀어서 끄기 → 풍선 (test-rest.mjs 와 같은 자리)
+  const party = async (d) => {
+    await room('party', d); await p.until("!!document.querySelector('.stage canvas')", 20000); await p.sleep(3500)
+    const hi = await p.js('JSON.stringify(window.caps)'), cake = await p.where(0, 1.7, 0.3); await fresh(); for (let i = 0; i < 3; i++) { await p.tap(cake); await p.sleep(250) }
+    const c = await p.js('JSON.stringify(window.caps)')
+    await p.tap('[aria-label="촛불 켜기"]'); await p.sleep(4500)
+    for (let k = 0; k < 4 && !(await p.js("!!document.querySelector('[aria-label=\"또 잔치하기\"]')")); k++) { const a = await p.where(-0.8, 2.3, 0.3), b = await p.where(0.8, 2.3, 0.3); await p.path(Array.from({ length: 15 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 14, a[1]]), 40); await p.sleep(1200) }
+    return [JSON.parse(hi), JSON.parse(c)]
+  }
+  const [h2] = await party('L08D02')
+  ok('잔치 2일: 생일잔치를 하자고 안내한다', h2.some((x) => x.includes('생일잔치를 하자')))
+  ok('잔치 2일: 촛불을 다 끄면 "Happy birthday! What a fun party!"', await heard('Happy birthday! What a fun party!', 6000)); await shot('party2')
+  const [, c3] = await party('L08D03')
+  ok('잔치 3일: 첫 초에 "A candle!", 둘째부터는 수를 센다', c3.some((x) => x.includes('A candle!')) && c3.some((x) => /둘|Two/.test(x)))
+  await p.sleep(2500); await fresh()
+  // 풍선 자리 (Party.tsx 의 balloons 와 같은 셈). 떠다니니 몇 개 눌러 본다
+  for (let i = 0; i < 9 && !(await p.js("(window.caps??[]).some(c=>c.includes('A balloon!'))")); i++) { const q = [(i % 2 ? 1 : -1) * (1.2 + (i * 0.618 % 1) * 2), 2.5 + ((i * 0.37) % 1) * 1.1, -0.7 + ((i * 0.53) % 1) * 1.3]; await p.tap(await p.where(...q)); await p.sleep(500) }
+  ok('잔치 3일: 풍선을 터뜨리면 "A balloon! Pop! Candles and balloons!"', await heard('A balloon! Pop! Candles and balloons!', 3000)); await shot('party3')
+}
 if (only && only !== 'MAP') process.exit(0)
 
 // 지도: 새로 넣은 날을 다 논 것으로 두고 열어, 마무리의 '놀러 가기'를 진짜로 누르면 그 방에 날 이름을 들고 가는지
-const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village']]
+const MAPS = [['L02D01', 'blocks'], ['L02D03', 'blocks'], ['L02D05', 'blocks'], ['L06D02', 'blocks'], ['L06D03', 'blocks'], ['L06D05', 'blocks'], ['L06D07', 'blocks'], ['L05D01', 'fashion'], ['L05D02', 'fashion'], ['L05D05', 'fashion'], ['L03D01', 'cook'], ['L03D02', 'cook'], ['L03D06', 'cook'], ['L04D09', 'pets'], ['L04D12', 'pets'], ['L04D13', 'pets'], ['L05D03', 'salon'], ['L05D06', 'art'], ['L05D10', 'cook'], ['L05D12', 'art'], ['L07D07', 'garden'], ['L08D13', 'village'], ['L05D07', 'art'], ['L05D09', 'blocks'], ['L08D02', 'party'], ['L08D03', 'party']]
 const went = []
 for (const [d, r] of MAPS) {
   await p.js("game.getState().go('home')"); await p.sleep(600)

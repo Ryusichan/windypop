@@ -65,6 +65,7 @@ const EN_COUNT: Record<string, [number, string]> = { 'en:L01D07': [6, 'Six block
 const EN_PIECE: Record<string, { ko: string; en: string; items: Record<string, string>; all: string }> = {
   'en:L02D03': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 문, 창문, 침대 블록을 놓아 봐.', en: 'Door, window, bed!', items: { door: 'A door!', window: 'A window!', bed: 'A bed!' }, all: 'A door, a window, and a bed! A nice house!' },
   'en:L02D05': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 식탁, 의자, 등불 블록을 놓아 봐.', en: 'Table, chair, lamp!', items: { table: 'A table!', chair: 'A chair!', lamp: 'A lamp!' }, all: 'A table, a chair, and a lamp! So cozy!' },
+  'en:L05D09': { ko: '영어 모험에서 만난 모양이야! 반짝이는 둥근 블록, 네모 블록, 세모 지붕을 놓아 봐.', en: 'Circle, square, triangle!', items: { cyl: 'A circle!', cube: 'A square!', roof: 'A triangle!' }, all: 'A circle, a square, and a triangle! Great shapes!' },
   'en:L06D02': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 벽, 지붕, 성문 블록을 놓아 봐.', en: 'Wall, roof, gate!', items: { wall: 'A wall!', roof: 'A roof!', gate: 'A gate!' }, all: 'A wall, a roof, and a gate! Great building!' },
   'en:L06D03': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 블록, 다리, 계단을 놓아 봐.', en: 'Block, bridge, stairs!', items: { cube: 'A block!', bridge: 'A bridge!', stairs: 'Stairs! Up, up!' }, all: 'A block, a bridge, and stairs! Great building!' },
   'en:L06D05': { ko: '영어 모험에서 만난 낱말이야! 반짝이는 미끄럼틀, 그네, 방방이로 놀이터를 만들어 봐.', en: "Let's make a playground!", items: { slide: 'A slide! Whee!', swing: 'A swing!', tramp: 'Jump, jump!' }, all: 'A slide and a swing! What a fun playground!' },
