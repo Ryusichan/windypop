@@ -14,10 +14,10 @@ import type { V3 } from '../core/mover'
 import { ToolIcon } from '../fashion/art'
 import { Ball, Box, Lathe } from '../core/kit'
 import { LIVE, Still } from '../core/still'
-import { Bed, Floor, ITEMS, Item, ItemArt, LISTS, PartArt, Rug, SPOTS, Walls, type Tab } from './decor'
+import { Bed, Floor, ITEMS, Item, ItemArt, LISTS, PartArt, Rug, SPOTS, USE, Walls, type Tab } from './decor'
 import { PetFace } from './PetFace'
 import { KINDS, PET_WEAR, PetModel, petVoice } from './PetModel'
-import { BED, BOWL, Brain, HIDES, TUB, type Mode, type Say, type Trick } from './brain'
+import { BED, BOWL, Brain, HIDES, TUB, type Mode, type Say, type Trick, type Use } from './brain'
 
 // ---------------------------------------------------------------- 그림
 const I = (c: ReactNode, box = '0 0 64 64') => <svg viewBox={box}>{c}</svg>
@@ -185,7 +185,15 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   const voice = () => petVoice(pet.id)
   // ---- 방 꾸미기
   const home = s.petHome, [part, setPart] = useState<Tab>('wall'), [spot, setSpot] = useState(-1)
-  const change = (f: (h: PetHome) => PetHome) => { edit((g) => { g.petHome = f(g.petHome) }); sfx.wear(); brain.cheer(0.9); award('room') }
+  const change = (f: (h: PetHome) => PetHome) => { edit((g) => { g.petHome = f(g.petHome) }); sfx.wear(); brain.stopTour(); setTouring(false); brain.cheer(0.9); award('room') }
+  // ---- 휴식집 둘러보기 (D05): 놓은 물건을 친구가 차례로 찾아가 써 보고(방석에 눕기·장난감 놀이·천막에 쏙), 마지막엔 침대에서 쉰다
+  const [touring, setTouring] = useState(false)
+  const tour = () => {
+    if (touring) return
+    const list = home.items.map((w, i) => (w ? { p: SPOTS[i], how: USE[w.id] ?? 'look', k: w.id } : null)).filter((x): x is { p: V3; how: Use; k: string } => !!x)
+    setTouring(true); setSpot(-1); sfx.pop(); brain.tour(list)
+    say(list.length ? `${named(name)}가 방을 둘러볼 거야! 어디부터 갈까?` : `${named(name)}가 침대로 가 볼래. 물건을 놓아 주면 거기도 가 볼게!`, list.length ? "Let's look around!" : 'To my bed!')
+  }
   const put = (i: number, w: Worn | null) => { change((h) => ({ ...h, items: h.items.map((x, k) => (k === i ? w : x)) })); setSpot(w ? i : -1) }
   /** 화면 자리에서 가장 가까운 물건 자리 */
   const near = (e: { clientX: number; clientY: number }, far = 0.75) => { const r = rayAt(eye.current, e); if (!r) return -1; let b = -1, m = far; SPOTS.forEach((q, i) => { const d = Math.min(...[0.1, 0.5, 0.9].map((y) => r.ray.distanceToPoint(new THREE.Vector3(q[0], y, q[2])))); if (d < m) { m = d; b = i } }); return b }
@@ -219,6 +227,8 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
         // 두 번 갸웃했으면 손가락 모양이 서툴러도 친구가 알아서 해 준다 (막히는 곳이 없게)
         if (++miss.current >= 2) { miss.current = 0; setTimeout(() => { if (brain.mode === 'trick') doTrick(t.k) }, 1900) }
         break }
+      case 'visit': { const k = brain.stops[brain.at]?.k; if (k && ITEMS[k]) { voice(); say(ITEMS[k].say, ITEMS[k].name[1] + '!') } break }
+      case 'toured': setTouring(false); give({ joy: 10, love: 1 }); love(); sfx.yay(); award('room'); say(`${named(name)}는 이 방이 마음에 쏙 든대! 침대에서 쉬는 중이야.`, 'I love my room!'); break
       case 'danced': give({ joy: 12, love: 1, food: -5, clean: -3 }); love(); setMode('idle'); if (!hit('dance') && !hit('play')) say('신나게 춤췄다!', 'That was fun!'); wishDo('play')
     }
   }
@@ -243,7 +253,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   }
   const showDemo = (k: Trick) => { const t = TRICKS.find((x) => x.k === k)!; setDemo((d) => ({ k, n: (d?.n ?? 0) + 1 })); say(t.hint) }
   const doTrick = (k: Trick) => { if (brain.show(k)) { brain.last = k; setDemo(null); sfx.whee() } }
-  const go = (m: Mode, ko = '', en?: string) => { setToys(false); setDemo(null); setStage(false); setPlaying(false); showQ.current = null; setMode(m); setCover(false); setReady(false); setWash(0); setSuds(0); setTip(null); setEyes(m === 'hide'); brain.set(m); if (m === 'idle') brain.step = 1; if (ko) say(ko, en); const [dist, at]: [number, V3] = m === 'bath' ? [6.2, [0, 0.55, 0.4]] : m === 'dress' ? [6.8, [0, 0.05, 0.9]] : m === 'sleep' ? [6.4, [2, 0.3, -0.4]] : m === 'deco' ? (NEAR < 1 ? [14.2 / NEAR, [0, -0.6, 0]] : [Math.min(12, Math.max(11, 16.5 / (innerWidth / innerHeight))), [-0.35, -0.3, 0]] /* 덜 넓은 화면(1024×768)일수록 더 물리고 조금 왼쪽을 본다: 왼쪽 끝 물건이 단추 줄 밑에 가리지 않게 */) : m === 'feed' ? [6.8, [-1, 0.05, 0.5]] : m === 'trick' ? [7.2, [0, 0.5, 0.9]] : m === 'hide' ? [8.6 / NEAR ** 1.4, [0, 0.75, 0]] : [8.6, [0, 0.75, 0]]; view.current = { ...view.current, yaw: 0, pitch: 0.3, dist: dist * NEAR, at } }
+  const go = (m: Mode, ko = '', en?: string) => { setToys(false); setTouring(false); setDemo(null); setStage(false); setPlaying(false); showQ.current = null; setMode(m); setCover(false); setReady(false); setWash(0); setSuds(0); setTip(null); setEyes(m === 'hide'); brain.set(m); if (m === 'idle') brain.step = 1; if (ko) say(ko, en); const [dist, at]: [number, V3] = m === 'bath' ? [6.2, [0, 0.55, 0.4]] : m === 'dress' ? [6.8, [0, 0.05, 0.9]] : m === 'sleep' ? [6.4, [2, 0.3, -0.4]] : m === 'deco' ? (NEAR < 1 ? [14.2 / NEAR, [0, -0.6, 0]] : [Math.min(12, Math.max(11, 16.5 / (innerWidth / innerHeight))), [-0.35, -0.3, 0]] /* 덜 넓은 화면(1024×768)일수록 더 물리고 조금 왼쪽을 본다: 왼쪽 끝 물건이 단추 줄 밑에 가리지 않게 */) : m === 'feed' ? [6.8, [-1, 0.05, 0.5]] : m === 'trick' ? [7.2, [0, 0.5, 0.9]] : m === 'hide' ? [8.6 / NEAR ** 1.4, [0, 0.75, 0]] : [8.6, [0, 0.75, 0]]; view.current = { ...view.current, yaw: 0, pitch: 0.3, dist: dist * NEAR, at } }
 
   useEffect(() => {
     // 안 온 동안에는 배부름·깨끗함·기분이 줄지 않는다 (자주 안 와도 벌이 없다). 줄어드는 것은 같이 놀 때뿐이다 (아래 give)
@@ -358,6 +368,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
         <Btn label="밥 주기" className={now.food < 45 || want('feed') || want('milk') || wg('밥 주기') ? 'big call' : 'big'} onTap={() => go('feed', '무엇을 먹고 싶을까? 그릇에 담아 줘!', 'What shall we eat?')}>{ART.feed}</Btn><Btn label="목욕하기" className={now.clean < 45 || want('bath') ? 'big call' : 'big'} onTap={() => { setMud(MUD.map(() => 1)); go('bath', '목욕하자! 어? 흙이 묻었네. 거품으로 문질문질 닦아 줘!', WASH[0][2]) }}>{ART.bath}</Btn><Btn label="놀아 주기" className={now.joy < 45 || quest || want('play') || want('dance') || wg('놀아 주기') ? 'big call' : 'big'} onTap={() => { setToys(true); say('무슨 놀이 할까?', "Let's play!") }}>{ART.play}</Btn><Btn label="재우기" className={want('sleep') || wg('재우기') ? 'big call' : 'big'} onTap={() => go('sleep', '잘 시간이야. 침대로 가자.', 'Bedtime!')}>{ART.sleep}</Btn><Btn label="꾸미기" className={want('dress') ? 'big call' : 'big'} onTap={() => { setWear(null); go('dress', `${named(name)}를 예쁘게 꾸며 줄까?`, "Let's dress up!") }}>{ART.dress}</Btn></>}</div>
       <Btn label="사진 찍기" className="snap cam" onTap={snap}><CameraIcon /></Btn>{!toys && <Btn label="방 꾸미기" className="cam up" onTap={() => { setSpot(-1); go('deco', '방을 예쁘게 꾸며 볼까?', "Let's decorate!") }}>{ART.deco}</Btn>}</>}
     {mode === 'deco' && <><div className="side left decotabs">{([['wall', '벽지'], ['floor', '바닥'], ['rug', '깔개'], ['bed', '침대'], ['item', '물건 놓기']] as [Tab, string][]).map(([k, n]) => <Btn key={k} label={n} on={part === k} onTap={() => { setPart(k); say(n + '!') }}>{k === 'item' ? <ItemArt id="bear" c="brown" /> : <PartArt part={k} id={home[k].id} c={home[k].c} />}</Btn>)}</div>
+      <Btn label="둘러보기" className={`cam tourbtn ${touring ? 'off' : 'call'}`} onTap={tour}><PetFace id={pet.id} /></Btn>
       <div className="tray mini decotray"><div className="cards">{part === 'item' ? Object.entries(ITEMS).map(([k, w]) => { const on = home.items[spot]?.id === k; return <DragCard key={k} label={w.name[0]} on={on} art={<ItemArt id={k} c={on ? home.items[spot]!.c : w.c} />} onTap={() => place(k)} onDrop={(e) => place(k, e)} />}) : LISTS[part].map(([k, n, en]) => <button key={k} className={`card ${home[part].id === k ? 'on' : ''}`} aria-label={n} onClick={() => { change((h) => ({ ...h, [part]: { id: k, c: h[part].c } })); say(n, en) }}><PartArt part={part} id={k} c={home[part].c} /></button>)}</div>
         {(part !== 'item' || home.items[spot]) && <div className="dots">{part === 'item' && <Btn label="치우기" className="small" onTap={() => { put(spot, null); sfx.pop() }}><TrashIcon /></Btn>}{Object.keys(COLORS).map((c) => <button key={c} className={`dot ${(part === 'item' ? home.items[spot]?.c : home[part].c) === c ? 'on' : ''}`} aria-label={COLOR_NAMES[c][0]} style={{ background: COLORS[c] }} onClick={() => { say(...COLOR_NAMES[c]); if (part === 'item') put(spot, { ...home.items[spot]!, c }); else change((h) => ({ ...h, [part]: { ...h[part], c } })) }} />)}</div>}</div></>}
     {mode === 'feed' && <div className="tray mini"><div className="cards">{FOODS.map(([k, n]) => <DragCard key={k} label={n} className={(k === 'milk' && want('milk')) || (k === 'water' && wish === 'thirsty' && glow) ? 'call' : ''} art={ART[k]} onTap={() => { sfx.tap(); say('끌어서 그릇에 쏙 넣어 줘!', 'Drag it into the bowl!') }} onMove={(e) => { brain.treat = !!e && brain.step === 0 }} onDrop={(e) => drop(k, e)} />)}</div></div>}

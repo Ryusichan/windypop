@@ -468,3 +468,5 @@ g.plop[transform] { animation: none; }
 /* 집에서 넣은 색칠 그림 카드 */
 .artmenu .menu .card img.homepage { width: 100%; min-width: 0; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-radius: 18px; display: block; }
 .artmenu .menu .card { min-width: 0; overflow: hidden; }
+/* 동물 방 꾸미기의 '둘러보기' (D05): 휴대폰 가로에서는 오른쪽 꾸미기 판과 겹치지 않게 왼쪽 아래, 꾸미기 탭 옆에 둔다 */
+@media (max-height: 480px) { .pets .cam.tourbtn { top: auto; right: auto; bottom: calc(12px + var(--sb)); left: calc(var(--b) + 30px + var(--sl)); } }

@@ -6,7 +6,9 @@ import { KINDS, newAct, type Pose } from './PetModel'
 export type Mode = 'idle' | 'feed' | 'bath' | 'ball' | 'hide' | 'wand' | 'bubble' | 'dance' | 'sleep' | 'dress' | 'deco' | 'trick'
 /** 손가락 그림으로 하는 재주 */
 export type Trick = 'down' | 'spin' | 'paw' | 'jump' | 'roll'
-export type Say = 'ate' | 'full' | 'fetched' | 'found' | 'nothere' | 'hidden' | 'pop' | 'inbed' | 'asleep' | 'woke' | 'danced' | 'hello' | 'pounce' | 'shaken' | 'came' | 'trick' | 'tilt'
+export type Say = 'ate' | 'full' | 'fetched' | 'found' | 'nothere' | 'hidden' | 'pop' | 'inbed' | 'asleep' | 'woke' | 'danced' | 'hello' | 'pounce' | 'shaken' | 'came' | 'trick' | 'tilt' | 'visit' | 'toured'
+/** 휴식집 둘러보기에서 물건을 쓰는 몸짓: 눕기, 놀기, 안에 쏙 들어가기, 올려다보기, 폴짝 */
+export type Use = 'lie' | 'play' | 'in' | 'look' | 'jump'
 export const BOWL: V3 = [-2.3, 0, 0.9], BED: V3 = [2.5, 0, -0.7], TUB: V3 = [0, 0, 0.4]
 export const HIDES: V3[] = [[-2.7, 0, -0.9], [0, 0, -1.5], [2.7, 0, -0.9]]
 const lim = (v: number, m: number) => Math.max(-m, Math.min(m, v))
@@ -22,6 +24,7 @@ export class Brain {
   spot = 1; peek = 0; shake: number[] = [0, 0, 0]
   wand: V3 | null = null; bubbles: { p: V3; s: number; t: number; id: number }[] = []
   /** 지금 하는 재주 */ trick: Trick | null = null; /** 마지막으로 한 재주 */ last: Trick | null = null
+  /** 휴식집 둘러보기: 들를 물건들과 지금 몇 번째인지 (-1 이면 안 하는 중) */ stops: { p: V3; how: Use; k: string }[] = []; at = -1
   blanket = false; treat = false; private rest = 2; private n = 0; private jump = 0; private fast = false
   constructor(public kind: string, private on: (s: Say) => void) { this.run([0, 0, 0.8]) }
   get cat() { return !!KINDS[this.kind]?.cat }
@@ -31,7 +34,7 @@ export class Brain {
   run(p: V3) { this.m.go([[lim(p[0], 4), 0, Math.max(-1.9, Math.min(2, p[2]))]]) }
   set(mode: Mode) {
     if (this.mode === 'sleep' && mode !== 'sleep') { this.act.pose = 'stretch'; this.blanket = false }
-    this.mode = mode; this.t = 0; this.step = 0; this.wand = null; this.bubbles = []; this.treat = false; this.act.yawn = 0; this.bowl = null; this.held = false; this.act.look = [0, 0]; this.trick = null; this.act.hop = 0; this.act.roll = 0
+    this.mode = mode; this.t = 0; this.step = 0; this.stops = []; this.at = -1; this.wand = null; this.bubbles = []; this.treat = false; this.act.yawn = 0; this.bowl = null; this.held = false; this.act.look = [0, 0]; this.trick = null; this.act.hop = 0; this.act.roll = 0
     if (mode === 'bath') this.run(TUB)
     else if (mode === 'sleep') this.run([BED[0], 0, BED[2] + 0.9])
     else if (mode === 'ball') { this.ball = [1.1, 0.18, 1.7]; this.fly = 0; this.run([0, 0, 0.6]) }
@@ -51,6 +54,17 @@ export class Brain {
   cover() { this.blanket = true; this.step = 3; this.t = 0 }
   wake() { this.blanket = false; this.mode = 'idle'; this.t = 0; this.act.yawn = 0; this.act.pose = 'stretch'; this.rest = 2; this.on('woke') }
   cheer(sec = 1.6) { this.jump = sec }
+  /** 휴식집 둘러보기 (꾸미기에서): 놓인 물건 앞에 차례로 가서 써 보고, 마지막엔 침대에 누워 쉰다 */
+  tour(list: { p: V3; how: Use; k: string }[]) { this.stops = list; this.at = -1; this.nextStop() }
+  /** 아이가 방을 또 고치면 둘러보기를 그만두고 앞으로 나온다 */
+  stopTour() { if (this.at < 0) return; this.stops = []; this.at = -1; this.step = 0; this.act.hop = 0; this.act.look = [0, 0]; this.run([0, 0, 0.9]) }
+  private nextStop() {
+    this.at++; this.t = 0; this.step = 0; this.act.hop = 0; this.act.look = [0, 0]
+    const s = this.stops[this.at], p = this.m.p, mid: V3 = [p[0] * 0.7, 0, 0.6] // 벽가의 물건을 지나치지 않게 방 가운데로 한 번 나왔다가 간다
+    // 안에 들어가는 것은 그 자리로, 방석 산은 그 위로 올라가고(k 가 pillow), 나머지는 앞에 선다
+    if (s) this.m.go([mid, s.how === 'in' ? [s.p[0], 0, s.p[2] + 0.15] : s.k === 'pillow' ? [s.p[0], 0.34, s.p[2] + 0.1] : [s.p[0] * 0.86, 0, s.p[2] + 1.05]])
+    else this.m.go([mid, [BED[0], 0, BED[2] + 0.9]])
+  }
   /** 재주를 부린다. 하는 중이면 끝날 때까지 기다린다 */
   show(k: Trick) { if (this.trick || this.m.moving) return false; this.trick = k; this.t = 0; return true }
   /** 무슨 뜻인지 몰라 고개를 갸웃한다 (틀린 게 아니다) */
@@ -140,7 +154,24 @@ export class Brain {
         if (u >= 1) { this.trick = null; a.hop = 0; a.roll = 0; this.jump = 1.2; this.on('trick') }
         break
       }
-      case 'dress': case 'deco': pose = m.moving ? 'walk' : 'sit'
+      case 'deco': {
+        if (this.at < 0 || m.moving) { pose = m.moving ? 'walk' : 'sit'; break }
+        const s = this.stops[this.at]
+        if (s) {
+          if (this.step === 0) { this.step = 1; this.t = 0; this.on('visit') }
+          if (s.k !== 'pillow') face = look(s.p) // 방석 산 위에서는 앞(카메라)을 보고 눕는다
+          if (s.how === 'lie') pose = 'lie'
+          else if (s.how === 'in') { pose = 'lie'; face = look([s.p[0], 0, s.p[2] + 3]) }
+          else if (s.how === 'look') { pose = 'sit'; a.look = [0, 0.35] }
+          else if (s.how === 'jump') { pose = 'happy'; a.hop = Math.max(0, Math.sin(this.t * 4)) }
+          else pose = Math.sin(this.t * 5) > 0 ? 'happy' : 'beg'
+          if (this.t > 2.8) this.nextStop()
+        } else if (this.step === 0) { this.step = 1; this.m.go([[BED[0], 0.22, BED[2]]]) }
+        else if (this.step === 1) { this.step = 2; this.t = 0 }
+        else { pose = this.t > 1.4 ? 'sleep' : 'lie'; if (this.step === 2 && this.t > 1.4) { this.step = 3; this.on('toured') } }
+        break
+      }
+      case 'dress': pose = m.moving ? 'walk' : 'sit'
     }
     if (this.jump > 0 && !m.moving && this.mode !== 'sleep' && !this.trick) pose = 'happy'
     if (this.petting && !m.moving && this.mode !== 'bath' && pose !== 'sleep' && pose !== 'lie') pose = 'sit'

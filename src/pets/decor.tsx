@@ -31,6 +31,9 @@ export const ITEMS: Record<string, { name: [string, string]; c: string; /** 눌�
   drum: { name: ['북', 'A drum'], c: 'red', say: '둥둥둥! 신나는 소리!' }, cake: { name: ['집 모양 장난감', 'A toy house'], c: 'pink', say: '작은 집이네!' },
 }
 
+/** 둘러보기에서 물건마다 하는 몸짓 (없으면 올려다본다) */
+export const USE: Record<string, 'lie' | 'play' | 'in' | 'look' | 'jump'> = { pillow: 'lie', bear: 'lie', basket: 'play', pit: 'play', drum: 'play', tent: 'in', tunnel: 'in', cake: 'in', tree: 'jump', lamp: 'look', plant: 'look', tank: 'look' }
+
 // ---------------------------------------------------------------- 고르는 그림
 const FL = (x: number, y: number, r: number, c: string, k = '') => <g key={k + x + ',' + y + ',' + r} transform={`translate(${x} ${y})`}>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={Math.cos((a * Math.PI) / 180) * r} cy={Math.sin((a * Math.PI) / 180) * r} r={r * 0.8} fill={c} />)}<circle r={r * 0.7} fill="#fff3b8" /></g>
 const ST = (x: number, y: number, r: number, c: string) => <path key={x + ',' + y + ',' + r} d={'M' + Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5 - Math.PI / 2, k = i % 2 ? r * 0.55 : r; return `${(x + Math.cos(a) * k).toFixed(1)} ${(y + Math.sin(a) * k).toFixed(1)}` }).join('L') + 'Z'} fill={c} stroke={c} strokeWidth={r * 0.25} strokeLinejoin="round" />
