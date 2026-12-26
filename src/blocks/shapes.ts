@@ -12,6 +12,8 @@ export const SHAPES: Record<string, Shape> = {
   cube: { name: ['네모 블록', 'A cube'], w: 1, d: 1, h: 1, c: 'pink', parts: () => [box(0.98, 1, 0.98, 0, 0, 0, 1, 0.09)] },
   box: { name: ['긴 블록', 'A long block'], w: 2, d: 1, h: 1, c: 'sky', parts: () => [box(1.98, 1, 0.98, 0, 0, 0, 1, 0.09)] },
   slab: { name: ['납작 블록', 'A flat block'], w: 2, d: 2, h: 0.5, c: 'butter', parts: () => [box(1.98, 0.5, 1.98, 0, 0, 0, 1, 0.09)] },
+  /** 길 돌 (마을 길 잇기): 낮고 넓적한 돌판. 동물 친구가 이 위로 걷는다 */
+  road: { name: ['길 돌', 'A path stone'], w: 2, d: 2, h: 0.12, c: 'peach', parts: () => [box(1.96, 0.12, 1.96, 0, 0, 0, 1, 0.04), ...([[-0.5, -0.45], [0.45, -0.4], [-0.35, 0.5], [0.5, 0.45]] as [number, number][]).map(([x, z]) => cyl(0.26, 0.28, 0.04, x, 0.12, z, 0.88, 10))] },
   floor: { name: ['넓은 마루', 'A wide floor'], w: 4, d: 4, h: 0.5, c: 'peach', parts: () => [box(3.98, 0.5, 3.98, 0, 0, 0, 0.94, 0.09), ...[-1.5, -0.5, 0.5, 1.5].map((x) => box(0.92, 0.06, 3.86, x, 0.45, 0, 1, 0.03))] },
   cyl: { name: ['둥근 블록', 'A round block'], w: 1, d: 1, h: 1, c: 'mint', parts: () => [cyl(0.49, 0.49, 0.9, 0, 0.05, 0), cyl(0.43, 0.49, 0.06, 0, 0.94, 0, 0.97), cyl(0.49, 0.43, 0.06, 0, 0, 0, 0.9)] },
   pillar: { name: ['기둥', 'A pillar'], w: 1, d: 1, h: 2, c: 'white', parts: () => [box(0.96, 0.25, 0.96, 0, 0, 0, 1, 0.07), box(0.96, 0.25, 0.96, 0, 1.75, 0, 1, 0.07), cyl(0.34, 0.38, 1.5, 0, 0.25, 0, 0.96), ...around(8, (a) => cyl(0.055, 0.06, 1.5, Math.cos(a) * 0.35, 0.25, Math.sin(a) * 0.35, 1, 6))] },
@@ -69,7 +71,7 @@ export const SHAPES: Record<string, Shape> = {
   ...MORE, ...PLANTS,
 }
 export const GROUPS: [string, string[]][] = [
-  ['cube', ['cube', 'box', 'slab', 'floor', 'cyl', 'pillar', 'arch', 'stairs']],
+  ['cube', ['cube', 'box', 'slab', 'road', 'floor', 'cyl', 'pillar', 'arch', 'stairs']],
   ['bigroof', ['wall', 'window', 'door', 'roof', 'bigroof', 'cone', 'dome', 'fence', 'table', 'chair', 'bed', 'lamp']],
   ['tower', ['rampart', 'tower', 'gate', 'bridge', 'flag', 'pinwheel', 'crown', 'throne', 'fountain', 'star', 'heart', 'gem', 'cloud', 'rainbow', 'chest']],
   ['swing', ['swing', 'slide', 'tramp', 'carousel', 'mill', 'flower', 'tree', 'grass', 'pond', 'mushroom', 'stump']],

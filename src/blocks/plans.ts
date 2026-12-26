@@ -49,6 +49,8 @@ export const STARTS: Record<string, Plan> = {
   home: { name: ['지붕이 없는 집', 'A house with no roof'], theme: 'candy', blocks: [...room(4, 4, 6, 5, 0, 'mint', 2, [4]), b('bed', 5, 5, 0, 'pink'), b('table', 7, 5, 0, 'white'), b('lolly', 2, 10, 0, 'red')] },
   /** 개울 건너기: 땅을 가로지르는 개울(연못 여덟, 세로 6~7칸)과 건너편 꽃밭. 다리를 놓으면 동물 친구가 건너간다 (Blocks.tsx 의 river) */
   river: { name: ['개울 건너기', 'Cross the stream'], theme: 'forest', blocks: [...[0, 2, 4, 6, 8, 10, 12, 14].map((x) => b('pond', x, 6)), b('flower', 7, 2, 0, 'pink'), b('flower', 8, 2, 0, 'butter'), b('flower', 9, 2, 0, 'lavender'), b('tree', 3, 1), b('tree', 12, 2, 0, 'mint'), b('mushroom', 11, 12, 0, 'red'), b('stump', 4, 12)] },
+  /** 마을 길 잇기: 버섯 집 앞의 동물 친구가 꽃밭(먼저)과 분수(다음)까지 가도록 길 돌을 놓는다. 연못·나무는 비켜 간다 (Blocks.tsx 의 town) */
+  town: { name: ['마을 길 잇기', 'Build a path'], theme: 'rainbow', blocks: [b('mushhouse', 1, 12, 0, 'red'), b('flower', 12, 2, 0, 'pink'), b('flower', 13, 2, 0, 'butter'), b('flower', 12, 3, 0, 'lavender'), b('flower', 13, 3, 0, 'pink'), b('fountain', 1, 3, 0, 'sky'), b('pond', 6, 6), b('pond', 8, 6), b('tree', 4, 5), b('tree', 13, 13, 0, 'mint'), b('stump', 6, 12), b('lamp', 10, 3, 0, 'butter')] },
   sea: { name: ['바닷속 기둥', 'Pillars in the sea'], theme: 'sea', blocks: [...[4, 7, 10].flatMap((x) => [b('pillar', x, 4, 0, 'white'), b('pillar', x, 8, 0, 'white')]), b('coral', 2, 6, 0, 'peach'), b('coral', 13, 10, 0, 'purple'), b('floor', 6, 10, 0, 'sky')] },
 }
 /** 땅 둘레 장식을 늘 같은 자리에 심는다 */
