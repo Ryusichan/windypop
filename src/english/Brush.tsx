@@ -1,16 +1,17 @@
 // 말하는 마법 붓: 3일째 그림방에서 다시 노는 놀이 (날 놀이와 따로, 몇 번이든).
 // 반짝이는 그림 하나를 두고 "Paint it blue." → 그 색 물감을 골라 붓에 묻히고 → 그림을 문질러(톡톡 눌러도) 칠한다 → "A blue star!"
-// 네 번 칠하면 마음대로 칠한다 (되돌리기). 다른 색을 고르면 그 색 이름을 말하고 다시 들려준다. 두 번이면 맞는 물감이 반짝인다.
+// 네 번 칠하면 마음대로 칠한다 (되돌리기, 사진 찍기: 그림이 묻지 않고 사진첩 '그림'에 남는다). 다른 색을 고르면 그 색 이름을 말하고 다시 들려준다. 두 번이면 맞는 물감이 반짝인다.
 // 물감은 처음 셋(빨강·파랑·노랑)에 아이가 만난 색이 둘까지 더해진다. 틀림·점수·시간 제한 없다.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useGame } from '../core/store'
-import { Btn, CheckIcon, Confetti, RoomBar, UndoIcon } from '../core/ui'
-import { sayEn } from '../core/voice'
+import { award, keepPhoto, useGame } from '../core/store'
+import { Btn, CameraIcon, CheckIcon, Confetti, RoomBar, UndoIcon } from '../core/ui'
+import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { WORDS, shout } from './data'
 import { Sound } from './pics'
 import { note } from './note'
 import { PAINT } from './look'
+import { boardShot } from './snap'
 import { Boom, Thing, Wet as WetPic, boom, dabs, useAsk, useLater, useTell } from './kit'
 
 /** 물감 색. 처음 셋은 3일째 물감 통 그림이 있고, 더하는 색은 둥근 물감 통을 그린다 */
@@ -69,7 +70,9 @@ export default function Brush({ back }: { back: () => void }) {
     if (p >= 1) { wetNow.current = null; setWet(null); paint(id) } else { wetNow.current = { ...w, p, pts }; setWet(wetNow.current) }
   }
   const undo = () => { const was = hist[hist.length - 1]; if (was) { setOn(was); setHist(hist.slice(0, -1)); wetNow.current = null; setWet(null) } }
-  const lay = useRef<HTMLDivElement>(null)
+  const lay = useRef<HTMLDivElement>(null), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)
+  /** 칠한 그림만 찍는다 (물감 통은 빼고). 묻지 않고 사진첩에 넣는다 */
+  const snap = async () => { const b = lay.current && (await boardShot(lay.current)); if (!b) return; sfx.snap(); setFlash((n) => n + 1); await keepPhoto('art', b); setShot(URL.createObjectURL(b)); say('찰칵! 사진첩에 넣어 둘게.', 'Say cheese!'); award('photo') }
   const over = (bx: number, by: number) => {
     const l = lay.current?.getBoundingClientRect(), b = lay.current?.parentElement?.getBoundingClientRect(); if (!l || !b) return undefined
     const x = ((b.left + (bx / 100) * b.width - l.left) / l.width) * 100, y = ((b.top + (by / 100) * b.height - l.top) / l.height) * 100
@@ -85,6 +88,7 @@ export default function Brush({ back }: { back: () => void }) {
   return <div className="room full english mission"><RoomBar back={back}>
       {!free && <Btn label="다시 듣기" className="ehear" onTap={() => { if (!busy) { sfx.tap(); sayEn(line) } }}><Sound /></Btn>}
       {free && hist.length > 0 && <Btn label="되돌리기" onTap={undo}><UndoIcon /></Btn>}
+      {free && <Btn label="사진 찍기" className="snap" onTap={snap}><CameraIcon /></Btn>}
       {free && <Btn label="다 놀았어요" className="go call sfin" onTap={() => { sfx.pop(); back() }}><CheckIcon /></Btn>}
     </RoomBar>
     <div className="splay"><div className="sbox paint brushplay" data-round={round}>
@@ -97,5 +101,7 @@ export default function Brush({ back }: { back: () => void }) {
       {pots.map((_, k) => potAt(k))}
     </div></div>
     <Confetti k={yay} /><Boom />
+    {flash > 0 && <div key={flash} className="flash" />}
+    {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
   </div>
 }

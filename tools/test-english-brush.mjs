@@ -1,5 +1,5 @@
 // 영어 모험 '말하는 마법 붓'을 진짜 터치로: node tools/test-english-brush.mjs <폴더> [폭 높이]
-// 지도에서 들어가기 → 다른 물감을 두 번 고르면 맞는 물감이 반짝 → 문질러 칠하기 → 톡톡 눌러 칠하기 → 물감 통을 끌어다 칠하기 → 마음대로 칠하기·되돌리기 → 나가기
+// 지도에서 들어가기 → 다른 물감을 두 번 고르면 맞는 물감이 반짝 → 문질러 칠하기 → 톡톡 눌러 칠하기 → 물감 통을 끌어다 칠하기 → 마음대로 칠하기·되돌리기 → 사진 찍기(사진첩) → 나가기
 import { open } from './cdp.mjs'
 const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
 const p = await open('http://localhost:5190/', { w: W, h: H, out })
@@ -51,6 +51,12 @@ for (let i = 0; i < 7 && !(await p.js("window.brushPlay.on.balloon")); i++) { aw
 ok('마음대로: 풍선을 칠한다', (await p.js('window.brushPlay.on.balloon')) === pot0); await shot('free')
 await p.tap('[aria-label="되돌리기"]'); await p.sleep(400)
 ok('되돌리기', !(await p.js('window.brushPlay.on.balloon')))
+const ART = "game.getState().s.photos.filter((x) => x.kind === 'art').length", a0 = await p.js(ART)
+await p.tap('[aria-label="사진 찍기"]')
+ok('사진 찍기: 묻지 않고 사진첩(그림)에 하나 남는다', await p.until(`${ART} === ${a0 + 1}`, 5000)); await p.sleep(600); await shot('photo')
+ok('찍은 사진이 보인다', await has('.shot img'))
+await p.tap('[aria-label="좋아요"]'); await p.sleep(400)
+ok('좋아요를 누르면 사진이 닫힌다', !(await has('.shot')))
 await p.tap('[aria-label="다 놀았어요"]'); await p.sleep(800)
 ok('다 놀면 영어 놀이터로 돌아간다', await has('[aria-label="말하는 마법 붓"]'))
 await p.close()
