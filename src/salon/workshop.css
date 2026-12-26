@@ -1,0 +1,72 @@
+/* 드레스 살롱 '옷 공방 놀이' (salon/Workshop.tsx): 무늬 직조기 · 가방 속 작은 모험 · 비 오는 날의 축제 */
+.workshop { overflow: hidden; background: #fbe3e3; }
+.workshop .wbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; transition: filter .6s; }
+.workshop .wbg.dim { filter: brightness(.8) saturate(.8); }
+.workshop .wmenu { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: flex; gap: clamp(14px, 3vw, 40px); }
+.workshop .wcard { width: clamp(120px, 20vw, 240px); height: auto; aspect-ratio: 1.1; padding: 14px; border-radius: 34px; background: #fffaf3; box-shadow: 0 0 0 4px #f6e2b5, 0 8px 18px #a8604033; }
+.workshop .wcard svg, .workshop .wcard img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.workshop .wcard.wplace { padding: 6px; overflow: hidden; }
+.workshop .wcard.wplace img { object-fit: cover; border-radius: 28px; }
+.workshop .wtray { position: absolute; left: 50%; bottom: calc(4% + var(--sb)); transform: translateX(-50%); display: flex; gap: clamp(8px, 1.6vw, 20px); padding: clamp(8px, 1.4vmin, 14px) clamp(14px, 2.6vmin, 24px); border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae, 0 6px 16px #a8604026; }
+.workshop .wtray .card { width: clamp(64px, 12vmin, 104px); height: clamp(64px, 12vmin, 104px); padding: 6px; }
+.workshop .wtray .card img, .workshop .wtray .card svg { width: 100%; height: 100%; object-fit: contain; }
+.workshop .wtray.witems { gap: clamp(6px, 1vw, 12px); }
+.workshop .wtray.witems .card { width: clamp(58px, 9.5vmin, 90px); height: clamp(58px, 9.5vmin, 90px); }
+.workshop .wgo { position: absolute; right: calc(4% + var(--sr)); bottom: calc(5% + var(--sb)); }
+.fly img { width: 100%; height: 100%; object-fit: contain; }
+/* 직조기 */
+.workshop .loom { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: min(46vw, 62vh); padding: 4% 7%; display: flex; flex-direction: column; gap: 6px; border-radius: 28px; background: #fff8ecdd; box-shadow: 0 0 0 10px #c48a52, 0 12px 24px #6a4a3044; }
+.workshop .lrow { height: min(6.2vh, 52px); min-height: 26px; border-radius: 999px; background: #fff; transition: transform .2s; }
+.workshop .lrow.on { animation: wpop .35s cubic-bezier(.3, 1.5, .5, 1) both; box-shadow: inset 0 -5px 0 #0001; background-image: repeating-linear-gradient(90deg, #fff3 0 6px, transparent 6px 22px) !important; }
+.workshop .lrow.hole { background: #fff6; box-shadow: inset 0 0 0 4px #ffd166; animation: whole 1.4s ease-in-out infinite; }
+.workshop .lrow.glow { transform: scale(1.05); box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffd166, 0 0 20px 6px #ffe9a0; }
+.workshop .scarf { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: min(62vw, 90vh); overflow: visible; }
+.workshop .scarf .wave { animation: wflap 1.6s ease-in-out infinite; transform-origin: 20px 100px; }
+@keyframes wflap { 50% { transform: skewY(4deg) scaleX(.96); } }
+@keyframes whole { 50% { box-shadow: inset 0 0 0 4px #ffd166, 0 0 16px 4px #fff3b8; } }
+@keyframes wpop { from { transform: scaleX(.3); } }
+/* 가방 */
+.workshop .wplacepic { position: absolute; left: calc(5% + var(--sl)); top: calc(var(--b) + 30px + var(--st)); width: min(26vw, 30vh * 1.4); aspect-ratio: 1.4; border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 5px #fff, 0 8px 16px #a8604033; }
+.workshop .wplacepic img { width: 100%; height: 100%; object-fit: cover; }
+.workshop .wbag { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(34vw, 46vh); aspect-ratio: 1; }
+.workshop .wbagpic { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 10px 12px #a8604033); }
+.workshop .win { position: absolute; left: 12%; right: 12%; top: 6%; display: flex; justify-content: center; }
+.workshop .wthing { width: 34%; aspect-ratio: 1; min-width: 56px; margin: 0 -3%; padding: 0; background: none; animation: wdrop .35s ease-out both; }
+.workshop .wthing img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 4px #6a4a3033); pointer-events: none; }
+.workshop .wthere { position: absolute; inset: 0; pointer-events: none; }
+.workshop .wgirl { position: absolute; left: 12%; bottom: 6%; height: min(60vh, 520px); filter: drop-shadow(0 10px 12px #6a4a3033); }
+.workshop .wused { position: absolute; left: 44%; bottom: 12%; display: flex; gap: 12px; }
+.workshop .wuse { width: clamp(70px, 14vmin, 130px); aspect-ratio: 1; border-radius: 26px; background: #fff8; opacity: .25; transition: opacity .4s, transform .4s; padding: 8px; }
+.workshop .wuse.on { opacity: 1; background: #fffaf0; transform: translateY(-14px); box-shadow: 0 0 0 4px #ffd166; }
+.workshop .wuse.lent.on { box-shadow: 0 0 0 4px #8fd3a8; }
+.workshop .wuse img { width: 100%; height: 100%; object-fit: contain; }
+@keyframes wdrop { from { transform: translateY(-60px); opacity: 0; } }
+/* 비 오는 날 */
+.workshop .wwindow { position: absolute; left: calc(7% + var(--sl)); top: calc(var(--b) + 30px + var(--st)); width: min(26vw, 36vh * 1.33); aspect-ratio: 4 / 3; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 10px #fffaf3, 0 0 0 14px #e8c9a0, 0 10px 20px #6a4a3033; }
+.workshop .wwindow svg { width: 100%; height: 100%; display: block; }
+.workshop .drop { animation: wfall .7s linear infinite; }
+.workshop .wrain .drop.stop { animation: wstop .7s linear infinite; }
+@keyframes wfall { from { transform: translateY(-30px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(170px); opacity: .2; } }
+@keyframes wstop { from { transform: translateY(-30px); opacity: 0; } 50% { opacity: 1; } to { transform: translateY(30px); opacity: 0; } }
+.workshop .wkid { position: absolute; left: 58%; bottom: 6%; height: min(64vh, 540px); aspect-ratio: .62; transform: translateX(-50%); }
+.workshop .wkid.out { left: 50%; }
+.workshop .wkid > img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px #6a4a3033); }
+.workshop .wwear { position: absolute; width: 38%; aspect-ratio: 1; animation: wpop2 .35s cubic-bezier(.3, 1.5, .5, 1) both; pointer-events: none; }
+.workshop .wwear img, .workshop .wwear svg { width: 100%; height: 100%; object-fit: contain; }
+.workshop .wwear.umbrella { left: 2%; top: -30%; width: 96%; }
+.workshop .wwear.hat { left: 27%; top: 6%; width: 46%; }
+.workshop .wwear.boots { left: 30%; bottom: -4%; width: 40%; }
+.workshop .wwear.coat { left: -30%; top: 30%; width: 44%; }
+.workshop .wrain { position: absolute; left: -40%; top: -24%; width: 180%; height: 110%; pointer-events: none; }
+.workshop .wsplash { position: absolute; left: 20%; bottom: -3%; width: 60%; height: 8%; border-radius: 50%; background: #9ad0f5aa; animation: wsplash 1s ease-out infinite; }
+@keyframes wsplash { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@keyframes wpop2 { from { transform: scale(.3); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .workshop .wcard { width: clamp(100px, 18vw, 170px); }
+  .workshop .loom { top: 40%; width: min(40vw, 58vh); }
+  .workshop .lrow { height: 5.4vh; min-height: 18px; }
+  .workshop .wtray .card { width: 58px; height: 58px; }
+  .workshop .wtray.witems .card { width: 56px; height: 56px; }
+  .workshop .wbag { top: 38%; width: min(30vw, 44vh); }
+}
+@media (prefers-reduced-motion: reduce) { .workshop .drop, .workshop .scarf .wave, .workshop .lrow.hole, .workshop .wsplash { animation: none; } }

@@ -1,5 +1,6 @@
 // 드레스 살롱: 초대장을 들고 온 손님을 꾸며서 그곳에 보내 준다.
 // 그림은 public/salon 에 있고, 자리는 fit.json (tools/salon-fit.py 가 만든다). 모든 그림이 1000×1300 한 틀에 맞춰져 있다.
+import Workshop from './Workshop'
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { award, edit, go, keepPhoto, useGame } from '../core/store'
 import type { Look, Makeup, Mark } from '../core/types'
@@ -271,10 +272,11 @@ export default function Salon() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
   // 'book' 초대장 고르기, 'dress' 꾸미기, 'go' 그곳에 가기
   // 영어 모험 1단계 10일(hat·shoe·dress)에서 놀러 오면 초대장을 건너뛰고 바로 마음대로 꾸미기 (EN_TABS)
-  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go'; ev: string }>(() => (arg && EN_TABS[arg] ? { v: 'dress', ev: '' } : { v: 'book', ev: arg ?? '' }))
+  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go' | 'shop'; ev: string }>(() => (arg && EN_TABS[arg] ? { v: 'dress', ev: '' } : { v: 'book', ev: arg ?? '' }))
   const event = EVENTS.find((e) => e.id === at.ev)
   useEffect(() => { if (at.v === 'book') say('드레스 살롱에 손님들이 초대장을 들고 왔어! 누구를 꾸며 줄까?', 'Guests are here with invitations!') }, [at.v])
-  if (at.v === 'book') return <Book open={(ev) => setAt({ v: 'dress', ev })} />
+  if (at.v === 'shop') return <Workshop back={() => { sfx.pop(); setAt({ v: 'book', ev: '' }) }} />
+  if (at.v === 'book') return <Book open={(ev) => setAt({ v: 'dress', ev })} shop={() => setAt({ v: 'shop', ev: '' })} />
   const key = event ? event.id : 'free'
   const look = s.salon.looks[key] ?? fresh(event ? event.g : 1)
   if (at.v === 'go' && event) return <Outing event={event} look={look} back={() => setAt({ v: 'book', ev: '' })} />
@@ -283,11 +285,11 @@ export default function Salon() {
 }
 
 // ---------------------------------------------------------------- 초대장 고르기
-function Book({ open }: { open: (ev: string) => void }) {
+function Book({ open, shop }: { open: (ev: string) => void; shop: () => void }) {
   const s = useGame((g) => g.s)
   return <div className="room full salon">
     <div className="stage"><svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k="salon" /></svg></div>
-    <RoomBar back={() => go('home')}><Btn label="인형 꾸미기" onTap={() => { sfx.pop(); go('fashion') }}><DollIcon /></Btn></RoomBar>
+    <RoomBar back={() => go('home')}><Btn label="인형 꾸미기" onTap={() => { sfx.pop(); go('fashion') }}><DollIcon /></Btn><Btn label="옷 공방 놀이" onTap={() => { sfx.pop(); shop() }}><WorkshopIcon /></Btn></RoomBar>
     <div className="invites">
       {EVENTS.map((e) => { const l = s.salon.looks[e.id] ?? fresh(e.g), star = s.salon.stars.includes(e.id)
         return <button key={e.id} className={`card invite ${star ? 'done' : ''}`} aria-label={e.name[0]} onClick={() => { sfx.pop(); say(`${e.name[0]} 초대장이야!`, e.name[1]); open(e.id) }}>
@@ -657,3 +659,6 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
     {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
   </div>
 }
+
+/** 옷 공방 놀이 단추: 리본 줄무늬 천 */
+const WorkshopIcon = () => <svg viewBox="0 0 64 64">{['#ff8fb1', '#7cc6ff', '#ffd166', '#ff8fb1'].map((c, i) => <rect key={i} x="12" y={12 + i * 11} width="40" height="9" rx="4.5" fill={c} />)}<path d="M9 8v48M55 8v48" stroke="#b9773e" strokeWidth="5" strokeLinecap="round" /></svg>
