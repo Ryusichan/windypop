@@ -46,7 +46,7 @@ function migrate(s: Partial<Save>): Save {
   return { ...f, ...s, ebooks, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, english: { ...f.english, ...s.english, ...((s.v ?? 0) < 13 ? { at: undefined } : {}) }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }
 }
 
-export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon' | 'english' | 'think'
+export type Room = 'home' | 'fashion' | 'cook' | 'blocks' | 'pets' | 'album' | 'village' | 'party' | 'parent' | 'garden' | 'art' | 'salon' | 'english' | 'think' | 'lab'
 
 interface Game {
   s: Save

@@ -11,6 +11,7 @@ import bananaPic from '../english/word/banana.webp'
 import orangePic from '../english/word/orange.webp'
 import milkPic from '../english/word/milk.webp'
 import carrotPic from '../english/word/carrot.webp'
+import { jo } from '../think/art'
 import './smoothie.css'
 
 type Fruit = 'berry' | 'banana' | 'orange' | 'milk' | 'carrot'
@@ -56,7 +57,7 @@ function Play({ again, back }: { again: () => void; back: () => void }) {
     if (j.length === 2) later(() => say('무슨 색이 될까? 색을 골라 봐도 되고, 믹서를 빙글빙글 문질러도 돼.', 'What color will it be? Rub the blender round and round!'), 900)
   }
   const overJar = (e: { clientX: number; clientY: number }) => { const r = jarBox.current?.getBoundingClientRect(); return !!r && e.clientX > r.left - 30 && e.clientX < r.right + 30 && e.clientY > r.top - 40 && e.clientY < r.bottom + 30 }
-  const pickGuess = (i: number) => { if (phase !== 'fill') return; setGuess(i); sfx.pop(); say(`${chips[i].ko}이 될 것 같아? 돌려 보자!`, `${chips[i].en}? Let's see!`) }
+  const pickGuess = (i: number) => { if (phase !== 'fill') return; setGuess(i); sfx.pop(); say(`${jo(chips[i].ko, '이', '가')} 될 것 같아? 돌려 보자!`, `${chips[i].en}? Let's see!`) }
   // 믹서 문지르기: 손가락이 움직인 만큼 간다
   const rub = (e: RPE) => {
     if (!jar.length || phase === 'cup') return
@@ -71,7 +72,7 @@ function Play({ again, back }: { again: () => void; back: () => void }) {
   const done = () => {
     setPhase('cup'); setParty((p) => p + 1); sfx.yay()
     const g = guess !== null ? chips[guess] : null
-    say(`${name.ko} 스무디가 됐어!${g ? (g.ko === name.ko ? ' 생각한 색이랑 같네!' : ` ${g.ko}을 생각했는데 ${name.ko}이 됐네! 신기하다.`) : ''} 위에 무엇을 얹을까?`, `It's a ${name.en} smoothie!`)
+    say(`${name.ko} 스무디가 됐어!${g ? (g.ko === name.ko ? ' 생각한 색이랑 같네!' : ` ${jo(g.ko, '을', '를')} 생각했는데 ${jo(name.ko, '이', '가')} 됐네! 신기하다.`) : ''} 위에 무엇을 얹을까?`, `It's a ${name.en} smoothie!`)
   }
   const topping = (t: Top) => { if (phase !== 'cup' || tops.includes(t)) return; setTops((x) => [...x, t]); sfx.pop(); say({ straw: '빨대!', cream: '크림!', berry: '딸기!' }[t], { straw: 'A straw!', cream: 'Cream!', berry: 'A strawberry!' }[t]) }
   if (import.meta.env.DEV) (window as unknown as { smoothie: unknown }).smoothie = { jar, phase, spin, name: name.ko, tops }

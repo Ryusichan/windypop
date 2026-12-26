@@ -1,0 +1,55 @@
+// 놀이 마을: 새 공간 넷(미술·빛 연구소, 소리 극장, 마을·자연 탐험, 마음 이야기 학교)을 한 방에 모았다 (기획 G·H·I·J 의 첫 놀이 열둘).
+// 먼저 공간 카드 넷 → 공간마다 놀이 카드 셋. 카드는 그림뿐이고 누르면 이름을 들려준다. 어느 놀이든 뒤로 가면 한 칸씩 돌아온다.
+import { useState, type ReactNode } from 'react'
+import { go } from '../core/store'
+import { RoomBar } from '../core/ui'
+import { say } from '../core/voice'
+import { sfx } from '../core/sfx'
+import bg from '../english/scene/l6-yard-bg.webp'
+import { Boat, Stamp, Mix } from './Art'
+import { Which, Garden, Band } from './Sound'
+import { Grow, Parcel, Look } from './Nature'
+import { Feel, Turn, Calm } from './Heart'
+import { ICON } from './icons'
+import './lab.css'
+
+type G = { id: string; name: string; ko: string; en: string; icon: ReactNode; play: (p: { back: () => void }) => JSX.Element }
+const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode; games: G[] }[] = [
+  { id: 'art', name: '미술 연구소', ko: '미술 연구소! 그리고 칠하고 섞어 보자!', en: 'The art lab!', icon: ICON.palette, games: [
+    { id: 'boat', name: '살아나는 종이배', ko: '종이배를 그려서 띄워 보자!', en: "Let's draw a paper boat!", icon: ICON.boat, play: Boat },
+    { id: 'stamp', name: '꽃밭 그림 도장', ko: '꽃 도장을 콩콩 찍어 보자!', en: "Let's stamp flowers!", icon: ICON.stamp, play: Stamp },
+    { id: 'mix', name: '물감 실험', ko: '물감을 섞으면 무슨 색이 될까?', en: "Let's mix paints!", icon: ICON.drops, play: Mix },
+  ] },
+  { id: 'sound', name: '소리 극장', ko: '소리 극장! 귀를 쫑긋!', en: 'The sound theater!', icon: ICON.note, games: [
+    { id: 'which', name: '어디서 나는 소리일까', ko: '어디서 나는 소리일까? 잘 들어 봐!', en: 'Where is the sound from?', icon: ICON.ear, play: Which },
+    { id: 'garden', name: '내가 만든 소리 정원', ko: '소리를 줄줄이 놓아 노래를 만들자!', en: "Let's make a sound garden!", icon: ICON.bells, play: Garden },
+    { id: 'band', name: '동물 밴드', ko: '동물 친구들의 공연 순서를 정해 줘!', en: 'The animal band!', icon: ICON.band, play: Band },
+  ] },
+  { id: 'nature', name: '자연 탐험', ko: '마을과 자연 탐험! 같이 살펴보자!', en: "Let's explore!", icon: ICON.leaf, games: [
+    { id: 'grow', name: '꽃이 피려면', ko: '씨앗을 심고 꽃을 피워 볼까?', en: "Let's grow a flower!", icon: ICON.sprout, play: Grow },
+    { id: 'parcel', name: '크고 작은 소포 배달', ko: '소포를 상자에 담아 배달하자!', en: "Let's deliver parcels!", icon: ICON.box, play: Parcel },
+    { id: 'look', name: '정원의 작은 연구자', ko: '돋보기로 정원을 살펴보자!', en: "Let's look closely!", icon: ICON.glass, play: Look },
+  ] },
+  { id: 'heart', name: '마음 학교', ko: '마음 이야기 학교! 친구 마음을 들어 보자.', en: 'The heart school!', icon: ICON.heart, games: [
+    { id: 'feel', name: '친구의 마음', ko: '친구는 어떤 마음일까?', en: 'How does my friend feel?', icon: ICON.faces, play: Feel },
+    { id: 'turn', name: '기다려 줄게 같이 놀자', ko: '블록 상자는 하나, 친구는 둘! 어떻게 할까?', en: "Let's play together!", icon: ICON.blocks, play: Turn },
+    { id: 'calm', name: '조용한 바람개비', ko: '바람개비를 천천히 돌려 봐. 쉬고 싶을 때 언제든.', en: 'A quiet pinwheel.', icon: ICON.pinwheel, play: Calm },
+  ] },
+]
+
+export default function Lab() {
+  const [area, setArea] = useState<number | null>(null), [game, setGame] = useState<string | null>(null)
+  const A = area === null ? null : AREAS[area], Game = A?.games.find((g) => g.id === game)?.play
+  if (import.meta.env.DEV) (window as unknown as { lab: unknown }).lab = { area: A?.id ?? null, game }
+  const backToArea = () => { sfx.pop(); setGame(null); say('또 무엇을 해 볼까?', 'What next?') }
+  return <div className="room full lab">
+    {Game ? <Game back={backToArea} /> : <>
+      <img className="lbg" src={bg} alt="" draggable={false} />
+      <RoomBar back={A ? () => { sfx.pop(); setArea(null) } : () => go('home')} />
+      <div className={`lmenu ${A ? 'games' : ''}`}>
+        {A ? A.games.map((g) => <button key={g.id} type="button" className="card lcard" aria-label={g.name} onClick={() => { sfx.tap(); say(g.ko, g.en); setGame(g.id) }}>{g.icon}</button>)
+          : AREAS.map((x, i) => <button key={x.id} type="button" className={`card lcard area ${x.id}`} aria-label={x.name} onClick={() => { sfx.tap(); say(x.ko, x.en); setArea(i) }}>{x.icon}</button>)}
+      </div>
+    </>}
+  </div>
+}

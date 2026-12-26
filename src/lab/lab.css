@@ -1,0 +1,154 @@
+/* 놀이 마을 (lab/): 공간 카드 → 놀이 카드 → 놀이. 놀이마다 배경 위에 가운데 놀이판, 아래·옆에 고르는 단추 */
+.lab { overflow: hidden; background: #e8f4dc; }
+.lab .lbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
+.lab .lplay { position: absolute; inset: 0; }
+.lab .lmenu { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(4, auto); gap: clamp(12px, 2.4vw, 30px); }
+.lab .lmenu.games { grid-template-columns: repeat(3, auto); }
+.lab .lcard { width: clamp(120px, 18vw, 220px); height: auto; aspect-ratio: 1.1; padding: 14px; border-radius: 34px; background: #fffaf3; box-shadow: 0 0 0 4px #f6e2b5, 0 8px 18px #6a8a4a33; }
+.lab .lcard svg { width: 100%; height: 100%; display: block; }
+.lab .lgo { position: absolute; right: calc(4% + var(--sr)); bottom: calc(5% + var(--sb)); }
+.lab .lgo svg { width: 70%; height: 70%; }
+.lab .lside { position: absolute; right: calc(3% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+.lab .lside .btn svg { width: 74%; height: 74%; }
+.lab .lcolors { position: absolute; left: 50%; bottom: calc(4% + var(--sb)); transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 16px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lcolor { width: clamp(56px, 9vmin, 80px); height: clamp(56px, 9vmin, 80px); padding: 4px; background: #fff; }
+.lab .lcolor.on, .lab .lstamp.on, .lab .lbrush.on, .lab .lmood.on { box-shadow: 0 0 0 5px #ffd166; }
+.lab .lcolor svg, .lab .lstamp svg, .lab .lbrush svg, .lab .lmood svg, .lab .lobj svg, .lab .lpot svg, .lab .lway svg { width: 100%; height: 100%; }
+/* 종이배 */
+.lab .lboat { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(62vw, 64vh * 1.333); overflow: visible; }
+.lab .ldot circle:last-child { fill: #e6d6c2; transition: r .2s; }
+.lab .ldot.done circle:last-child { fill: #8a6a50; }
+.lab .ldot.next circle:last-child { fill: #ffd166; animation: ldot 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ldot { 50% { transform: scale(1.5); } }
+.lab .lboat.sail .hullg { animation: lbob 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lab .lboat.sail.left .hullg { animation: lbob 2.4s ease-in-out infinite, lleft 3s ease-in-out forwards; }
+.lab .lboat.sail.right .hullg { animation: lbob 2.4s ease-in-out infinite, lright 3s ease-in-out forwards; }
+@keyframes lbob { 50% { translate: 0 -6px; rotate: -2deg; } }
+@keyframes lleft { to { transform: translateX(-90px); } }
+@keyframes lright { to { transform: translateX(90px); } }
+.lab .lwind { position: absolute; left: 50%; bottom: calc(5% + var(--sb)); transform: translateX(-50%); display: flex; gap: 40px; }
+.lab .lwind .btn svg { width: 74%; height: 74%; }
+.lab .flip { display: block; width: 74%; height: 74%; margin: auto; transform: scaleX(-1); }
+.lab .flip svg { width: 100%; height: 100%; }
+/* 도장 */
+.lab .lcanvas { position: absolute; left: calc(46% - var(--sr) * .5); top: 46%; transform: translate(-50%, -50%); width: min(70vw, 62vh * 1.54); touch-action: none; }
+.lab .lcanvas.wind .sw { animation: lsway 1.6s ease-in-out infinite; transform-origin: 50% 90%; transform-box: fill-box; }
+@keyframes lsway { 50% { transform: rotate(8deg); } }
+.lab .lstamps { position: absolute; left: 50%; bottom: calc(3% + var(--sb)); transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 14px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lstamp { width: clamp(56px, 9vmin, 80px); height: clamp(56px, 9vmin, 80px); padding: 6px; background: #fff; }
+.lab .lsize svg { width: 80% !important; }
+/* 물감 */
+.lab .lpots { position: absolute; left: calc(4% + var(--sl)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+.lab .lpot { width: clamp(64px, 12vmin, 100px); height: clamp(64px, 12vmin, 100px); padding: 8px; background: #fff; }
+.lab .ldish { position: absolute; left: 44%; top: 44%; transform: translate(-50%, -50%); width: min(44vw, 62vh); touch-action: none; }
+.lab .ldish svg { width: 100%; display: block; filter: drop-shadow(0 10px 14px #6a4a3033); }
+.lab .ldish .mhint { position: absolute; left: 50%; top: 50%; width: 26%; transform: translate(-50%, -50%); pointer-events: none; animation: lturnh 1.8s linear infinite; }
+.lab .ldish .mhint svg { filter: none; }
+@keyframes lturnh { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.lab .lswatch { position: absolute; left: 44%; top: calc(var(--b) + 26px + var(--st)); transform: translateX(-50%); display: flex; gap: 8px; }
+.lab .lswatch i { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 3px #fff; }
+.lab .lobjs { position: absolute; right: calc(3% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+.lab .lobj { width: clamp(64px, 13vmin, 110px); height: clamp(64px, 13vmin, 110px); padding: 8px; background: #fff; }
+.lab .lrinse { position: absolute; left: 44%; bottom: calc(4% + var(--sb)); transform: translateX(-50%); }
+.lab .lrinse svg { width: 70%; height: 70%; }
+/* 소리 */
+.lab .llisten { position: absolute; left: 50%; top: calc(var(--b) + 40px + var(--st)); transform: translateX(-50%); }
+.lab .llisten svg { width: 66%; height: 66%; }
+.lab .lpicks { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); display: flex; gap: clamp(16px, 4vw, 50px); }
+.lab .lpick { width: clamp(110px, 20vmin, 190px); height: clamp(110px, 20vmin, 190px); padding: 12px; }
+.lab .lpick img, .lab .lbrush img, .lab .lspot img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.lab .lpick.hop { animation: lhop .45s ease-in-out 2; }
+.lab .lpick.yes { box-shadow: 0 0 0 6px #ffd166, 0 0 26px 8px #ffe9a0; }
+@keyframes lhop { 50% { transform: translateY(-16px) rotate(-4deg); } }
+.lab .lrow6 { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); display: flex; gap: clamp(8px, 1.4vw, 16px); padding: 14px 20px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 4px #f3dcae; }
+.lab .lcell { width: clamp(64px, 11vmin, 104px); height: clamp(64px, 11vmin, 104px); border-radius: 26px; padding: 8px; background: #fff; box-shadow: inset 0 0 0 3px #f3dcae; transition: transform .15s; }
+.lab .lcell svg { width: 100%; height: 100%; }
+.lab .lcell.now { transform: scale(1.15) translateY(-6px); box-shadow: 0 0 0 5px #ffd166; }
+.lab .lbrushes { position: absolute; left: 50%; bottom: calc(5% + var(--sb)); transform: translateX(-50%); display: flex; gap: 12px; padding: 10px 16px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lbrush { width: clamp(64px, 11vmin, 96px); height: clamp(64px, 11vmin, 96px); padding: 6px; background: #fff; }
+.lab .lstage { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; gap: clamp(10px, 2vw, 26px); }
+.lab .lspot { width: clamp(90px, 16vmin, 160px); height: clamp(90px, 16vmin, 160px); border-radius: 50%; padding: 10px; background: #fff6; box-shadow: inset 0 0 0 4px #fff; }
+.lab .lspot.on { background: #fffaf0cc; }
+.lab .lspot.act.spin img { animation: lspin .9s ease-in-out; }
+.lab .lspot.act.jump img, .lab .lspot.act.hop img { animation: lhop .4s ease-in-out 2; }
+.lab .lspot.act.wiggle img { animation: lwig .3s ease-in-out 3; }
+.lab .lspot.act { box-shadow: 0 0 0 6px #ffd166, 0 0 30px 10px #fff3b8; }
+@keyframes lspin { to { transform: rotate(360deg); } }
+@keyframes lwig { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+/* 꽃 키우기 */
+.lab .lplant { position: absolute;  left: 44%; bottom: 6%; transform: translateX(-50%); height: min(64vh, 540px); width: auto; }
+.lab .lsun { position: absolute; left: calc(8% + var(--sl)); top: calc(var(--b) + 20px + var(--st)); width: min(16vw, 22vh); opacity: .25; filter: grayscale(1); transition: opacity .5s, filter .5s; pointer-events: none; }
+.lab .lsun.on { opacity: 1; filter: none; animation: lsun 4s linear infinite; }
+.lab .lsun svg { width: 100%; display: block; }
+@keyframes lsun { to { transform: rotate(360deg); } }
+.lab .ltools { position: absolute; right: calc(4% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+.lab .ltools .btn svg { width: 74%; height: 74%; }
+.lab .lpuddle { animation: lfade 3.5s ease-out forwards; }
+@keyframes lfade { to { opacity: 0; } }
+/* 소포 */
+.lab .lhouses { position: absolute; right: calc(4% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
+.lab .lhouse { position: relative; width: clamp(90px, 15vmin, 140px); height: auto; aspect-ratio: 1.1; padding: 6px; }
+.lab .lhouse svg { width: 100%; height: 100%; }
+.lab .lhouse img { position: absolute; left: 32%; top: 44%; width: 36%; height: 46%; object-fit: contain; pointer-events: none; }
+.lab .lhouse.got { box-shadow: 0 0 0 6px #ffd166; animation: lhop .45s ease-in-out 2; }
+.lab .lparcel { position: absolute; left: 38%; top: 34%; transform: translate(-50%, -50%); transition: all .6s ease-in-out; pointer-events: none; }
+.lab .lparcel.s0 { width: min(11vw, 15vh); } .lab .lparcel.s1 { width: min(16vw, 22vh); } .lab .lparcel.s2 { width: min(22vw, 30vh); }
+.lab .lparcel svg { width: 100%; display: block; }
+.lab .lparcel img { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; object-fit: contain; background: #fff; border-radius: 50%; padding: 4%; }
+.lab .lparcel.in { top: 62%; }
+.lab .lparcel.in::after { content: ''; position: absolute; inset: 40% -14% -14%; border-radius: 10px; background: #d99b5ccc; z-index: -1; }
+.lab .lparcel.sent { left: 80%; top: 50%; transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+.lab .lboxes { position: absolute; left: 38%; bottom: calc(5% + var(--sb)); transform: translateX(-50%); display: flex; align-items: flex-end; gap: clamp(12px, 3vw, 36px); }
+.lab .lbox { padding: 0; background: none; min-width: 56px; min-height: 56px; }
+.lab .lbox svg { width: 100%; display: block; filter: drop-shadow(0 6px 8px #6a4a3033); }
+.lab .lbox.z0 { width: min(10vw, 14vh); } .lab .lbox.z1 { width: min(15vw, 21vh); } .lab .lbox.z2 { width: min(21vw, 29vh); }
+.lab .lbox.nope { animation: lwig .3s ease-in-out 2; }
+/* 연구자 */
+.lab .lfind { position: absolute; width: clamp(56px, 9vmin, 84px); height: clamp(56px, 9vmin, 84px); transform: translate(-50%, -50%); padding: 4px; border-radius: 50%; background: transparent; opacity: .92; }
+.lab .lfind img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px #3a5a2a44); }
+.lab .lfind.seen { box-shadow: 0 0 0 4px #ffd166aa; }
+.lab .lzoom { position: absolute; left: 50%; top: 44%; width: min(30vw, 42vh); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fffdf6; box-shadow: 0 0 0 12px #8a5a3c, 0 14px 26px #3a2a1a44; padding: 6%; animation: lzoom .4s cubic-bezier(.3, 1.4, .5, 1) both; pointer-events: none; }
+.lab .lzoom img { width: 100%; height: 100%; object-fit: contain; }
+@keyframes lzoom { from { transform: translate(-50%, -50%) scale(.3); opacity: 0; } }
+.lab .lcards { position: absolute; left: 50%; bottom: calc(3% + var(--sb)); transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 12px; border-radius: 30px; background: #fff8eccc; }
+.lab .lobs { width: 46px; height: 46px; border-radius: 14px; background: #fff6; box-shadow: inset 0 0 0 2px #f3dcae; padding: 4px; }
+.lab .lobs.on { background: #fff; }
+.lab .lobs img { width: 100%; height: 100%; object-fit: contain; }
+/* 마음 */
+.lab .lstory { position: absolute; left: 36%; bottom: 8%; height: min(60vh, 500px); transform: translateX(-50%); animation: tpopl .4s ease-out both; pointer-events: none; filter: drop-shadow(0 10px 12px #6a4a3033); }
+@keyframes tpopl { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
+.lab .lmoods { position: absolute; right: calc(5% + var(--sr)); top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, auto); gap: 14px; }
+.lab .lmood { width: clamp(70px, 13vmin, 116px); height: clamp(70px, 13vmin, 116px); padding: 6px; background: #fff; }
+.lab .lmoods ~ .lgo { right: calc(5% + var(--sr)); bottom: calc(4% + var(--sb)); }
+.lab .lpals { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; gap: clamp(20px, 6vw, 80px); }
+.lab .lpal { position: relative; height: min(30vh, 250px); transition: transform .2s; }
+.lab .lpal img { height: 100%; filter: drop-shadow(0 8px 10px #6a4a3033); }
+.lab .lpal.go { transform: translateY(-10px); }
+.lab .lturn { position: absolute; right: -10%; top: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #c9a27a; font-weight: 800; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lturn.on { background: #ffd166; color: #fff; }
+.lab .ltowers { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: clamp(30px, 8vw, 110px); min-height: 60px; }
+.lab .ltower { display: flex; flex-direction: column-reverse; gap: 3px; }
+.lab .ltower i { width: clamp(40px, 7vmin, 64px); height: clamp(26px, 4.6vmin, 42px); border-radius: 8px; animation: wdropl .35s ease-out both; box-shadow: inset 0 -4px 0 #0001; }
+@keyframes wdropl { from { transform: translateY(-50px); opacity: 0; } }
+.lab .lbox1 { width: min(20vw, 26vh); }
+.lab .lbox1 svg { width: 100%; display: block; }
+.lab .lways { position: absolute; left: 50%; bottom: calc(4% + var(--sb)); transform: translateX(-50%); display: flex; gap: 18px; }
+.lab .lway { width: clamp(84px, 15vmin, 130px); height: clamp(70px, 12vmin, 104px); border-radius: 30px; padding: 8px; background: #fff; }
+.lab .lpin { position: absolute; left: 46%; bottom: 4%; transform: translateX(-50%); height: min(76vh, 640px); aspect-ratio: 200 / 260; touch-action: none; }
+.lab .lpin svg { width: 100%; height: 100%; display: block; }
+.lab .night .lbg { filter: brightness(.35) saturate(.6) hue-rotate(200deg); transition: filter 1s; }
+.lab .lnight { position: absolute; inset: 0; pointer-events: none; }
+.lab .lnight i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff8d0; animation: ltw 3s ease-in-out infinite; }
+@keyframes ltw { 50% { opacity: .2; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .lab .lcard { width: clamp(96px, 16vw, 150px); }
+  .lab .lmenu.games .lcard { width: clamp(110px, 20vw, 170px); }
+  .lab .lboat { top: 44%; width: min(56vw, 58vh * 1.333); }
+  .lab .lcanvas { width: min(60vw, 56vh * 1.54); top: 42%; }
+  .lab .lrow6 { top: 38%; }
+  .lab .lpicks { top: 62%; }
+  .lab .lpal { height: 26vh; }
+  .lab .lstory { height: 58vh; }
+}
+@media (prefers-reduced-motion: reduce) { .lab .ldot.next circle, .lab .lsun.on, .lab .lnight i, .lab .lcanvas.wind .sw, .lab .lboat.sail .hullg { animation: none !important; } }
+.lab .lhouses ~ .lgo { right: auto; left: calc(4% + var(--sl)); }
