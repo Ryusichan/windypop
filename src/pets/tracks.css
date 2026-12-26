@@ -1,0 +1,27 @@
+/* 발자국 따라 나들이 (Tracks.tsx): 배경과 발자국·덤불은 4:3 판(.tlay) 하나에 묶는다. 배경 그림은 2:1 이라 판의 150% 너비 */
+.tracksroom { overflow: hidden; background: #cfe9c0; }
+.tracksroom .tbox { position: absolute; inset: 0; container-type: size; overflow: hidden; }
+.tracksroom .tlay { --w: min(max(100cqw, 133.334cqh), 178cqh); position: absolute; width: var(--w); height: calc(var(--w) * .75); left: calc((100cqw - var(--w)) / 2); top: calc(min(0px, 100cqh - var(--w) * .75) * .7); }
+.tracksroom .tlay > img.sbg { position: absolute; top: 0; left: -25%; width: 150%; height: 100%; max-width: none; }
+.tracksroom .tprint { position: absolute; width: 7.5%; min-width: 56px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; z-index: 20; }
+.tracksroom .tprint svg { width: 100%; height: 100%; opacity: .85; }
+.tracksroom .tprint.next { background: #fff6; box-shadow: 0 0 0 6px #ffd16688; animation: tglow 1.1s ease-in-out infinite; }
+.tracksroom .tprint.seen svg { opacity: .7; }
+.tracksroom .tbush { position: absolute; width: 22%; aspect-ratio: 500 / 324; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); z-index: 30; }
+.tracksroom .tbush > img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain; }
+.tracksroom .tbush.shake > img { animation: tshake .5s ease-in-out; }
+.tracksroom .tpop { position: absolute; left: 20%; width: 60%; aspect-ratio: 1; bottom: 52%; z-index: 1; animation: tpop .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+.tracksroom .tpop .sblink, .tracksroom .tdexpic .sblink { display: block; width: 100%; height: 100%; }
+.tracksroom .tcards { position: absolute; left: 50%; bottom: calc(16px + var(--sb)); transform: translateX(-50%); display: flex; gap: clamp(14px, 3vmin, 30px); z-index: 50; }
+.tracksroom .tcard { width: clamp(84px, 17vmin, 150px); height: clamp(84px, 17vmin, 150px); padding: 10px; border-radius: 26px; background: #fffdf8; }
+.tracksroom .tcard svg { width: 100%; height: 100%; }
+.tracksroom .tcard.want { animation: call 1s ease-in-out infinite; outline: 4px solid #ffd166; outline-offset: 3px; }
+.tracksroom .tdex { position: absolute; left: calc(14px + var(--sl)); bottom: calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.tracksroom .tdexk { width: 64px; height: 64px; padding: 4px; display: flex; align-items: center; justify-content: center; position: relative; border-radius: 20px; background: #fffdf8; }
+.tracksroom .tdexpic { width: 70%; aspect-ratio: 1; }
+.tracksroom .tdexk svg { position: absolute; right: 2px; bottom: 2px; width: 40%; height: 40%; }
+@keyframes tglow { 50% { box-shadow: 0 0 0 12px #ffd16644; } }
+@keyframes tshake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes tpop { from { transform: translateY(60%) scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-height: 480px) { .tracksroom .tdex { flex-direction: row; } .tracksroom .tdexk { width: 56px; height: 56px; } .tracksroom .tcard { width: 84px; height: 84px; } }
+@media (prefers-reduced-motion: reduce) { .tracksroom .tprint.next, .tracksroom .tcard.want { animation: none; } }

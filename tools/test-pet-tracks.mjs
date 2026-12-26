@@ -1,0 +1,40 @@
+// 동물 방 '발자국 따라가기'를 진짜 터치로: node tools/test-pet-tracks.mjs <폴더> [폭 높이]
+// 놀아 주기 → 발자국 따라가기 → 발자국을 하나씩 눌러 덤불까지 → 다른 카드 골라 보기(꾸중 없음, 두 번이면 반짝) → 맞는 카드 → 동물이 나와 도감에 → 넷 다 → 돌아가기
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
+const p = await open('http://localhost:5190/', { w: W, h: H, out })
+const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`tracks${W}_${n}`)
+const heard = (t, ms = 6000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))`, ms)
+const T = (k) => p.js(`window.tracks.${k}`)
+const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel)})].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&Math.min(r.width,r.height)>=56})`)
+const walk = async () => { for (let i = 0; i < 6; i++) { await p.tap('.tprint.next'); await p.sleep(250) } }
+await p.until('!!window.game && game.getState().ready')
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:90,food:90,joy:60}:p)})")
+await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
+await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
+await p.tap('[aria-label="놀아 주기"]'); await p.until(`!!document.querySelector('[aria-label="발자국 따라가기"]')`, 4000)
+ok('놀이 고르기 단추가 모두 화면 안에', await inView('.pets .foot .btn')); await shot('toys')
+await p.tap('[aria-label="발자국 따라가기"]'); await p.until('!!window.tracks', 8000)
+ok('발자국을 따라가자고 한다', await heard('발자국을 하나씩'))
+ok('반짝이는 발자국과 덤불이 화면 안에', await inView('.tprint.next, .tbush')); await shot('start')
+await p.tap('.tbush:not([aria-label="오른쪽 덤불"])'); ok('엉뚱한 덤불을 눌러도 바스락 하고 발자국을 보게 한다', await heard('바스락', 3000))
+await walk()
+ok('발자국을 다 따라가면 카드를 고르자고 한다', await heard('똑같은 카드를', 4000) && (await T('phase')) === 'cards')
+ok('발자국 카드 둘이 화면 안에', await inView('.tcard')); await shot('cards')
+await p.tap('.tcard[data-k="bird"]'); ok('다른 카드: 생김새를 같이 살펴본다 (꾸중 없음)', await heard('새 발자국은', 3000)); await p.sleep(400)
+await p.tap('.tcard[data-k="bird"]'); await p.sleep(400)
+ok('두 번이면 맞는 카드가 반짝인다', await p.js("!!document.querySelector('.tcard.want[data-k=\"dog\"]')"))
+await p.tap('.tcard[data-k="dog"]')
+ok('맞는 카드: 강아지가 덤불에서 나온다', await heard('강아지였구나', 3000) && await p.until("!!document.querySelector('.tpop')", 2000)); await p.sleep(800); await shot('dog')
+ok('도감에 강아지가 모인다', await p.until(`!!document.querySelector('[aria-label="도감: 강아지"]')`, 2000))
+for (const [k, n] of [['bird', 1], ['rabbit', 2], ['cat', 3]]) {
+  await p.until(`window.tracks.n===${n} && window.tracks.phase==='walk'`, 8000); await p.sleep(600); await walk()
+  await p.until("window.tracks.phase==='cards'", 3000); await p.tap(`.tcard[data-k="${k}"]`); await p.sleep(300)
+}
+await p.until('window.tracks.n===4', 8000)
+ok('넷을 다 찾으면 도감을 눌러 보자고 한다', await heard('친구들을 다 찾았어', 4000))
+ok('도감에 넷', (await p.js("document.querySelectorAll('.tdexk').length")) === 4 && await inView('.tdexk')); await shot('dex')
+await p.js('window.caps=[]'); await p.tap('[aria-label="도감: 토끼"]'); ok('도감 친구를 누르면 다시 들려준다', await heard('토끼!', 3000))
+await p.tap('[aria-label="다 놀았어요"]')
+ok('다 놀면 동물 방으로 돌아온다', await p.until(`!!document.querySelector('[aria-label="놀아 주기"]')`, 8000))
+await p.close()
