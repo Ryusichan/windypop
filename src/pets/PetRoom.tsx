@@ -130,6 +130,8 @@ const WISH: Record<Wish, { at: 'bowl' | 'bed' | 'ball'; btn: string; art: string
 }
 const WISHES: Wish[] = ['thirsty', 'play', 'sleepy', 'hungry']
 let wishN = 0 // 바라는 것은 차례대로 바뀐다 (무작위가 아니다)
+/** 흙 자국 자리 (친구 발 아래에서 잰 것: 양쪽 어깨, 머리 위. 얼굴 높이는 피해서 눈을 가리지 않는다) */
+const MUD: V3[] = [[-0.34, 0.32, 0.25], [0.32, 0.36, 0.25], [0.06, 1.02, 0]]
 const WASH = [['sponge', '거품을 내자! 문질문질!', 'Bubbles, bubbles!'], ['shower', '물로 깨끗이 헹구자! 쏴아!', 'Rinse, rinse!'], ['towel', '수건으로 보송보송 닦아 줘.', 'Dry, dry!']] as const
 
 /** 세로 화면에서는 더 다가간다 */
@@ -256,6 +258,21 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
     }, 1000)
     return () => clearInterval(t)
   }, [wish, glow, mode, toys])
+  // ---- 흙 자국 (D02): 목욕을 시작하면 몸에 흙 자국 몇 개가 보인다. 그 자리를 문지르면 옅어진다 (거품만 차면 남은 자국도 사라진다. 다 지워야 하는 것은 아니다)
+  const [mud, setMud] = useState<number[]>(MUD.map(() => 0)), mudAt = useRef<{ x: number; y: number; r: number }[]>([]), [mudXY, setMudXY] = useState<{ x: number; y: number; r: number }[]>([])
+  const muddy = mode === 'bath' && wash === 0 && mud.some((v) => v > 0)
+  useEffect(() => {
+    if (!muddy) { mudAt.current = []; setMudXY([]); return }
+    let raf = 0, at = 0
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop); if (now - at < 90) return; at = now; const c = eye.current; if (!c || brain.m.moving) { mudAt.current = []; setMudXY([]); return }
+      const b = c.el.getBoundingClientRect(), xy = (v: THREE.Vector3) => { v.project(c.camera); return [b.left + ((v.x + 1) / 2) * b.width, b.top + ((1 - v.y) / 2) * b.height] }
+      const [px, py] = brain.m.p, pz = brain.m.p[2], l = MUD.map(([dx, dy, dz]) => { const [x, y] = xy(new THREE.Vector3(px + dx, py + dy, pz + dz)), [x2] = xy(new THREE.Vector3(px + dx + 0.1, py + dy, pz + dz)); return { x, y, r: Math.max(12, Math.abs(x2 - x)) } })
+      mudAt.current = l; setMudXY(l)
+    }
+    raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf)
+  }, [muddy])
+  if (import.meta.env.DEV) (window as unknown as { mud: unknown }).mud = { mud, at: mudXY }
   // 말풍선은 친구 머리 위를 따라간다
   useEffect(() => {
     if (!wish || mode !== 'idle') { setBub(null); return }
@@ -272,18 +289,23 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   const onPet = (e: { clientX: number; clientY: number }, wide = 1) => { const r = rayAt(eye.current, e); if (!r) return false; const p = new THREE.Vector3(brain.m.p[0], brain.m.p[1] + 0.55, brain.m.p[2]); return r.ray.distanceToPoint(p) < 0.62 * wide }
   const rub = (e: { clientX: number; clientY: number }) => { const d = Math.hypot(e.clientX - last.current.x, e.clientY - last.current.y); last.current = { x: e.clientX, y: e.clientY }; return Math.min(60, d) }
   const washing = mode === 'bath' && brain.step !== 9
-  const strokes = (e: { clientX: number; clientY: number }) => {
-    const d = rub(e), now = performance.now(), on = onPet(e, 1.5)
-    if (washing) {
-      setTip({ x: e.clientX, y: e.clientY }); if (!on) return
+  /** 씻기: 문지른 길이(d)만큼 거품이 늘거나(물로 헹굴 때는) 준다. 톡 누르기는 짧게 문지른 것으로 친다. 흙 자국 가까이 문지르면 그 자국이 옅어진다 */
+  const scrub = (e: { clientX: number; clientY: number }, d: number, on: boolean) => {
+    const now = performance.now()
+    setTip({ x: e.clientX, y: e.clientY }); if (!on) return
+    if (wash === 0 && mudAt.current.length) setMud((m) => m.map((v, i) => { const q = mudAt.current[i]; if (!q || v <= 0 || Math.hypot(q.x - e.clientX, q.y - e.clientY) > q.r * 1.6) return v; const n = Math.max(0, v - d / 140); if (n === 0) sfx.pop(); return n }))
+    {
       const next = suds + (wash === 1 ? -d : d) / 1500
       if (now - beat.current > 120) { beat.current = now; wash === 0 ? sfx.foam() : wash === 1 ? sfx.water() : sfx.rub() }
       if (wash === 0 && next >= 1) { setSuds(1); setWash(1); sfx.ding(); say(WASH[1][1], WASH[1][2]) }
       else if (wash === 1 && next <= 0) { setSuds(0); setTip(null); brain.step = 9; brain.t = 0; sfx.water(); say('부르르! 물을 털었어!', 'Shake, shake!') }
       else if (wash === 2 && next >= 1) { setSuds(0); setTip(null); give({ clean: 100, love: 1 }); brain.cheer(2); love('#8fd0f5', false); sfx.yay(); if (!hit('bath')) say(`반짝반짝! ${named(name)}가 깨끗해졌어!`, 'All clean!'); wishDo('bath'); award('bath'); setTimeout(() => { if (brain.mode === 'bath') go('idle') }, 2600) }
       else setSuds(Math.max(0, Math.min(1, next)))
-      return
     }
+  }
+  const strokes = (e: { clientX: number; clientY: number }) => {
+    const d = rub(e), on = onPet(e, 1.5), now = performance.now()
+    if (washing) return scrub(e, d, on)
     if (mode === 'trick') { trail.current.push({ x: e.clientX, y: e.clientY }); return }
     if (mode === 'wand') { brain.wand = floor(e); return }
     if (mode === 'bubble') { rubbed.current += d; if (rubbed.current > 70) { rubbed.current = 0; const f = floor(e); if (f) brain.blow(f); sfx.foam() } return }
@@ -299,6 +321,8 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
     onLet: (e: { clientX: number; clientY: number } | null) => { if (mode === 'trick') { if (e) { const k = readTrick(trail.current); if (k && (TRICKS.find((t) => t.k === k)?.love ?? 99) <= me().love) doTrick(k); else brain.tilt() } trail.current = []; return } brain.petting = false; brain.wand = null; setTip(null); if (e && mode === 'ball' && !onPet(e)) toss(e) },
     onTap: (e: { clientX: number; clientY: number }) => {
       brain.petting = false
+      // 문지르기가 어려우면 톡톡 눌러도 씻긴다
+      if (washing) { if (onPet(e, 1.5)) scrub(e, 150, true); return }
       if (mode === 'trick') { if (onPet(e, 1.3)) doTrick('paw'); return }
       if (mode === 'hide') { const i = hideHit(e); if (i >= 0) brain.seek(i); return }
       if (mode === 'bubble') { const r = rayAt(eye.current, e), b = r && brain.bubbles.find((x) => r.ray.distanceToPoint(new THREE.Vector3(...x.p)) < x.s * 1.4); if (b) return brain.pop(b.id); const f = floor(e); if (f) { brain.blow(f); brain.blow([f[0] + 0.4, 0, f[2]]); sfx.foam() } return }
@@ -331,7 +355,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
     {mode === 'idle' && <>
       <div className="side left"><Btn label="친구 바꾸기" className={meet && s.pets.some((p) => unmet(p.id)) ? 'call' : ''} on onTap={() => { setPick(true); sfx.pop(); say('누구랑 놀까?', 'Who shall we play with?') }}><PetFace id={pet.id} /></Btn></div>
       <div className="foot">{toys ? TOYS.filter((t) => now.love >= t[3]).map(([m, ko, en]) => <Btn key={m} label={ko.split('!')[0]} className={quest?.toy === m || (m === 'dance' && want('dance')) || (m === 'ball' && want('play')) ? 'big call' : 'big'} onTap={() => { go(m, ko, en); const q = quest?.trick; if (m === 'trick' && q && (TRICKS.find((t) => t.k === q)?.love ?? 99) <= me().love) setTimeout(() => showDemo(q), 2600) }}>{ART[m === 'ball' ? 'play' : m]}</Btn>) : <>
-        <Btn label="밥 주기" className={now.food < 45 || want('feed') || want('milk') || wg('밥 주기') ? 'big call' : 'big'} onTap={() => go('feed', '무엇을 먹고 싶을까? 그릇에 담아 줘!', 'What shall we eat?')}>{ART.feed}</Btn><Btn label="목욕하기" className={now.clean < 45 || want('bath') ? 'big call' : 'big'} onTap={() => go('bath', '목욕하자! ' + WASH[0][1], WASH[0][2])}>{ART.bath}</Btn><Btn label="놀아 주기" className={now.joy < 45 || quest || want('play') || want('dance') || wg('놀아 주기') ? 'big call' : 'big'} onTap={() => { setToys(true); say('무슨 놀이 할까?', "Let's play!") }}>{ART.play}</Btn><Btn label="재우기" className={want('sleep') || wg('재우기') ? 'big call' : 'big'} onTap={() => go('sleep', '잘 시간이야. 침대로 가자.', 'Bedtime!')}>{ART.sleep}</Btn><Btn label="꾸미기" className={want('dress') ? 'big call' : 'big'} onTap={() => { setWear(null); go('dress', `${named(name)}를 예쁘게 꾸며 줄까?`, "Let's dress up!") }}>{ART.dress}</Btn></>}</div>
+        <Btn label="밥 주기" className={now.food < 45 || want('feed') || want('milk') || wg('밥 주기') ? 'big call' : 'big'} onTap={() => go('feed', '무엇을 먹고 싶을까? 그릇에 담아 줘!', 'What shall we eat?')}>{ART.feed}</Btn><Btn label="목욕하기" className={now.clean < 45 || want('bath') ? 'big call' : 'big'} onTap={() => { setMud(MUD.map(() => 1)); go('bath', '목욕하자! 어? 흙이 묻었네. 거품으로 문질문질 닦아 줘!', WASH[0][2]) }}>{ART.bath}</Btn><Btn label="놀아 주기" className={now.joy < 45 || quest || want('play') || want('dance') || wg('놀아 주기') ? 'big call' : 'big'} onTap={() => { setToys(true); say('무슨 놀이 할까?', "Let's play!") }}>{ART.play}</Btn><Btn label="재우기" className={want('sleep') || wg('재우기') ? 'big call' : 'big'} onTap={() => go('sleep', '잘 시간이야. 침대로 가자.', 'Bedtime!')}>{ART.sleep}</Btn><Btn label="꾸미기" className={want('dress') ? 'big call' : 'big'} onTap={() => { setWear(null); go('dress', `${named(name)}를 예쁘게 꾸며 줄까?`, "Let's dress up!") }}>{ART.dress}</Btn></>}</div>
       <Btn label="사진 찍기" className="snap cam" onTap={snap}><CameraIcon /></Btn>{!toys && <Btn label="방 꾸미기" className="cam up" onTap={() => { setSpot(-1); go('deco', '방을 예쁘게 꾸며 볼까?', "Let's decorate!") }}>{ART.deco}</Btn>}</>}
     {mode === 'deco' && <><div className="side left decotabs">{([['wall', '벽지'], ['floor', '바닥'], ['rug', '깔개'], ['bed', '침대'], ['item', '물건 놓기']] as [Tab, string][]).map(([k, n]) => <Btn key={k} label={n} on={part === k} onTap={() => { setPart(k); say(n + '!') }}>{k === 'item' ? <ItemArt id="bear" c="brown" /> : <PartArt part={k} id={home[k].id} c={home[k].c} />}</Btn>)}</div>
       <div className="tray mini decotray"><div className="cards">{part === 'item' ? Object.entries(ITEMS).map(([k, w]) => { const on = home.items[spot]?.id === k; return <DragCard key={k} label={w.name[0]} on={on} art={<ItemArt id={k} c={on ? home.items[spot]!.c : w.c} />} onTap={() => place(k)} onDrop={(e) => place(k, e)} />}) : LISTS[part].map(([k, n, en]) => <button key={k} className={`card ${home[part].id === k ? 'on' : ''}`} aria-label={n} onClick={() => { change((h) => ({ ...h, [part]: { id: k, c: h[part].c } })); say(n, en) }}><PartArt part={part} id={k} c={home[part].c} /></button>)}</div>
@@ -348,6 +372,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
     {mode === 'bath' && <><div className="foot"><div className="washbar">{WASH.map(([k], i) => <i key={k} className={i < wash ? 'ok' : i === wash ? 'now' : ''}>{k === 'towel' ? ART.towel : <ToolIcon k={k} />}</i>)}</div></div>{tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{wash === 2 ? ART.towel : <ToolIcon k={WASH[wash][0]} />}</div>}</>}
     {eyes && <div className="eyes"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="#ffd9bd" />{[60, 140].map((x) => <path key={x} d={`M${x - 16} 100q16 14 32 0`} stroke="#6b4a3a" strokeWidth="6" fill="none" strokeLinecap="round" />)}<path d="M84 132q16 12 32 0" stroke="#e0757f" strokeWidth="6" fill="none" strokeLinecap="round" />{[38, 162].map((x) => <circle key={x} cx={x} cy="122" r="11" fill="#ffb3b8" />)}</svg></div>}
     {pick && <div className="sheet" onClick={() => setPick(false)}><div className="faces items">{s.pets.map((p) => <button key={p.id} className={`card ${p.id === pet.id ? 'on' : ''} ${unmet(p.id) ? 'call' : ''}`} aria-label={p.name} onClick={(e) => { e.stopPropagation(); setPick(false); if (p.id !== pet.id) edit((g) => { g.pet = p.id }) }}><PetFace id={p.id} /></button>)}</div></div>}
+    {muddy && mudXY.map((q, i) => mud[i] > 0 && <i key={i} className="mudspot" style={{ left: q.x, top: q.y, width: q.r * 2, height: q.r * 1.6, opacity: mud[i] }} />)}
     {wish && bub && <div className="wishbub" style={{ left: bub.x, top: bub.y }} data-wish={wish}>{ART[WISH[wish].art]}</div>}
     {flash > 0 && <div className="flash" key={flash} />}
     {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
