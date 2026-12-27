@@ -14,7 +14,7 @@ import { Boom, Thing, art, blink, useLater } from './kit'
 type Apple = { x: number; y: number; in?: boolean; to?: boolean }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ground = (y: number) => clamp(y, P.ground[0], P.ground[1])
 const BASKET: [number, number] = [P.basket.x, P.basket.y], SEAT: [number, number] = [67, 70]
-const GUESTS = [{ k: 'rabbit', ko: '토끼', en: 'the rabbit', w: 13 }, { k: 'dog', ko: '강아지', en: 'the dog', w: 14 }, { k: 'bird', ko: '새', en: 'the bird', w: 9 }]
+const GUESTS = [{ k: 'rabbit', ko: '토끼', en: 'The rabbit', w: 13 }, { k: 'dog', ko: '강아지', en: 'The dog', w: 14 }, { k: 'bird', ko: '새', en: 'The bird', w: 9 }]
 const MATS = ['빨간 돗자리', '파란 돗자리', '초록 돗자리'], HUE = [0, 200, 100]
 const hue = (k: number): CSSProperties => (HUE[k] ? { filter: `hue-rotate(${HUE[k]}deg)` } : {})
 /** 받침 없는 이름 뒤엔 '가', 있으면 '이' */
@@ -53,7 +53,7 @@ export default function Picnic({ back }: { back: () => void }) {
     if (!G) return
     if (gave) { sfx.tap(); setHeld(-1); setGhop((h) => h + 1); return say(`${ga(G.ko)} "사과 벌써 받았어, 고마워!" 하고 웃어.`, 'Thank you! I have one.') }
     setApples(apples.map((a, i) => (i === k ? { x: SEAT[0] + 6, y: SEAT[1] + 6, to: true } : a))); setHeld(-1); setGhop((h) => h + 1); sfx.twinkle()
-    say(`${ga(G.ko)} 사과를 받았어! "고마워!"`, `Here you are! ${G.en} says thank you.`)
+    say(`${ga(G.ko)} 사과를 받았어! "고마워!"`, `Here you are! ${G.en} says thank you!`)
   }
   const apple = (k: number) => { sfx.tap(); setHeld(held === k ? -1 : k); if (held !== k) say('사과야! 바구니나 손님을 눌러 봐.', 'An apple! Tap the basket or a friend.') }
   const drop = (k: number, x: number, y: number) => {

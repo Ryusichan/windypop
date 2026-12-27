@@ -63,7 +63,7 @@ function word(t: string): string {
   return look(bare) ?? romanize(bare)
 }
 /** 한국어 안내를 영어로. 못 바꾸면 null */
-export function toEnglish(ko: string, en?: string): string | null {
+export function toEnglish(ko: string, en?: string, quiet = false): string | null {
   const t = ko.trim()
   if (!t) return null
   if (!HANGUL.test(t)) return t
@@ -76,7 +76,7 @@ export function toEnglish(ko: string, en?: string): string | null {
   }
   // 문장 여럿: 하나씩
   const parts = t.split(/(?<=[!?.~])\s+/)
-  if (parts.length > 1) { const tr = parts.map((x) => toEnglish(x)); if (tr.every(Boolean)) return tr.join(' ') }
+  if (parts.length > 1) { const tr = parts.map((x) => toEnglish(x, undefined, true)); if (tr.every(Boolean)) return tr.join(' ') }
   // "딸기!" 처럼 낱말 + 느낌표
   const m = t.match(/^(.+?)([!?.~]*)$/)
   const one = m ? look(m[1]) : undefined
@@ -85,7 +85,8 @@ export function toEnglish(ko: string, en?: string): string | null {
   // 짧은 이음말 ("빨강 양념!"): 낱말마다
   const ws = m ? m[1].split(/\s+/) : []
   if (m && ws.length <= 3 && ws.every((w) => DICT[w])) { const s = ws.map((w) => DICT[w]).join(' '); return s[0].toUpperCase() + s.slice(1) + (m[2] || '!') }
-  if (import.meta.env.DEV) console.warn('[영어 없음]', ko)
+  // 문장을 나눠 찾아보는 중(quiet)에는 알리지 않는다: 통째로 준 영어가 있으면 그것을 쓰기 때문이다. 여기 뜨는 말은 영어 모드에서 정말 아무 말도 안 나오는 말이다
+  if (import.meta.env.DEV && !quiet) console.warn('[영어 없음]', ko)
   return null
 }
 
@@ -152,6 +153,8 @@ export function say(ko: string, en?: string, done?: () => void) {
   last = [ko, en]; lastEn = null; turn++
   const set = save().set, lang = set.english ? 'en' : 'ko'
   const line = lang === 'en' ? toEnglish(ko, en) : ko
+  // 개발 중에는 한국어로 놀 때도 영어가 있는지 본다 (시험은 한국어로 돌아서, 영어가 빠진 말을 여기서 잡는다)
+  if (import.meta.env.DEV && lang === 'ko') toEnglish(ko, en)
   // 같은 말을 또 할 때는 영어를 다시 붙이지 않는다 (말이 길어지지 않게)
   const more = lang === 'ko' && set.mix && !same ? tail(ko, en) : ''
   if (line) caption(more ? `${line}  ${more}` : line)
