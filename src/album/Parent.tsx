@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Kid, type KidPose } from '../core/Kid'
+import { NATIVE, shareFile } from '../core/native'
 import { KID, deviceKorean, edit, exportFile, importFile, restore, undoImport, useGame } from '../core/store'
 import type { Beads, Build, Dish, Doll, EBook, Photo, Trash } from '../core/types'
 import { HoldBtn, RoomBar } from '../core/ui'
@@ -33,7 +34,10 @@ function Inside() {
   const save = async () => {
     setBusy(true)
     try {
-      const b = await exportFile(voice), a = document.createElement('a'), u = URL.createObjectURL(b)
+      const b = await exportFile(voice)
+      // 앱에서는 내려받기가 안 되어 공유 창으로 넘긴다 (파일 앱이나 드라이브에 저장)
+      if (NATIVE) { await shareFile(`windypop-${new Date().toISOString().slice(0, 10)}.json`, b); setNote('저장 파일을 넘겼어요. 파일 앱이나 드라이브에 저장해 두면 다른 기기에서 가져올 수 있어요.'); return }
+      const a = document.createElement('a'), u = URL.createObjectURL(b)
       a.href = u; a.download = `윈디팝-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); setNote('파일로 내보냈어요. 다른 기기에서 이 파일을 가져오면 그대로 이어져요.')
     } catch { setNote('파일을 만들지 못했어요. 저장 공간을 확인해 주세요.') } finally { setBusy(false) }
   }

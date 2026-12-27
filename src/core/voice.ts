@@ -4,6 +4,7 @@
 // '섞어 말하기'는 한국어로 말한 뒤 짧은 영어 한마디를 덧붙인다 ("딸기를 올려 볼까? Strawberry!").
 // 방마다 한국어로 적힌 말은 en.json 사전(한국어 문장 → 영어 문장)으로 바꾼다. 사전에 없으면 부른 곳이 준 영어를 쓴다.
 import { save } from './store'
+import { ANDROID, nativeHush, nativeSpeak } from './native'
 import EN from './en.json'
 
 let last: [string, string?] = [''], turn = 0
@@ -161,8 +162,11 @@ export function say(ko: string, en?: string, done?: () => void) {
   recStop()
   const tts = 'speechSynthesis' in window
   if (tts) speechSynthesis.cancel()
+  nativeHush()
   if (!set.voice || !line) return done?.()
   const speak = () => {
+    // 안드로이드 앱: 웹 화면에 읽기 목소리가 없어 기기의 읽기 기능을 쓴다
+    if (ANDROID) return void nativeSpeak(more ? [[line, lang], [more, 'en']] : [[line, lang]], done)
     if (!tts) return done?.()
     const u = utter(line, lang), u2 = more ? utter(more, 'en') : null
     if (!u) return done?.()
@@ -181,14 +185,15 @@ export function sayEn(line: string, done?: () => void) {
   caption(line); recStop()
   const tts = 'speechSynthesis' in window
   if (tts) speechSynthesis.cancel()
+  nativeHush()
   if (!save().set.voice) return done?.()
-  const speak = () => { if (!tts) return done?.(); const u = utter(line, 'en'); if (!u) return done?.(); if (done) u.onend = done; speechSynthesis.speak(u) }
+  const speak = () => { if (ANDROID) return void nativeSpeak([[line, 'en']], done); if (!tts) return done?.(); const u = utter(line, 'en'); if (!u) return done?.(); if (done) u.onend = done; speechSynthesis.speak(u) }
   if (recPlay(line, done, speak)) return
   speak()
 }
 export const again = () => (lastEn ? sayEn(lastEn) : say(...last))
 export const lastLine = () => last[0]
-export const hush = () => { recStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); caption('') }
+export const hush = () => { recStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); nativeHush(); caption('') }
 
 /** 받침이 있는 이름은 "구름이"처럼 부른다 (뒤에 가·랑·를·도·야 가 자연스럽게 붙는다) */
 const closed = (n: string) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0 }

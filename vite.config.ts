@@ -64,5 +64,7 @@ const hairfix = (): Plugin => ({
 export default defineConfig({
   plugins: [react(), offline(), hairfix()],
   base: './',
+  // 앱 폴더(android·ios)는 지켜보지 않는다: 앱을 쌀 때마다 그 안의 웹 파일이 바뀌어 dev 화면이 다시 열렸다
+  server: { watch: { ignored: ['**/android/**', '**/ios/**'] } },
   build: { rollupOptions: { output: { manualChunks: { three: ['three', '@react-three/fiber'] } } } },
 })
