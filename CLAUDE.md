@@ -105,5 +105,10 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 - `python tools/salon-face.py`: 손님마다 머리 자리(`fit.json`의 `gt01`·`gs01`…), 턱선 덮개 `mt/ms NN.webp`, 귀 `qt/qs NN.webp`을 다시 만든다. 머리마다 손본 `xNN.png`(더 지움)/`kNN.png`(되살림)는 없을 때만 빈 것으로 만든다.
 - `tools/hair.html`(dev 서버에서 열기): 보호자가 머리를 끌고 키우고 붓으로 고친다. dev 전용 `/__hairfix`·`/__haircut`(vite.config.ts)이 `src/salon/hairfix.json`과 `public/salon/xNN·kNN.png`를 바로 고쳐 쓴다. 옷·장신구는 `tools/wear.html` + `/__wearfix`(`src/salon/wearfix.json`), 신발 구멍 가리개는 `/__shoecut`(python PIL 필요).
 
+## 앱 (iOS · 안드로이드)
+- Capacitor 8 이 웹 빌드(`dist`)를 그대로 싼다. `npm run app` = 빌드 + `cap sync`(android·ios 에 새 파일 넣기). 안드로이드 빌드는 자바 21 로: `JAVA_HOME=D:/Tools/jdk-21`, `cd android && node ../tools/calm.mjs '.\gradlew.bat' assembleDebug --no-daemon`. iOS 는 맥에서만. 순서와 남은 일은 `docs/앱출시.md`.
+- 앱에서만 다른 것은 `core/native.ts`에 모은다 (안드로이드 읽기 목소리, 저장 파일 공유, 뒤로 단추). 방 코드에서 `Capacitor`를 직접 부르지 않는다. 부품(plugin)을 약속으로 그대로 돌려주면 `then()` 오류가 나니 상자(`{ t }`)에 담는다.
+- 안내하는 말은 기기 언어를 따른다 (`store.ts`의 `deviceKorean`, `set.auto`). 시험 틀은 영어 기기로 띄우고, 한국어 시험은 설정 줄에 `auto:false`를 넣는다.
+
 ## 문서
-`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것).
+`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것), `docs/앱출시.md`(앱으로 내는 순서, 보호자가 정할 것, 스토어 글 초안).
