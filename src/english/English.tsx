@@ -2,7 +2,7 @@
 // 다른 그림을 고르면 제자리로 돌아가고 다시 들려준다. 두 번 그러면 맞는 그림이 반짝여 함께 끝낸다.
 // 어느 날이든 눌러서 할 수 있고(잠긴 날이 없다), 하다 나가도 그 자리부터 이어진다.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPE, type RefObject } from 'react'
-import { award, discard, edit, go, uid, useGame } from '../core/store'
+import { award, discard, edit, go, peekEntry, takeEntry, uid, useGame } from '../core/store'
 import { Btn, CheckIcon, Confetti, HoldBtn, NextIcon, PlusIcon, RoomBar, TrashIcon } from '../core/ui'
 import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
@@ -12,6 +12,7 @@ import { hear, note } from './note'
 import { Mission, SCENES } from './Mission'
 import Abc, { AbcBlocks } from './Abc'
 import Hunt from './Hunt'
+import Picnic from './Picnic'
 import Brush from './Brush'
 import Theater from './Theater'
 import Shop from './Shop'
@@ -34,7 +35,9 @@ const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{
 /** 복습 날의 그림: 그날 다시 만나는 낱말 하나 (날마다 다르게). 복습 날이 모두 같은 바구니라 가려볼 수 없었다 */
 const again = (d: Day) => { const pool = [...d.wordIds, ...(d.reviewWordIds ?? [])].filter((w) => PICS[w]); return pool.length ? PICS[pool[(d.day * 5) % pool.length]] : null }
 export default function English() {
-  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop' | 'story' | 'author'>('map'), [day, setDay] = useState<Day | null>(null)
+  // 집의 '고양이 피크닉' 카드(entry picnic)로 오면 영어 묻기 없는 자유 피크닉을 연다. 뒤로 가면 집
+  const [first] = useState(peekEntry); useEffect(() => { takeEntry() }, [])
+  const e = useGame((g) => g.s.english), [view, setView] = useState<'map' | 'dex' | 'play' | 'abc' | 'yard' | 'hunt' | 'brush' | 'theater' | 'shop' | 'story' | 'author' | 'picnic'>(first === 'picnic' ? 'picnic' : 'map'), [day, setDay] = useState<Day | null>(null)
   const next = nextDay(e)
   // 보여 줄 단계: 하던 날이나 다음에 하면 좋은 날이 있는 단계부터. 잠긴 단계는 없어서 화살표로 어느 단계든 간다
   const [lv, setLv] = useState(() => Math.max(0, LEVELS.findIndex((l) => l.days.some((d) => d.id === (e.at?.day ?? next?.id))))), level = LEVELS[lv]
@@ -46,6 +49,7 @@ export default function English() {
   if (view === 'abc') return <Abc back={() => setView('map')} />
   // 다시 할 수 있는 놀이들은 '영어 놀이터'에 모여 있다. 놀이를 마치면 놀이터로 돌아온다
   const toYard = () => setView('yard')
+  if (view === 'picnic') return <Picnic back={() => go('home')} />
   if (view === 'hunt') return <Hunt back={toYard} />
   if (view === 'brush') return <Brush back={toYard} />
   if (view === 'theater') return <Theater back={toYard} />
