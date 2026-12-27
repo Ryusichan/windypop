@@ -246,6 +246,8 @@ g.plop[transform] { animation: none; }
 .gear { opacity: .8; }
 /* 집 화면의 영어 모험 단추: 보호자 톱니 옆에 작게 있어 아이가 못 찾았다. 크게, 톱니와 떨어뜨리고, 천천히 숨 쉬듯 움직인다 */
 .home .btn.abc { width: calc(var(--b) * 1.5); height: calc(var(--b) * 1.5); padding: 10px; margin-left: 18px; animation: call 2.6s ease-in-out infinite; }
+/* 낮은 화면(휴대폰 가로)에서는 큰 단추 셋이 지붕의 다락방을 가려 다락을 눌러도 단추가 눌렸다. 조금 줄이고 붙여서 다락 왼쪽에 둔다 */
+@media (max-height: 480px) { .home .btn.abc { width: calc(var(--b) * 1.25); height: calc(var(--b) * 1.25); padding: 8px; margin-left: 8px; } }
 .homehand { position: absolute; z-index: 12; left: 50%; top: 46%; width: 110px; pointer-events: none; }
 /* 집의 놀이 묶음 (기획서 v2.0의 6개 놀이 공간): 방에 다가간 뒤 그 공간의 놀이 그림이 뜬다 */
 .spaces { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto minmax(0, 1fr); background: color-mix(in srgb, var(--sp, #fff5f0) 86%, transparent); padding: calc(10px + var(--st)) calc(12px + var(--sr)) calc(14px + var(--sb)) calc(12px + var(--sl)); animation: spfade .35s ease-out both; }
