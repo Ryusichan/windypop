@@ -16,7 +16,7 @@ await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})"
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.sleep(5000)
 await p.tap(await p.where(0, 1.2, 1.2))
-await ok('이야기 마을 카드는 네 장', await p.until("document.querySelectorAll('.spcard').length===4", 6000))
+await ok('이야기 마을 카드는 다섯 장', await p.until("document.querySelectorAll('.spcard').length===5", 6000))
 await p.sleep(700); await shot('cards')
 await p.tap('.spcard[aria-label="고양이 피크닉"]')
 await ok('카드를 누르면 피크닉이 열린다 (영어 방, 지도가 아니라 소풍 장면)', await p.until('!!window.picnic', 10000) && (await p.js("game.getState().room")) === 'english')
