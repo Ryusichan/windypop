@@ -48,7 +48,7 @@ export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: 
 ]
 const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 잘 어울려!', 'It suits you!'], ['반짝반짝해!', 'Sparkly!'], ['마음에 쏙 들어!', 'I love it!'], ['멋져!', 'Wonderful!']]
 
-const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
+export const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
 /** 차림을 그리는 차례: 뒷머리 → 몸(덮개) → 화장(MK) → 신발 → 신발 속 발(FT) → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
 /** 짧은 소매 드레스: 팔을 몸에서 떼어 소매 방향으로 돌려 그린다 (긴소매는 손만 옮기므로 빼고) */
 const turning = (l: Look) => !!l.d && !SLEEVE[l.d] && !!armTurn(l)
@@ -595,8 +595,29 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
     busy.current = true; sfx.snap(); setFlash((n) => n + 1)
     try {
       const W = 900, H = 1170, c = document.createElement('canvas'); c.width = W; c.height = H
-      const g = c.getContext('2d')!, k = W / 1000
+      const g = c.getContext('2d')!
       g.drawImage(await svgImage(<Scene k={event.id} />, '0 0 1000 1300', W, H), 0, 0, W, H)
+      await paintLook(g, look, W, H)
+      const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86))
+      if (b) { await keepPhoto('salon', b, event.id); setShot(URL.createObjectURL(b)); say('와, 멋진 사진이야! 추억 방에 넣어 둘게.', 'What a lovely photo!'); award('photo') }
+    } finally { busy.current = false }
+  }
+  return <div className="room full salon">
+    <div className="stage">
+      <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k={event.id} /></svg>
+      <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMax meet"><g transform="translate(500 1262) scale(.8) translate(-500 -1262)"><g className="arrive" style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g></g></svg>
+      <Confetti k={1} />
+    </div>
+    <RoomBar back={back}><Btn label="사진 찍기" className="snap big" onTap={snap}><CameraIcon /></Btn></RoomBar>
+    <div className="foot right"><Btn label="초대장으로" className="go big" onTap={back}><NextIcon /></Btn></div>
+    {flash > 0 && <div className="flash" key={flash} />}
+    {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
+  </div>
+}
+
+/** 꾸민 손님을 캔버스에 그린다 (손님 틀 1000×1300 을 W×H 로). 사진 찍기와 무대 감독(Stage.tsx)이 같이 쓴다 */
+export async function paintLook(g: CanvasRenderingContext2D, look: Look, W: number, H: number) {
+      const k = W / 1000
       for (const id of layers(look)) {
         if (id === 'MK' || id === 'MK2') { await drawMakeup(g, look, k, (s, n) => svgImage(<StickerArt id={s} />, '-55 -55 110 110', n, n), id === 'MK2'); continue }
         if (id === 'MQ') { // 귀 조각 위에 화장을 한 번 더 (화면의 EarMakeup 과 같게)
@@ -643,21 +664,6 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
           g.drawImage(o, 0, 0)
         } else g.drawImage(im, x * k, y * k, w * k, h * k)
       }
-      const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86))
-      if (b) { await keepPhoto('salon', b, event.id); setShot(URL.createObjectURL(b)); say('와, 멋진 사진이야! 추억 방에 넣어 둘게.', 'What a lovely photo!'); award('photo') }
-    } finally { busy.current = false }
-  }
-  return <div className="room full salon">
-    <div className="stage">
-      <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k={event.id} /></svg>
-      <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMax meet"><g transform="translate(500 1262) scale(.8) translate(-500 -1262)"><g className="arrive" style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g></g></svg>
-      <Confetti k={1} />
-    </div>
-    <RoomBar back={back}><Btn label="사진 찍기" className="snap big" onTap={snap}><CameraIcon /></Btn></RoomBar>
-    <div className="foot right"><Btn label="초대장으로" className="go big" onTap={back}><NextIcon /></Btn></div>
-    {flash > 0 && <div className="flash" key={flash} />}
-    {shot && <div className="shot"><img src={shot} alt="내가 찍은 사진" /><Btn label="좋아요" className="go" onTap={() => setShot(null)}><CheckIcon /></Btn></div>}
-  </div>
 }
 
 /** 옷 공방 놀이 단추: 리본 줄무늬 천 */

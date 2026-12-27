@@ -1,0 +1,61 @@
+/* 드레스 살롱 '나만의 무대 감독' (salon/Stage.tsx) */
+.stg { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 100%, #8a4a6e, #3e2446 70%); }
+/* 옷 고르기 */
+.stg-outfits { position: absolute; left: 50%; top: calc(50% + var(--b) / 2); transform: translate(-50%, -50%); display: flex; gap: clamp(10px, 2vw, 24px); flex-wrap: wrap; justify-content: center; width: 92vw; }
+.stg .stg-outfit { width: clamp(96px, 16vw, 190px); height: auto; max-height: none; aspect-ratio: 1000 / 1300; padding: 6px; border-radius: 28px; background: #fff4e6; box-shadow: 0 0 0 4px #f6c8d8, 0 8px 18px #0004; }
+.stg-outfit svg { width: 100%; height: 100%; display: block; }
+/* 무대 */
+.stg-stage { position: absolute; top: calc(var(--b) + 10px + var(--st)); height: min(calc(100% - var(--b) - 24px - var(--st) - var(--sb)), 52vw); left: calc(50% - 8vw); transform: translateX(-50%); aspect-ratio: 1000 / 1300; border-radius: 22px; overflow: hidden; background: #5a3a5e; box-shadow: 0 0 0 6px #e8b04e, 0 14px 30px #0006; transition: left .6s, top .6s; }
+.stg.play .stg-stage, .stg.done .stg-stage { left: 50%; }
+.stg-stage > svg { width: 100%; height: 100%; display: block; }
+.stg-curtain { position: absolute; top: 0; bottom: 0; width: 13%; background: repeating-linear-gradient(90deg, #d8435f 0 10px, #b93450 10px 20px); pointer-events: none; transition: width .8s; }
+.stg-curtain.l { left: 0; border-radius: 0 0 60% 0 / 0 0 20% 0; }
+.stg-curtain.r { right: 0; border-radius: 0 0 0 60% / 0 0 0 20%; }
+.stg.play .stg-curtain { width: 7%; }
+.stg-valance { position: absolute; left: 0; right: 0; top: 0; height: 7%; background: radial-gradient(circle at 50% 0, #c23a55 60%, transparent 62%) 0 0 / 14% 100%, #c23a55; background-repeat: repeat-x; pointer-events: none; }
+.stg-fade { animation: stgfade .6s ease-out both; }
+@keyframes stgfade { from { opacity: 0; } }
+.stg-pose { transform-box: view-box; }
+.stg-pose.wave { animation: stgwave 1s ease-in-out infinite alternate; }
+.stg-pose.spin { animation: stgspin 1.6s ease-in-out infinite; }
+.stg-pose.jump { animation: stgjump .9s cubic-bezier(.3, .6, .5, 1) infinite; }
+.stg-pose.bow { animation: stgbow 1.8s ease-in-out infinite; }
+@keyframes stgwave { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes stgspin { 0%, 15% { transform: scaleX(1); } 45%, 60% { transform: scaleX(-1); } 90%, 100% { transform: scaleX(1); } }
+@keyframes stgjump { 0%, 100% { transform: translateY(0) scaleY(1); } 12% { transform: translateY(0) scaleY(.94); } 50% { transform: translateY(-110px) scaleY(1.02); } }
+@keyframes stgbow { 0%, 20%, 100% { transform: rotate(0) scaleY(1); } 50%, 70% { transform: rotate(9deg) scaleY(.94); } }
+.stg-no { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); display: flex; gap: 8px; padding: 6px 10px; border-radius: 99px; background: #0005; }
+.stg-no b { width: 14px; height: 14px; border-radius: 50%; background: #fff5; }
+.stg-no b.on { background: #ffd166; }
+/* 장면 칸 (무대 왼쪽에 세로로) */
+.stg-slots { position: absolute; top: calc(var(--b) + 10px + var(--st)); left: calc(3% + var(--sl)); display: flex; flex-direction: column; gap: 10px; }
+.stg .stg-slot { width: clamp(60px, 10vmin, 92px); height: auto; min-height: 0; max-height: none; aspect-ratio: 1000 / 1300; padding: 0; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 0 0 3px #fff8; opacity: .75; }
+.stg .stg-slot.now { opacity: 1; box-shadow: 0 0 0 4px #ffd166, 0 0 16px 4px #ffe9a088; }
+.stg .stg-slot.full { opacity: 1; }
+.stg-slot svg { width: 100%; height: 100%; display: block; }
+.stg-dots { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 4px; }
+.stg-dots i { width: 8px; height: 8px; border-radius: 50%; background: #0003; }
+.stg-dots i.on { background: #7fcf9a; }
+/* 고르기 판 (오른쪽) */
+.stg-pick { position: absolute; top: calc(50% + var(--b) / 2); transform: translateY(-50%); right: calc(3% + var(--sr)); max-height: calc(100% - var(--b) - 24px); width: min(30vw, 46vh + 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; border-radius: 30px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.stg-steps { display: flex; gap: 8px; }
+.stg-steps i { width: 38px; height: 38px; border-radius: 50%; background: #fff; opacity: .45; display: grid; place-items: center; }
+.stg-steps i.on { opacity: .8; box-shadow: inset 0 0 0 3px #7fcf9a; }
+.stg-steps i.now { opacity: 1; box-shadow: 0 0 0 3px #ffd166; transform: scale(1.12); }
+.stg-steps svg { width: 28px; height: 28px; }
+.stg-choices { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, 1.4vw, 16px); width: 100%; justify-items: center; }
+.stg .stg-choice { width: min(100%, 15vw, 22vh); height: auto; min-height: 56px; max-height: none; aspect-ratio: 1; padding: 8px; border-radius: 24px; background: #fff; animation: stgin .3s cubic-bezier(.3, 1.4, .5, 1) both; }
+.stg .stg-choice.bg { aspect-ratio: 1000 / 1300; padding: 0; overflow: hidden; width: min(100%, 11vw, 19vh); }
+.stg-pick[data-step="bg"] .stg-choices { grid-template-columns: 1fr 1fr 1fr; }
+.stg-choice svg { width: 100%; height: 100%; display: block; }
+@keyframes stgin { from { transform: scale(.6); opacity: 0; } }
+.stg-go { position: absolute; right: calc(3% + var(--sr) + min(15vw, 23vh + 20px)); top: calc(50% + var(--b) / 2); transform: translate(50%, -50%); z-index: 2; }
+.stg-go .btn.big { width: clamp(80px, 14vmin, 120px); height: clamp(80px, 14vmin, 120px); }
+.stg-pulse { animation: stgpulse 1s ease-in-out infinite alternate; }
+@keyframes stgpulse { to { transform: scale(1.1); box-shadow: 0 4px 0 #5fb37c, 0 0 0 8px #fff6, 0 0 24px 8px #fff3b8; } }
+/* 끝: 친구 박수와 사진 */
+.stg-friend { position: absolute; left: calc(2% + var(--sl)); bottom: 0; height: 62%; pointer-events: none; animation: stgclap .5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes stgclap { to { transform: translateY(-4%) rotate(2deg); } }
+.stg-shots { position: absolute; right: calc(3% + var(--sr)); top: calc(var(--b) + 14px + var(--st)); display: flex; flex-direction: column; gap: 8px; }
+.stg-shots img { width: clamp(54px, 9vmin, 96px); border-radius: 10px; box-shadow: 0 0 0 3px #fff, 0 4px 10px #0005; animation: stgin .4s both; }
+.stg-end { position: absolute; right: calc(3% + var(--sr)); bottom: calc(14px + var(--sb)); display: flex; gap: 12px; align-items: center; }

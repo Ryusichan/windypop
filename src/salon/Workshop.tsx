@@ -2,7 +2,7 @@
 //  무늬 직조기(A05): 리본 무늬의 빈 줄을 채우고 스카프로 펄럭인다 → 마지막은 내 마음대로 무늬.
 //  가방 속 작은 모험(A04): 갈 곳을 고르고 가방에 물건 셋을 담아 간다. 빠뜨린 것은 친구가 빌려 준다 (실패 없음).
 //  비 오는 날의 축제(A02): 창밖 날씨를 보고 우산·장화·비옷·모자를 고른다. 무엇을 골라도 나가서 놀 수 있고, 고른 것마다 반응이 있다.
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Btn, Confetti, DragCard, NextIcon, RoomBar } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
@@ -26,20 +26,24 @@ import bootsPic from '../english/word/boots.webp'
 import coatPic from '../english/word/coat.webp'
 import bagPic from '../english/word/bag.webp'
 import './workshop.css'
+import './stage.css'
+// 무대 감독(A06)은 손님 그림(Salon.tsx)을 쓰므로, 서로 부르는 고리가 생기지 않게 필요할 때 연다
+const Stage = lazy(() => import('./Stage'))
 
-type Game = 'loom' | 'bag' | 'rain'
+type Game = 'loom' | 'bag' | 'rain' | 'stage'
 export default function Workshop({ back }: { back: () => void }) {
   const [g, setG] = useState<Game | null>(null)
   const out = () => { sfx.pop(); setG(null); say('또 무엇을 해 볼까?', 'What next?') }
   useEffect(() => { if (!g) say('옷 공방 놀이! 무엇을 해 볼까?', 'Workshop games!') }, [])
   return <div className="room full workshop">
-    {g === 'loom' ? <Loom back={out} /> : g === 'bag' ? <Bag back={out} /> : g === 'rain' ? <Rain back={out} /> : <>
+    {g === 'loom' ? <Loom back={out} /> : g === 'bag' ? <Bag back={out} /> : g === 'rain' ? <Rain back={out} /> : g === 'stage' ? <Suspense fallback={null}><Stage back={out} /></Suspense> : <>
       <img className="wbg" src={bgRoom} alt="" draggable={false} />
       <RoomBar back={back} />
       <div className="wmenu">
         <button type="button" className="card wcard" aria-label="무늬 직조기" onClick={() => { sfx.tap(); say('무늬 직조기! 리본으로 무늬를 짜 보자!', "Let's weave a pattern!"); setG('loom') }}><svg viewBox="0 0 120 100">{['#ff8fb1', '#7cc6ff', '#ff8fb1', '#7cc6ff', '#ff8fb1'].map((c, i) => <rect key={i} x="18" y={14 + i * 15} width="84" height="12" rx="6" fill={c} />)}<path d="M14 8v86M106 8v86" stroke="#b9773e" strokeWidth="7" strokeLinecap="round" /></svg></button>
         <button type="button" className="card wcard" aria-label="가방 속 작은 모험" onClick={() => { sfx.tap(); say('가방 속 작은 모험! 가방에 무엇을 넣을까?', 'What goes in the bag?'); setG('bag') }}><img src={bagPic} alt="" draggable={false} /></button>
         <button type="button" className="card wcard" aria-label="비 오는 날의 축제" onClick={() => { sfx.tap(); say('비 오는 날의 축제! 밖에 비가 와!', "It's raining outside!"); setG('rain') }}><svg viewBox="0 0 120 100"><Umbrella /><path d="M30 80l-4 10M60 84l-4 10M92 80l-4 10" stroke="#7cc6ff" strokeWidth="5" strokeLinecap="round" /></svg></button>
+        <button type="button" className="card wcard" aria-label="나만의 무대 감독" onClick={() => { sfx.tap(); setG('stage') }}><svg viewBox="0 0 120 100"><rect x="10" y="8" width="100" height="84" rx="12" fill="#5a3a5e" /><ellipse cx="60" cy="84" rx="34" ry="7" fill="#fff" opacity=".5" /><path d="M60 8 40 84h40z" fill="#fff6a8" opacity=".55" /><circle cx="60" cy="44" r="8" fill="#ffcfa8" /><path d="M60 52l-14 30h28z" fill="#ff8fb1" /><path d="M10 8h30q-4 40 4 84H10zM110 8H80q4 40-4 84h34z" fill="#e2546b" /><path d="M10 8h100v12H10z" fill="#c23a55" /></svg></button>
       </div>
     </>}
   </div>
