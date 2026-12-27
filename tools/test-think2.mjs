@@ -1,7 +1,7 @@
-// 생각 놀이터의 나머지 네 놀이를 진짜 터치로 해 본다: node tools/test-think2.mjs <폴더> [폭 높이] [놀이: basket,shape,spot,post]
+// 생각 놀이터의 나머지 다섯 놀이를 진짜 터치로 해 본다: node tools/test-think2.mjs <폴더> [폭 높이] [놀이: basket,shape,spot,post,clue]
 // 바구니 하나씩(하나씩·남는 것·모자란 것·색 나누기·쓰임 나누기) · 모양 바람 친구 · 무엇이 달라졌을까 · 우체부의 지도
 import { open } from './cdp.mjs'
-const [out, w = 1180, h = 820, only = 'basket,shape,spot,post'] = process.argv.slice(2)
+const [out, w = 1180, h = 820, only = 'basket,shape,spot,post,clue'] = process.argv.slice(2)
 const want = only.split(',')
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out })
 const ok = (c, m) => console.log(c ? '✓' : '✗', m)
@@ -115,5 +115,28 @@ if (want.includes('post')) {
   await p.until('window.post.done', 8000)
   ok((await s()).done, '지도 3: 나무를 비켜 집까지 갔다')
   await p.shot(w + '_m3')
+}
+if (want.includes('clue')) {
+  await p.shot(w + '_menu6')
+  ok(await p.js('document.querySelectorAll(".tmenu .tcard").length') === 6, '생각 놀이터: 카드 여섯')
+  await enter('별이 사라진 방'); await p.sleep(400)
+  const c = () => p.js('window.clue')
+  await p.tap('[aria-label="상자"]'); await p.sleep(400)
+  ok(!(await c()).got, '단서 1(둥글어): 상자는 네모나다고만 말한다')
+  await p.tap('[aria-label="단추"]'); await p.sleep(500)
+  ok((await c()).got === 'button', '단서 1: 둥근 단추도 정답 (공·구슬·접시도 된다)')
+  await p.tap('[aria-label="다음"]'); await p.sleep(400); await p.tap('[aria-label="작은 블록"]'); await p.sleep(500)
+  ok((await c()).got === 'block', '단서 2(빨개): 작은 블록')
+  await p.tap('[aria-label="다음"]'); await p.sleep(400)
+  await p.tap('[aria-label="공"]'); await p.sleep(400); await p.tap('[aria-label="큰 접시"]'); await p.sleep(400)
+  ok((await c()).help === 'size' && !(await c()).got, '단서 3(작고 둥글어): 두 번 다르면 작은 것들을 반짝여 돕는다')
+  await p.shot(w + '_clue')
+  await p.tap('[aria-label="구슬"]'); await p.sleep(500)
+  await p.tap('[aria-label="다음"]'); await p.sleep(400); await p.tap('[aria-label="상자"]'); await p.sleep(500)
+  await p.tap('[aria-label="다음"]'); await p.sleep(400); await p.tap('[aria-label="작은 세모"]'); await p.sleep(500)
+  ok((await c()).got === 'cone', '단서 5(작고 파래): 작은 세모')
+  await p.tap('[aria-label="다음"]'); await p.sleep(800)
+  ok((await c()).done && (await c()).book.length === 5, '별님이 돌아오고 탐정 수첩에 다섯이 모였다')
+  await p.shot(w + '_clue2')
 }
 await p.close()

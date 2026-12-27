@@ -25,8 +25,8 @@
 @media (prefers-reduced-motion: reduce) { .think .tslot.hole, .think .tslot.mine { animation: none; } .think .tcart { transition: none; } }
 
 /* 놀이 고르기: 가운데 큰 그림 카드 다섯 */
-.think .tmenu { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: flex; gap: clamp(12px, 2.2vw, 28px); }
-.think .tcard { width: clamp(110px, 16vw, 200px); height: auto; aspect-ratio: 1.1; padding: 12px; border-radius: 34px; background: #fffaf3; box-shadow: 0 0 0 4px #f6e2b5, 0 8px 18px #6a8a4a33; }
+.think .tmenu { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, auto); gap: clamp(12px, 2.2vw, 28px); }
+.think .tcard { width: clamp(110px, 15vw, 190px); height: auto; aspect-ratio: 1.1; padding: 12px; border-radius: 34px; background: #fffaf3; box-shadow: 0 0 0 4px #f6e2b5, 0 8px 18px #6a8a4a33; }
 .think .tcard svg { width: 100%; height: 100%; }
 
 /* F02 바구니 하나씩: 선반 위 바구니 */
@@ -98,9 +98,37 @@
 .think .pmail.go { opacity: 1; }
 .think .pmail svg { width: 100%; display: block; filter: drop-shadow(0 4px 4px #6a4a3044); }
 @media (orientation: landscape) and (max-height: 480px) {
-  .think .tcard { width: clamp(96px, 15vw, 160px); }
+  .think .tcard { width: clamp(96px, 17vh, 130px); padding: 8px; }
+  .think .tmenu { gap: 10px 18px; top: 56%; }
   .think .sboard { top: 43%; max-height: 58vh; }
   .think .bshelf { top: 40%; }
   .think .pmap { top: 52%; --cell: min(calc(62vh / var(--n)), calc(44vw / var(--n))); }
 }
 @media (prefers-reduced-motion: reduce) { .think .stoy, .think .stoy .spin { animation: none !important; } }
+
+/* F06 별이 사라진 방 (Clue.tsx) */
+.think .tplay { position: absolute; inset: 0; }
+.think .troom { position: absolute; left: calc(46% - var(--sr) * .5); top: 47%; transform: translate(-50%, -50%); width: min(66vw, 60vh * 1.54); border-radius: 24px; box-shadow: 0 10px 24px #3a2a4a33; }
+.think .tobj.hop { animation: tobjhop .45s ease-out; }
+@keyframes tobjhop { 40% { transform: translateY(-8px); } }
+.think .tobj > * { transition: transform .3s; }
+.think .tobj.got > :nth-child(1) { transform: scale(1.1); }
+.think .tobj.help > circle:first-child { animation: thelp 1s ease-in-out infinite; }
+@keyframes thelp { 50% { opacity: .3; } }
+.think .tstar { animation: tstar 1.4s cubic-bezier(.3, 1.4, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes tstar { from { transform: scale(.1) rotate(-90deg); opacity: 0; } }
+.think .tclueCard { position: absolute; left: calc(46% - var(--sr) * .5); bottom: calc(2% + var(--sb)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 18px; border-radius: 40px; background: #fff8ec; box-shadow: 0 0 0 3px #f3dcae; }
+.think .tclueCard > svg { width: clamp(130px, 22vmin, 200px); }
+.think .tclueCard .tsay { width: 60px; height: 60px; padding: 6px; background: #fff; }
+.think .tclueCard .tsay svg { width: 100%; height: 100%; }
+.think .tbook { position: absolute; right: calc(2% + var(--sr)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 24px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.think .tbook svg { width: clamp(40px, 7vmin, 60px); height: clamp(40px, 7vmin, 60px); background: #fff; border-radius: 14px; }
+.think .tnext { position: absolute; right: calc(4% + var(--sr)); bottom: calc(5% + var(--sb)); }
+@media (orientation: landscape) and (max-height: 480px) {
+  .think .troom { width: 46vw; top: 48%; }
+  .think .tbook { top: calc(var(--b) + 6px + var(--st)); }
+  .think .tbook svg { width: 36px; height: 36px; }
+  .think .tclueCard { padding: 4px 6px 4px 12px; }
+  .think .tclueCard > svg { width: 110px; }
+  .think .tclueCard .tsay { width: 56px; height: 56px; }
+}
