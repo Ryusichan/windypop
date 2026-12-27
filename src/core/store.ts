@@ -54,6 +54,8 @@ interface Game {
   room: Room
   /** 방에 들어갈 때 넘기는 것 (예: 고칠 작품) */
   arg?: string
+  /** 집의 놀이 묶음에서 고른 '처음 열 놀이' (저장하지 않는다). 방이 takeEntry() 로 한 번 읽으면 비워진다 */
+  entry?: string
   /** 방금 받은 스티커 (잠깐 보여 준다) */
   got?: string
   go: (room: Room, arg?: string) => void
@@ -65,7 +67,7 @@ interface Game {
 
 export const useGame = create<Game>((set, get) => ({
   s: fresh(), ready: false, room: 'home',
-  go: (room, arg) => set({ room, arg }),
+  go: (room, arg) => set({ room, arg, entry: undefined }),
   edit: (f) => { const s = { ...get().s }; f(s); set({ s }) },
   award: (k) => {
     if (get().s.stickers[k]) return
@@ -77,6 +79,13 @@ if (import.meta.env.DEV) (window as unknown as { game: unknown }).game = useGame
 
 export const edit: Game['edit'] = (f) => useGame.getState().edit(f)
 export const go: Game['go'] = (r, a) => useGame.getState().go(r, a)
+/** 방을 열면서 그 방의 놀이 하나로 바로 들어간다 (집의 놀이 묶음 화면) */
+export const goTo = (r: Room, entry: string) => useGame.setState({ room: r, arg: undefined, entry })
+/** 방이 처음 열릴 때 한 번 읽는다. 읽고 나면 비워서, 뒤로 갔다 다시 열면 메뉴부터 나온다.
+ *  useState 초기값에서 불러도 되게, 비우기는 그리기가 끝난 뒤에 한다 (그리는 중에 상태를 바꾸면 React 가 경고하고, 두 번 불리면 두 번째가 놓친다) */
+export const takeEntry = () => { const e = useGame.getState().entry; if (e) queueMicrotask(() => { if (useGame.getState().entry === e) useGame.setState({ entry: undefined }) }); return e }
+/** 읽기만 한다 (비우지 않는다) */
+export const peekEntry = () => useGame.getState().entry
 export const award: Game['award'] = (k) => useGame.getState().award(k)
 export const save = () => useGame.getState().s
 
