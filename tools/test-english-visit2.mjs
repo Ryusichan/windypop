@@ -8,7 +8,7 @@ const mid = (sel) => p.js(`(()=>{const b=document.querySelector(${JSON.stringify
 const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel)})].every(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight&&Math.min(b.width,b.height)>=56})`)
 await p.until('!!window.game && game.getState().ready')
 // 안내는 한국어 자막으로 본다 (배울 영어는 sayEn 이라 언제나 영어)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 
 // 정원: 2일(dog·rabbit·bird)에서 오면 덤불 셋. 문지르면 친구가 나와 I see a …!
 await p.js("game.getState().go('home')"); await p.sleep(600); await p.js("game.getState().go('garden','en:L01D02')")

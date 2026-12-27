@@ -8,7 +8,7 @@ const heard = (t, ms = 8000) => p.until(`(window.caps??[]).some(c=>c.includes(${
 const where = async () => p.where(...(await p.js('[brain.m.p[0],brain.m.p[1]+.55,brain.m.p[2]]')))
 const oks = () => p.js("document.querySelectorAll('.washbar .ok').length")
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:30,food:90,joy:90}:p)})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:30,food:90,joy:90}:p)})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
 await p.tap('[aria-label="목욕하기"]')

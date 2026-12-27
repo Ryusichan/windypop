@@ -8,7 +8,7 @@ const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`re
 const heard = (t, ms = 15000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))`, ms)
 const B = (k) => p.js(`brain.${k}`)
 await p.until('!!window.game && game.getState().ready')
-await p.js(`game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:90,food:90,joy:90}:p);s.petHome={...s.petHome,items:[{id:'pillow',c:'lavender'},{id:'basket',c:'peach'},{id:'tent',c:'mint'},null,null,{id:'tree',c:'lavender'}]}})`)
+await p.js(`game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:90,food:90,joy:90}:p);s.petHome={...s.petHome,items:[{id:'pillow',c:'lavender'},{id:'basket',c:'peach'},{id:'tent',c:'mint'},null,null,{id:'tree',c:'lavender'}]}})`)
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
 await p.tap('[aria-label="방 꾸미기"]'); await p.until(`!!document.querySelector('[aria-label="둘러보기"]')`, 5000); await p.sleep(1500)

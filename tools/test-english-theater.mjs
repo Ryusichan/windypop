@@ -9,7 +9,7 @@ const heard = (t, ms = 8000) => p.until(`(window.caps??[]).some(c=>c.includes(${
 const fresh = () => p.js('window.caps=[]'), T = (k) => p.js(`window.theater.${k}`)
 const mid = (sel) => p.js(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`)
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.english={...s.english,at:undefined}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.english={...s.english,at:undefined}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('english')"); await p.until(`!!document.querySelector('[aria-label="영어 놀이터"]')`, 20000); await p.sleep(800); await shot('map')
 ok('지도 위쪽 단추가 화면 안에 다 있다', await p.js("[...document.querySelectorAll('.roombar .btn, .bar .btn')].every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1&&r.width>=56})"))

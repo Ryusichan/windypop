@@ -17,7 +17,7 @@ const lensTo = async (id) => {
   for (let i = 0; i < 45; i++) q.push(b); await p.path(q, 20)
 }
 await p.until('!!window.game && game.getState().ready', 60000)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.field=[]})"); await p.js(caps)
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.field=[]})"); await p.js(caps)
 await p.js("game.setState({room:'garden',arg:undefined,entry:'field'})")
 await ok('정원이 entry field 를 받으면 관찰 도감부터', await p.until('!!window.field', 9000))
 await ok('처음 안내: 돋보기를 끌어서 살펴보자', await heard('돋보기를 끌어서', 5000))

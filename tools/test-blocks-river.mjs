@@ -7,7 +7,7 @@ const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`ri
 const heard = (t, ms = 8000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))`, ms)
 const fresh = () => p.js('window.caps=[]')
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.builds=s.builds.filter(b=>b.plan!=='river')})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.builds=s.builds.filter(b=>b.plan!=='river')})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('blocks')"); await p.until(`!!document.querySelector('[aria-label="이어 짓기"]')`, 20000); await p.sleep(400)
 await p.tap('[aria-label="이어 짓기"]'); await p.until(`!!document.querySelector('[aria-label="개울 건너기"]')`, 10000); await p.sleep(400)

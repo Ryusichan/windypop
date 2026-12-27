@@ -11,7 +11,7 @@ const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel
 const home = async () => { await p.js("game.getState().go('home')"); await p.until('!!window.eye', 30000); await p.sleep(3500) }
 const openSpace = async (k) => { await p.tap(await p.where(R[k][0], R[k][1], 1.2)); return p.until("document.querySelectorAll('.spcard').length>0", 4000) }
 await p.until('!!window.game && game.getState().ready && !!window.eye', 60000)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})"); await p.sleep(5000)
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})"); await p.sleep(5000)
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 for (const k of Object.keys(R)) {
   await openSpace(k); await p.sleep(600)

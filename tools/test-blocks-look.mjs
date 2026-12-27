@@ -12,7 +12,7 @@ const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel
 const put = async (plan, card, x, z) => { await p.tap(`.cards [aria-label="${card}"]`); await p.sleep(250); const n = await cnt(plan); await p.tap(await p.where(x, 0.05, z)); await p.until(`(game.getState().s.builds.find(b=>b.plan==='${plan}')?.blocks.length??0)>${n}`, 3000); await p.sleep(400) }
 const lit = () => p.js("document.querySelectorAll('.lookcard .lookv:first-child .loff').length")
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.builds=s.builds.filter(b=>!(b.plan||'').startsWith('look'))})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.builds=s.builds.filter(b=>!(b.plan||'').startsWith('look'))})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('blocks')"); await p.until(`!!document.querySelector('[aria-label="따라 짓기"]')`, 20000); await p.sleep(400)
 await p.tap('[aria-label="따라 짓기"]'); await p.until(`!!document.querySelector('[aria-label="그림 보고 짓기"]')`, 10000); await p.sleep(400)

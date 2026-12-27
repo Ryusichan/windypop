@@ -8,7 +8,7 @@ const heard = (t, ms = 8000) => p.until(`(window.caps??[]).some(c=>c.includes(${
 const filled = () => p.js("document.querySelectorAll('.showrow .slot.full').length")
 await p.until('!!window.game && game.getState().ready')
 // 친한 친구로 둔다 (재주 다섯 가지가 다 있다). 지난 공연은 지운다
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,love:40,food:90,clean:90,joy:90,show:undefined}:p)})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.pet='choco';s.pets=s.pets.map(p=>p.id==='choco'?{...p,love:40,food:90,clean:90,joy:90,show:undefined}:p)})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
 await p.tap('[aria-label="놀아 주기"]'); await p.sleep(400); await p.tap('[aria-label="재주 부리기"]'); await p.until('!brain.trick&&!brain.m.moving', 30000); await p.sleep(600)

@@ -15,7 +15,7 @@ const bring = async (part, i) => { const a = await mid(`[aria-label="${part}"]`)
 const pick = async (part, i) => { await p.tap(`[aria-label="${part}"]`); await p.tap(slot(i)); await p.tap(`[aria-label="${part}"]`); await p.sleep(700) }
 const roll = async () => { await p.tap('[aria-label="공 굴리기"]'); await p.until("window.run.phase==='roll'", 2000); await p.until("window.run.phase!=='roll'", 15000); await p.sleep(300) }
 await p.until('!!window.game && game.getState().ready && !!window.eye', 60000)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.sleep(5000)
 await p.tap(await p.where(3.5, 3.9, 1.2))

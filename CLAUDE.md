@@ -80,6 +80,7 @@ node tools/test-blocks-look.mjs <사진 폴더> [폭 높이]     # 블록 따라
 node tools/test-english-author.mjs <사진 폴더> [폭 높이]  # 영어 놀이터 '그림책 작가': 주인공·세 장·배경·물건·문장 고르기·장 더하기·끌어 차례 바꾸기·읽기·책꽂이·치우기
 node tools/test-english-shop.mjs <사진 폴더> [폭 높이]    # 영어 놀이터 '영어로 주문하기': 세어 담고 종·손님 되어 주문·Thank you·마음대로
 node tools/test-english-story.mjs <사진 폴더> [폭 높이]   # 영어 놀이터 '이야기 속 영어 문': 문·공 찾기·표지판·끝 두 가지·내 말 카드
+node tools/test-lang.mjs <사진 폴더> [폭 높이]            # 안내하는 말이 기기 언어를 따르는지 (영어 기기·한국어 기기, 보호자 방에서 고른 말은 그대로, 판 21 저장 옮기기)
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)

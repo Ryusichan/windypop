@@ -10,7 +10,7 @@ const roads = () => p.js("game.getState().s.builds.find(b=>b.plan==='town')?.blo
 /** 길 돌(2×2)을 칸 (i,j)~(i+1,j+1)에 놓는다: 그 가운데 세상 자리를 누른다 */
 const put = async (i, j) => { const n = await roads(); await p.tap(await p.where(i - 7, 0.05, j - 7)); await p.until(`(game.getState().s.builds.find(b=>b.plan==='town')?.blocks.filter(b=>b.k==='road').length??0)>${n}`, 3000); await p.sleep(250) }
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.builds=s.builds.filter(b=>b.plan!=='town')})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.builds=s.builds.filter(b=>b.plan!=='town')})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('blocks')"); await p.until(`!!document.querySelector('[aria-label="이어 짓기"]')`, 20000); await p.sleep(400)
 await p.tap('[aria-label="이어 짓기"]'); await p.until(`!!document.querySelector('[aria-label="마을 길 잇기"]')`, 10000); await p.sleep(400)

@@ -10,7 +10,7 @@ const fresh = () => p.js('window.caps=[]'), B = (k) => p.js(`window.brushPlay.${
 const mid = (sel) => p.js(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`)
 await p.until('!!window.game && game.getState().ready')
 // 초록을 만난 것으로 둔다 (물감이 넷)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.english={...s.english,at:undefined,words:{...s.english.words,green:{n:1,solo:0,help:0,at:1}}}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.english={...s.english,at:undefined,words:{...s.english.words,green:{n:1,solo:0,help:0,at:1}}}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('english')"); await p.until(`!!document.querySelector('[aria-label="영어 놀이터"]')`, 20000); await p.sleep(500)
 await p.tap('[aria-label="영어 놀이터"]'); await p.until(`!!document.querySelector('[aria-label="말하는 마법 붓"]')`, 5000); await p.sleep(400)

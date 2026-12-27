@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Kid, type KidPose } from '../core/Kid'
-import { KID, edit, exportFile, importFile, restore, undoImport, useGame } from '../core/store'
+import { KID, deviceKorean, edit, exportFile, importFile, restore, undoImport, useGame } from '../core/store'
 import type { Beads, Build, Dish, Doll, EBook, Photo, Trash } from '../core/types'
 import { HoldBtn, RoomBar } from '../core/ui'
 import { hush } from '../core/voice'
@@ -12,8 +12,8 @@ import { DishSvg } from '../cook/food'
 import { BuildPic } from '../blocks/Blocks'
 import { buildKey } from '../blocks/pic'
 
-/** 안내하는 말: 한국어, 섞어서(한국어 + 짧은 영어 한마디), 영어 */
-const LANG: [string, string, boolean, boolean][] = [['ko', '한국어', false, false], ['mix', '섞어서', false, true], ['en', '영어', true, false]]
+/** 안내하는 말: 기기 언어(한국어 기기면 한국어, 아니면 영어), 한국어, 섞어서(한국어 + 짧은 영어 한마디), 영어 */
+const LANG: [string, string, boolean, boolean][] = [['auto', '기기 언어', !deviceKorean(), false], ['ko', '한국어', false, false], ['mix', '섞어서', false, true], ['en', '영어', true, false]]
 const KID_PARTS: [keyof typeof KID, string][] = [['skin', '살결'], ['hair', '머리'], ['eyes', '눈'], ['blush', '볼'], ['tie', '머리끈'], ['top', '윗옷'], ['trim', '옷 테두리'], ['pants', '치마'], ['legs', '스타킹'], ['shoes', '신발']]
 const NAME: Record<Trash['kind'], string> = { doll: '인형', dish: '요리', build: '블록', photo: '사진', beads: '목걸이', ebook: '영어 그림책' }
 const SET: ['voice' | 'sound' | 'music' | 'mic', string, string][] = [['voice', '안내 음성', '글을 모르는 아이를 위해 화면을 읽어 줍니다.'], ['sound', '소리', '효과음과 음악을 모두 켜고 끕니다.'], ['music', '배경 음악', '잔잔한 오르골 소리입니다.'], ['mic', '목소리 이름표', '인형과 지은 집에 아이 목소리로 이름을 붙입니다. 녹음 단추를 누를 때만 마이크를 쓰고, 이 기기에만 저장합니다.']]
@@ -44,7 +44,7 @@ function Inside() {
   }
   return <div className="parentbox"><h1>보호자 방</h1>
     <section><h2>설정</h2>{SET.map(([k, n, d]) => <label key={k} className="line"><span><b>{n}</b><small>{d}</small></span><input type="checkbox" checked={s.set[k]} onChange={(e) => { const v = e.target.checked; edit((g) => { g.set = { ...g.set, [k]: v } }); if (k === 'voice' && !v) hush() }} /></label>)}
-      <div className="line"><span><b>안내하는 말</b><small>섞어서: 한국어로 말하고 짧은 영어 한마디를 덧붙입니다 ("딸기! Strawberry!"). 영어: 모두 영어로 말하고 영어 자막이 나옵니다.</small></span><span className="langs">{LANG.map(([k, n, en, mix]) => <button key={k} data-lang={k} className={`pill ${s.set.english === en && (en || !!s.set.mix === mix) ? '' : 'light'}`} onClick={() => { hush(); edit((g) => { g.set = { ...g.set, english: en, mix } }) }}>{n}</button>)}</span></div></section>
+      <div className="line"><span><b>안내하는 말</b><small>기기 언어: 기기가 한국어면 한국어로, 아니면 영어로 말합니다. 섞어서: 한국어로 말하고 짧은 영어 한마디를 덧붙입니다 ("딸기! Strawberry!"). 영어: 모두 영어로 말하고 영어 자막이 나옵니다.</small></span><span className="langs">{LANG.map(([k, n, en, mix]) => <button key={k} data-lang={k} className={`pill ${(k === 'auto') === !!s.set.auto && (k === 'auto' || (s.set.english === en && (en || !!s.set.mix === mix))) ? '' : 'light'}`} onClick={() => { hush(); edit((g) => { g.set = { ...g.set, english: en, mix, auto: k === 'auto' } }) }}>{n}</button>)}</span></div></section>
     <section><h2>영어 모험</h2>{(() => { const e = s.english, ws = Object.keys(e.words), solo = ws.filter((w) => e.words[w].solo > 0), more = ws.filter((w) => e.words[w].solo === 0 || e.words[w].help > e.words[w].solo).map((w) => WORDS[w]?.text).filter(Boolean)
       return <><p>집 화면 위쪽의 책·풍선 단추나 앞마당 글자 블록으로 들어갑니다. 날마다 장면 놀이 하나에서 낱말 셋을 듣고, 장면 속 물건을 찾고 움직이고 놓아 봅니다. 아이 화면의 꽃 지도에는 날 번호가 없고, 다음에 해 보면 좋은 꽃 하나만 반짝입니다. 어느 꽃이든 골라도 되고 건너뛰어도 됩니다. 마음대로 노는 동안 누른 것은 기록에 세지 않아요. 점수·시험·출석이 없고, 쉬어도 그대로 이어집니다.</p>
         <p>단계마다 해 본 날: {LEVELS.map((l, i) => `${i + 1}단계 ${l.days.filter((d) => e.done[d.id]).length}/${l.days.length}`).join(' · ')}</p>

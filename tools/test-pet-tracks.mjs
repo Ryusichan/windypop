@@ -9,7 +9,7 @@ const T = (k) => p.js(`window.tracks.${k}`)
 const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel)})].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&Math.min(r.width,r.height)>=56})`)
 const walk = async () => { for (let i = 0; i < 6; i++) { await p.tap('.tprint.next'); await p.sleep(250) } }
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pet='choco';s.tracks=undefined;s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:90,food:90,joy:60}:p)})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.pet='choco';s.tracks=undefined;s.pets=s.pets.map(p=>p.id==='choco'?{...p,clean:90,food:90,joy:60}:p)})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(500)
 await p.tap('[aria-label="놀아 주기"]'); await p.until(`!!document.querySelector('[aria-label="발자국 따라가기"]')`, 4000)

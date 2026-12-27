@@ -11,7 +11,7 @@ const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel
 const mid = (sel) => p.js(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`)
 const story = () => p.js("JSON.stringify(game.getState().s.ebooks.find(b=>b.id===window.author.id)?.story)").then((s) => s && JSON.parse(s))
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.ebooks=s.ebooks.filter(b=>!b.story)})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.ebooks=s.ebooks.filter(b=>!b.story)})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('english')"); await p.until(`!!document.querySelector('[aria-label="영어 놀이터"]')`, 20000); await p.sleep(500)
 await p.tap('[aria-label="영어 놀이터"]'); await p.until(`!!document.querySelector('[aria-label="그림책 작가"]')`, 5000); await p.sleep(400)

@@ -12,7 +12,7 @@ const T = (id) => `.sthing[data-id="${id}"]`
 /** a 를 b 자리(또는 b 에서 dx 만큼 옆)까지 끌어 놓는다 */
 const bring = async (a, b, dx = 0) => { const s = await mid(a), e = typeof b === 'string' ? await mid(b) : b; e[0] += dx; const q = Array.from({ length: 15 }, (_, k) => [s[0] + (e[0] - s[0]) * k / 14, s[1] + (e[1] - s[1]) * k / 14]); q.push(e, e); await p.path(q, 20); await p.sleep(800) }
 await p.until('!!window.game && game.getState().ready && !!window.eye', 60000)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.sleep(5000)
 await p.tap(await p.where(0, 1.2, 1.2))

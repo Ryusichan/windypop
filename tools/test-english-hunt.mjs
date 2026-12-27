@@ -9,7 +9,7 @@ const heard = (t, ms = 8000) => p.until(`(window.caps??[]).some(c=>c.includes(${
 const fresh = () => p.js('window.caps=[]')
 await p.until('!!window.game && game.getState().ready')
 // 한국어 자막으로 본다. 사과·공은 들어 본 낱말로 둔다 (처음 보여 주기는 건너뛴다)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.english={...s.english,at:undefined,words:{...s.english.words,apple:{n:1,solo:0,help:0,at:1},ball:{n:1,solo:0,help:0,at:1}}}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.english={...s.english,at:undefined,words:{...s.english.words,apple:{n:1,solo:0,help:0,at:1},ball:{n:1,solo:0,help:0,at:1}}}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('english')"); await p.until(`!!document.querySelector('[aria-label="영어 놀이터"]')`, 20000); await p.sleep(500)
 await p.tap('[aria-label="영어 놀이터"]'); await p.until(`!!document.querySelector('[aria-label="듣고 찾아 피크닉"]')`, 5000); await p.sleep(400)

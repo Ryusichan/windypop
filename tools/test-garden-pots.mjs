@@ -13,7 +13,7 @@ const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel
 const bring = async (tool, pot, hold = 0) => { const a = await mid(`[aria-label="${tool}"]`), b = await mid(`.ppot.p${pot}`); const q = Array.from({ length: 15 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 14, a[1] + (b[1] - a[1]) * i / 14]); for (let i = 0; i < hold / 20; i++) q.push(b); await p.path(q, 20) }
 const clock = async () => { await p.tap('.ptime'); await p.until('!document.querySelector(".pnight") || true'); await p.sleep(1900) }
 await p.until('!!window.game && game.getState().ready && !!window.eye', 60000)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 // 집에서 펫과 정원 → 두 화분
 await p.sleep(5000)

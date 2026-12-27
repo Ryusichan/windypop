@@ -9,7 +9,7 @@ const heard = (t, ms = 30000) => p.until(`(document.querySelector('.caption')?.t
 const enter = async (arg) => { await p.js("game.getState().go('home')"); await p.sleep(800); await p.js(`game.getState().go('pets'${arg ? `,${JSON.stringify(arg)}` : ''})`); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000); await p.sleep(600) }
 await p.until('!!window.game && game.getState().ready')
 // 안내는 한국어 자막으로 본다 (배울 영어는 sayEn 이라 언제나 영어)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 // 기분이 좋아서 '놀아 주기'가 저절로 반짝이지 않게 해 둔다
 await p.js("game.getState().edit(s=>{s.pets=s.pets.map(p=>({...p,joy:100,food:100,clean:100,love:25}))})")
 

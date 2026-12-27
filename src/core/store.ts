@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as db from './db'
 import type { Doll, Pet, Photo, PhotoKind, Save, Trash } from './types'
 
-const VERSION = 21 // 21: 정원 관찰 도감(field), 없으면 아직 안 넣은 것이라 옮길 것이 없다. 20: 이야기책(ebooks[].story), 없으면 예전 그림책이라 옮길 것이 없다. 19: 발자국 도감(tracks)·창문 유리 색(glass), 없으면 아직 안 한 것이라 옮길 것이 없다. 18: 영어 '내 말 카드'(english.cards, 없으면 아직 만든 말이 없는 것이라 옮길 것이 없다). 17: 동물 친구의 작은 공연(pets[].show, 없으면 안 짠 것이라 옮길 것이 없다). 16: 손가락 화장 붓 크기(mk.p[].w, 없으면 보통 크기라 옮길 것이 없다). 15: 영어 그림책 표지 그림(ebooks[].mark, 없으면 첫 장 그림이라 옮길 것이 없다). 14: 영어 모험 그림책을 여러 권 둔다(ebooks). 14일째를 끝낸 저장은 고른 낱말을 첫 책으로 옮긴다. 13: 영어 모험 장면 놀이(english.made, at.m). 예전 낱말 놀이를 하다 만 자리는 비운다 (칸 번호가 서로 다르다). 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
+const VERSION = 22 // 22: 안내하는 말이 기기 언어를 따른다(set.auto). 예전 저장은 모두 '기기 언어'로 옮긴다 (보호자 결정 2026-12-28: 앱은 기기 언어에 맞춘다). 21: 정원 관찰 도감(field), 없으면 아직 안 넣은 것이라 옮길 것이 없다. 20: 이야기책(ebooks[].story), 없으면 예전 그림책이라 옮길 것이 없다. 19: 발자국 도감(tracks)·창문 유리 색(glass), 없으면 아직 안 한 것이라 옮길 것이 없다. 18: 영어 '내 말 카드'(english.cards, 없으면 아직 만든 말이 없는 것이라 옮길 것이 없다). 17: 동물 친구의 작은 공연(pets[].show, 없으면 안 짠 것이라 옮길 것이 없다). 16: 손가락 화장 붓 크기(mk.p[].w, 없으면 보통 크기라 옮길 것이 없다). 15: 영어 그림책 표지 그림(ebooks[].mark, 없으면 첫 장 그림이라 옮길 것이 없다). 14: 영어 모험 그림책을 여러 권 둔다(ebooks). 14일째를 끝낸 저장은 고른 낱말을 첫 책으로 옮긴다. 13: 영어 모험 장면 놀이(english.made, at.m). 예전 낱말 놀이를 하다 만 자리는 비운다 (칸 번호가 서로 다르다). 12: 영어 모험 기록(english). 11: 3D 아이의 처음 머리색을 더 어둡게 (처음 색 그대로인 저장만 바꾼다). 9: 3D 아이의 색(kid). 10: 3D 아이가 치마를 입는다 (색을 새 처음 값으로). 5: 살롱 차림에 화장(mk)이 붙었다. 6: 손가락 화장(mk.p). 7: 안내를 영어로(set.english 를 켠다). 8: 섞어 말하기(set.mix, 지난 판은 꺼진 채로)
 /** 정원 자리 수 */
 export const BEDS = 8
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -30,9 +30,11 @@ const fresh = (): Save => ({
   salon: { looks: {}, stars: [] },
   doll: 'd1', pet: 'choco', kid: { ...KID },
   english: { done: {}, book: [], words: {} },
-  set: { voice: true, sound: true, music: true, english: true, mix: false, mic: false },
+  set: { voice: true, sound: true, music: true, english: !deviceKorean(), mix: false, mic: false, auto: true },
 })
 
+/** 기기 언어가 한국어인가 (앱·브라우저가 알려 주는 첫 언어) */
+export const deviceKorean = () => (typeof navigator === 'undefined' ? true : (navigator.languages?.[0] ?? navigator.language ?? 'ko').toLowerCase().startsWith('ko'))
 /** 지난 판 저장을 지금 꼴로. 없는 칸은 새 것으로 채우고, 있는 것은 절대 버리지 않는다 */
 function migrate(s: Partial<Save>): Save {
   const f = fresh()
@@ -40,7 +42,9 @@ function migrate(s: Partial<Save>): Save {
   const pets = [...(s.pets ?? []), ...f.pets.filter((p) => !s.pets?.some((x) => x.id === p.id))]
   // 판 7: 보호자가 안내를 영어로 바꾸기로 했다. 지난 판의 '영어 한마디'(꺼져 있던 것)를 '영어로 말하기'로 켠다
   // 목소리 녹음은 새로 시작하는 기기에서는 꺼 둔다 (보호자가 켠다). 이미 쓰던 기기에 녹음 칸이 없으면 예전처럼 켠 채로 둔다
-  const set = { ...f.set, ...(s.v && s.set && s.set.mic === undefined ? { mic: true } : {}), ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}) }
+  const set = { ...f.set, ...(s.v && s.set && s.set.mic === undefined ? { mic: true } : {}), ...s.set, ...((s.v ?? 0) < 7 ? { english: true } : {}), ...((s.v ?? 0) < 22 ? { auto: true } : {}) }
+  // 판 22: '기기 언어'가 켜져 있으면 열 때마다 기기 언어에 맞춘다 (한국어 기기 → 한국어, 그 밖 → 영어)
+  if (set.auto) { set.english = !deviceKorean(); set.mix = false }
   // 판 14: 전에 만들어 읽은 그림책(고른 낱말)을 책꽂이의 첫 책으로 둔다
   const ebooks = s.ebooks ?? ((s.v ?? 0) < 14 && s.english?.done?.L01D14 && s.english.book?.length ? [{ id: uid(), cover: 'pink', pages: s.english.book.slice(0, 4), at: s.english.done.L01D14 }] : [])
   return { ...f, ...s, ebooks, pets, petHome: { ...f.petHome, ...s.petHome }, salon: { ...f.salon, ...s.salon }, english: { ...f.english, ...s.english, ...((s.v ?? 0) < 13 ? { at: undefined } : {}) }, kid: { ...f.kid, ...((s.v ?? 0) < 10 ? {} : s.kid), ...((s.v ?? 0) < 11 && s.kid?.hair === '#8a5a3c' ? { hair: f.kid.hair } : {}) }, set, v: VERSION }

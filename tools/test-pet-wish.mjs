@@ -9,7 +9,7 @@ const W8 = () => p.js('JSON.stringify({w:window.wish.wish,g:window.wish.glow})')
 const where = async () => p.where(...(await p.js('[brain.m.p[0],brain.m.p[1]+.55,brain.m.p[2]]')))
 await p.until('!!window.game && game.getState().ready')
 // 안내는 한국어 자막으로 본다. 배는 부르게 두어 처음 바라는 것이 '목마름'이 되게 한다
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false};s.pets=s.pets.map(x=>({...x,food:90,clean:90,joy:90}))})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false};s.pets=s.pets.map(x=>({...x,food:90,clean:90,joy:90}))})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('pets')"); await p.until('!!window.brain&&brain.step===1&&!brain.m.moving', 60000)
 

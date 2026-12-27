@@ -7,7 +7,7 @@ const ok = (n, v) => console.log(v ? '✓' : '✗', n), shot = (n) => p.shot(`wi
 const heard = (t, ms = 6000) => p.until(`(window.caps??[]).some(c=>c.includes(${JSON.stringify(t)}))`, ms)
 const fresh = () => p.js('window.caps=[]')
 await p.until('!!window.game && game.getState().ready')
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 // 높고 가는 탑 (네모 블록 다섯 + 바람개비) 과 낮고 넓은 집
 const tower = "[0,1,2,3,4].map(y=>({k:'cube',x:7,y,z:7,r:0,c:'pink'})).concat([{k:'pinwheel',x:7,y:5,z:7,r:0,c:'white'}])"

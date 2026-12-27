@@ -11,7 +11,7 @@ const marks = (a) => a.map((x) => (x ? 'o' : 'x')).join('')
 const room = async (r, d) => { await p.js("game.getState().go('home')"); await p.sleep(600); await fresh(); await p.js(`game.getState().go('${r}','en:${d}')`) }
 await p.until('!!window.game && game.getState().ready')
 // 안내는 한국어 자막으로 본다 (배울 영어는 sayEn 이라 언제나 영어)
-await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false}})")
+await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,auto:false}})")
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 
 // MAP=1·PIECE=1·WEAR=1 을 주면 그 부분만 돌고 끝난다

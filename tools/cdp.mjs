@@ -34,7 +34,7 @@ export async function open(url, { w = 1024, h = 700, out = '.', safe, args = [] 
   await turn()
   const dir = mkdtempSync(join(tmpdir(), 'lwh-')), port = 9400 + Math.floor(Math.random() * 500)
   mkdirSync(out, { recursive: true })
-  const proc = spawn(EDGE, ['--headless=new', ...DRAW, '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
+  const proc = spawn(EDGE, ['--headless=new', ...DRAW, '--mute-audio', '--lang=en-US', /* 기기 언어를 영어로 고정: 안내 말이 기기 언어를 따르므로(저장 22판) PC 언어에 따라 시험이 달라지지 않게 */ '--autoplay-policy=no-user-gesture-required', ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' })
   // 도중에 멈춰도 내가 띄운 창은 꼭 닫는다
   process.on('exit', () => { try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }) } catch { /* 이미 끝남 */ } })
   let t
