@@ -9,3 +9,9 @@
 .salon .aim { display: none; }
 /* 화장 도구를 고르면 얼굴에 바로 칠한다 */
 .salon svg.guest.painting { pointer-events: auto; touch-action: none; cursor: crosshair; }
+/* 다 꾸미고 그곳에 가면 (v2 A01): 옆에서 콩콩 걸어 들어와 한 바퀴 빙글 돌아 입은 옷을 보여 주고, 그 뒤엔 살랑살랑 */
+.salon .walkin { animation: walkin 2s cubic-bezier(.25, .7, .4, 1) both, twirl .9s 2.1s ease-in-out both, sway 3.2s 3.1s ease-in-out infinite; }
+.salon .bob { animation: bob .34s ease-in-out 6 alternate; }
+@keyframes walkin { from { transform: translateX(-70%); opacity: 0; } 15% { opacity: 1; } to { transform: none; } }
+@keyframes twirl { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-26px) rotate(2deg); } }

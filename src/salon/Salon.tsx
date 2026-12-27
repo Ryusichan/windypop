@@ -610,7 +610,7 @@ function Outing({ event, look, back }: { event: (typeof EVENTS)[number]; look: L
   return <div className="room full salon">
     <div className="stage">
       <svg className="scene" viewBox={SCENE_BOX} preserveAspectRatio="xMidYMax slice"><Scene k={event.id} /></svg>
-      <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMax meet"><g transform="translate(500 1262) scale(.8) translate(-500 -1262)"><g className="arrive" style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g></g></svg>
+      <svg className="guest" viewBox="0 0 1000 1300" preserveAspectRatio="xMidYMax meet"><g transform="translate(500 1262) scale(.8) translate(-500 -1262)"><g className="walkin" style={{ transformOrigin: '500px 1250px' }}><g className="bob" style={{ transformOrigin: '500px 1250px' }}><Figure look={look} /></g></g></g></svg>
       <Confetti k={1} />
     </div>
     <RoomBar back={back}><Btn label="사진 찍기" className="snap big" onTap={snap}><CameraIcon /></Btn></RoomBar>
