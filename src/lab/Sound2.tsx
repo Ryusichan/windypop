@@ -2,8 +2,13 @@
 //  숲의 소리 산책: 숲 소리(새·시냇물·바람·개구리)를 듣고 어디서 나는지 숲 그림에서 찾는다. 둘을 차례로 듣기도 한다. 끝엔 내 숲: 소리를 켜고 끈다.
 //  리듬을 이어주는 손님: 친구가 들려준 소리 두~네 개를 같은 차례로 누른다(그림도 차례로 빛난다). 다르면 다시 들려주고 다음 것을 반짝여 준다. 끝엔 내가 만든 리듬을 친구가 따라 한다.
 //  우리 마을 축제 공연: 주인공·배경·조연을 고르고, 세 장면마다 소리를 정해 공연한다. 끝낼 필요 없이 언제든 공연할 수 있다.
+//    (v2 F06) 다른 방에서 만든 그림·옷 사진·요리를 두 개까지 무대 양옆에 내놓는다. 만든 것이 없어도 풍선·꽃·깃발 소품을 바로 고를 수 있다.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Btn, Confetti, NextIcon } from '../core/ui'
+import { useGame } from '../core/store'
+import * as db from '../core/db'
+import type { Dish } from '../core/types'
+import { DishSvg } from '../cook/food'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { tone, puff } from '../core/audio'
@@ -133,32 +138,66 @@ const STARS = Object.keys(STAR) as Star[]
 const STAGES = [{ ko: '무대', bg: bgStage }, { ko: '꽃밭', bg: bgGarden }, { ko: '마당', bg: bgYard }]
 const MOVES = ['spin', 'jump', 'wave'] as const
 type Cue = Beat | 'none'
+/** 무대에 내놓을 것: 내가 만든 그림·옷 사진(사진첩)·요리, 또는 늘 있는 소품 */
+type Work = { id: string; ko: string; photo?: string; dish?: Dish; prop?: ReactNode; mine: boolean }
+const PROPS: Work[] = [
+  { id: 'p:balloon', ko: '풍선', mine: false, prop: <svg viewBox="0 0 64 80"><path d="M32 54v24" stroke="#c9915a" strokeWidth="2.5" /><ellipse cx="22" cy="24" rx="13" ry="16" fill="#ff9db5" /><ellipse cx="42" cy="22" rx="13" ry="16" fill="#7cc6ff" /><ellipse cx="32" cy="34" rx="13" ry="16" fill="#ffd166" /><path d="M32 50l-3 5h6z" fill="#ffb02e" /></svg> },
+  { id: 'p:flower', ko: '꽃다발', mine: false, prop: <svg viewBox="0 0 64 80">{[[20, 22, '#ff8fb1'], [44, 22, '#c9a2f0'], [32, 12, '#ffd166'], [32, 32, '#ffa36b']].map(([x, y, c]) => <g key={String(c)}><circle cx={Number(x)} cy={Number(y)} r="10" fill={String(c)} /><circle cx={Number(x)} cy={Number(y)} r="4" fill="#fff3b0" /></g>)}<path d="M22 44l10 32 10-32z" fill="#9edc8a" /><path d="M24 52h16" stroke="#ff7b9c" strokeWidth="4" /></svg> },
+  { id: 'p:flag', ko: '깃발', mine: false, prop: <svg viewBox="0 0 64 80"><path d="M14 8v70" stroke="#c9915a" strokeWidth="4" strokeLinecap="round" /><path d="M16 10h38l-8 12 8 12H16z" fill="#ff7b9c" /><circle cx="30" cy="22" r="5" fill="#fff" /></svg> },
+]
+/** 사진첩의 사진 한 장 (three 를 부르지 않게 여기서 바로 읽는다) */
+function Photo({ id }: { id: string }) {
+  const [u, setU] = useState('')
+  useEffect(() => { let ok = true, x = ''; void db.get<Blob>('photo', id).then((b) => { if (ok && b) { x = URL.createObjectURL(b); setU(x) } }); return () => { ok = false; if (x) URL.revokeObjectURL(x) } }, [id])
+  return u ? <img src={u} alt="" draggable={false} /> : <svg viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="8" fill="#fff3e0" /></svg>
+}
+const WorkArt = ({ w }: { w: Work }) => w.photo ? <Photo id={w.photo} /> : w.dish ? <DishSvg d={w.dish} /> : <>{w.prop}</>
 export function Festival({ back }: { back: () => void }) {
-  const [step, setStep] = useState<'star' | 'stage' | 'cast' | 'cue' | 'play'>('star'), [star, setStar] = useState<Star>('girl'), [stage, setStage] = useState(0), [cast, setCast] = useState<Star[]>([])
+  const [step, setStep] = useState<'star' | 'stage' | 'works' | 'cast' | 'cue' | 'play'>('star'), [star, setStar] = useState<Star>('girl'), [stage, setStage] = useState(0), [cast, setCast] = useState<Star[]>([])
   const [cues, setCues] = useState<Cue[]>(['drum', 'bell', 'clap']), [scene, setScene] = useState(-1), [party, setParty] = useState(0), [shows, setShows] = useState(0)
   const later = useLater()
+  // 다른 방에서 만든 것: 최근 그림 둘·옷 사진 하나·요리 둘. 그다음에 소품 셋
+  const save = useGame((g) => g.s), [picked, setPicked] = useState<string[]>([])
+  const [works] = useState<Work[]>(() => {
+    const ph = [...save.photos].sort((a, b) => b.at - a.at)
+    return [
+      ...ph.filter((x) => x.kind === 'art').slice(0, 2).map((x, i) => ({ id: 'a:' + x.id, ko: `내 그림 ${i + 1}`, photo: x.id, mine: true })),
+      ...ph.filter((x) => x.kind === 'salon').slice(0, 1).map((x) => ({ id: 's:' + x.id, ko: '내 옷 사진', photo: x.id, mine: true })),
+      ...[...save.dishes].sort((a, b) => b.at - a.at).slice(0, 2).map((d, i) => ({ id: 'd:' + d.id, ko: `내 요리 ${i + 1}`, dish: d, mine: true })),
+      ...PROPS,
+    ]
+  })
+  const onStage = picked.map((id) => works.find((w) => w.id === id)).filter((w): w is Work => !!w), anyMine = works.some((w) => w.mine)
   useEffect(() => { later(() => say('우리 마을 축제야! 먼저 주인공을 골라 줘.', 'Pick the star of the show!'), 300) }, [])
   const go = (s: typeof step) => {
     setStep(s); sfx.pop()
-    say({ star: '주인공을 골라 줘.', stage: '어디에서 공연할까?', cast: '같이 나올 친구를 골라 줘. 안 골라도 돼!', cue: '장면마다 어떤 소리를 낼까? 칸을 누르면 소리가 바뀌어.', play: '' }[s], '')
+    say({ star: '주인공을 골라 줘.', stage: '어디에서 공연할까?', works: anyMine ? '내가 만든 것도 축제에 내놓을까? 두 개까지 골라 봐. 안 골라도 돼!' : '축제 소품을 두 개까지 골라 봐. 안 골라도 돼!', cast: '같이 나올 친구를 골라 줘. 안 골라도 돼!', cue: '장면마다 어떤 소리를 낼까? 칸을 누르면 소리가 바뀌어.', play: '' }[s], '')
   }
   const perform = () => {
     setStep('play'); setScene(-1); setShows((n) => n + 1); sfx.twinkle(); say('막이 오릅니다! 짜잔!', 'The show begins!')
     cues.forEach((c, i) => later(() => { setScene(i); if (c !== 'none') BSND[c]() }, 1600 + i * 1900))
-    later(() => { setScene(3); setParty((p) => p + 1); sfx.yay(); say('멋진 공연이었어! 다들 박수 짝짝짝!', 'What a show!') }, 1600 + 3 * 1900)
+    later(() => { setScene(3); setParty((p) => p + 1); sfx.yay(); say(onStage.some((w) => w.mine) ? '멋진 공연이었어! 내가 만든 것도 축제에서 반짝반짝 빛났어!' : '멋진 공연이었어! 다들 박수 짝짝짝!', 'What a show!') }, 1600 + 3 * 1900)
   }
   const cycle = (i: number) => { const order: Cue[] = [...BEATS, 'none']; const c = order[(order.indexOf(cues[i]) + 1) % order.length]; setCues(cues.map((x, j) => (j === i ? c : x))); if (c !== 'none') BSND[c](); else sfx.tap() }
-  if (import.meta.env.DEV) (window as unknown as { fest: unknown }).fest = { step, star, stage, cast, cues, scene, shows }
-  const steps = ['star', 'stage', 'cast', 'cue', 'play']
-  return <Frame bg={STAGES[stage].bg} back={back} steps={5} at={steps.indexOf(step)} className="lfest">
+  if (import.meta.env.DEV) (window as unknown as { fest: unknown }).fest = { step, star, stage, cast, cues, scene, shows, picked, works: works.map((w) => w.id) }
+  const steps = ['star', 'stage', 'works', 'cast', 'cue', 'play']
+  return <Frame bg={STAGES[stage].bg} back={back} steps={6} at={steps.indexOf(step)} className="lfest">
     <Confetti k={party} />
     <div className={`lstageboard ${step === 'play' ? 'on' : ''}`}>
+      {onStage.map((w, i) => <div key={w.id} className={`lwork w${i} ${w.dish ? 'dish' : w.prop ? 'prop' : 'pic'} ${step === 'play' && scene >= 0 ? 'shine' : ''}`}>
+        <div className="lworkart"><WorkArt w={w} /></div>
+        {/* 그림·사진은 이젤 위에, 요리는 작은 탁자 위에, 소품은 받침 위에 */}
+        {w.dish ? <svg className="lstand" viewBox="0 0 100 50" aria-hidden><rect x="4" y="2" width="92" height="10" rx="5" fill="#e2b07a" /><path d="M16 12v36M84 12v36" stroke="#c48a52" strokeWidth="7" strokeLinecap="round" /></svg>
+          : w.prop ? <svg className="lstand" viewBox="0 0 100 50" aria-hidden><rect x="22" y="2" width="56" height="44" rx="10" fill="#f3dcae" /><rect x="22" y="2" width="56" height="10" rx="5" fill="#fff3e0" /></svg>
+          : <svg className="lstand" viewBox="0 0 100 50" aria-hidden><path d="M50 0 22 48M50 0l28 48M50 0v44" stroke="#c48a52" strokeWidth="6" strokeLinecap="round" /></svg>}
+      </div>)}
       {cast.map((c, i) => <img key={c} src={STAR[c].pic} alt="" className={`lcast c${i} ${step === 'play' && scene >= 0 && scene < 3 ? 'bob' : ''}`} draggable={false} />)}
       <img src={STAR[star].pic} alt="" className={`lstar ${step === 'play' && scene >= 0 && scene < 3 ? MOVES[scene] : ''}`} key={scene} draggable={false} />
       {step === 'play' && scene >= 0 && scene < 3 && cues[scene] !== 'none' && <svg className="lcue" viewBox="0 0 64 64" key={'c' + scene}>{BEAT[cues[scene] as Beat].art}</svg>}
     </div>
     {step === 'star' && <div className="lpickrow">{STARS.map((s) => <Btn key={s} label={STAR[s].ko} on={star === s} className="lpk" onTap={() => { setStar(s); setCast((c) => c.filter((x) => x !== s)); sfx.pop(); say(STAR[s].ko + '!', '') }}><img src={STAR[s].pic} alt="" draggable={false} /></Btn>)}</div>}
     {step === 'stage' && <div className="lpickrow">{STAGES.map((s, i) => <Btn key={s.ko} label={s.ko} on={stage === i} className="lpk wide" onTap={() => { setStage(i); sfx.pop(); say(s.ko + '!', '') }}><img src={s.bg} alt="" draggable={false} /></Btn>)}</div>}
+    {step === 'works' && <div className="lpickrow lworks">{works.map((w) => <Btn key={w.id} label={w.ko} on={picked.includes(w.id)} className={`lpk ${w.mine ? 'mine' : ''}`} onTap={() => { setPicked((c) => (c.includes(w.id) ? c.filter((x) => x !== w.id) : [...c, w.id].slice(-2))); sfx.pop(); if (!picked.includes(w.id)) say(w.mine ? `${w.ko}! 무대에 내놓았어.` : `${w.ko}!`, '') }}><WorkArt w={w} /></Btn>)}</div>}
     {step === 'cast' && <div className="lpickrow">{STARS.filter((s) => s !== star).map((s) => <Btn key={s} label={STAR[s].ko + ' 함께'} on={cast.includes(s)} className="lpk" onTap={() => { setCast((c) => (c.includes(s) ? c.filter((x) => x !== s) : [...c, s].slice(-2))); sfx.pop() }}><img src={STAR[s].pic} alt="" draggable={false} /></Btn>)}</div>}
     {step === 'cue' && <div className="lpickrow">{cues.map((c, i) => <Btn key={i} label={`${i + 1}번 장면 소리`} className="lpk cue" onTap={() => cycle(i)}><b>{i + 1}</b>{c === 'none' ? <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="14" fill="none" stroke="#ddd" strokeWidth="5" /></svg> : <svg viewBox="0 0 64 64">{BEAT[c].art}</svg>}</Btn>)}</div>}
     {step !== 'play' && <Btn label="다음" className="go big lgo call" onTap={() => (step === 'cue' ? perform() : go(steps[steps.indexOf(step) + 1] as typeof step))}><NextIcon /></Btn>}

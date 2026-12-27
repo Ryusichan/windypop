@@ -113,6 +113,7 @@ if (want.includes('sound')) {
   await enter('소리 극장', '우리 마을 축제 공연')
   await p.tap('[aria-label="토끼"]'); await p.sleep(200); await p.tap('[aria-label="다음"]'); await p.sleep(400)
   await p.tap('[aria-label="꽃밭"]'); await p.sleep(200); await p.tap('[aria-label="다음"]'); await p.sleep(400)
+  await p.tap('[aria-label="풍선"]'); await p.sleep(200); await p.tap('[aria-label="다음"]'); await p.sleep(400) // 내놓을 것 (v2 F06)
   await p.tap('[aria-label="고양이 함께"]'); await p.sleep(200); await p.tap('[aria-label="오리 함께"]'); await p.sleep(200); await p.tap('[aria-label="다음"]'); await p.sleep(400)
   await p.tap('[aria-label="2번 장면 소리"]'); await p.sleep(300)
   const f = await g('fest')
