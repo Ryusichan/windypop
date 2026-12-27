@@ -29,7 +29,13 @@ function place(el: HTMLElement) {
     el.style.maxWidth = room + 'px'; cw = el.offsetWidth; const h = el.offsetHeight
     if (h > band + 2) { band = h; continue } // 줄이 늘었다: 그 높이의 띠로 다시 잰다
     const mid = Math.min(Math.max(W / 2, gap[0] + cw / 2), gap[1] - cw / 2) // 빈칸 안에서 화면 가운데에 가장 가까운 자리
-    if (hits(mid - cw / 2, 12, cw, h) === 0) return put(mid, 12, room + 'px')
+    if (hits(mid - cw / 2, 12, cw, h) === 0) {
+      // 빈칸이 좁아 자막이 길쭉해졌는데(여러 줄), 놀이가 '내 아래는 비어 있다'고 표시한 칸(data-capunder)이 있으면 그 바로 아래 가운데로
+      // (아이패드 1024 폭의 작은 극장: 문장 칸 옆 구석에서 여섯 줄이 되었다)
+      const u = h > ch * 2 ? document.querySelector<HTMLElement>('[data-capunder]')?.getBoundingClientRect() : undefined
+      if (u) { el.style.maxWidth = ''; const fw = el.offsetWidth, fh = el.offsetHeight, t = Math.round(u.bottom + 10); if (t + fh < H * 0.6 && hits(W / 2 - fw / 2, t, fw, fh) === 0) return put(W / 2, t, '') }
+      return put(mid, 12, room + 'px')
+    }
     break
   }
   // 3) 그래도 자리가 없으면 가운데에서 아래로 내리며 가장 덜 가리는 곳
