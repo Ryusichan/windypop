@@ -6,7 +6,7 @@ const [out, w = 1180, h = 820] = process.argv.slice(2), W = +w, H = +h
 const p = await open('http://localhost:5190/', { w: W, h: H, out })
 const ok = (n, v) => console.log(v ? '✓' : '✗', n)
 const R = { fashion: [-3.5, 3.9], blocks: [3.5, 3.9], cook: [-3.5, 1.2], party: [0, 1.2], pets: [3.5, 1.2] }
-const N = { fashion: 6, blocks: 6, cook: 6, party: 3, pets: 6 }
+const N = { fashion: 6, blocks: 7, cook: 6, party: 3, pets: 6 }
 const inView = (sel) => p.js(`[...document.querySelectorAll(${JSON.stringify(sel)})].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&Math.min(r.width,r.height)>=56})`)
 const home = async () => { await p.js("game.getState().go('home')"); await p.until('!!window.eye', 30000); await p.sleep(3500) }
 const openSpace = async (k) => { await p.tap(await p.where(R[k][0], R[k][1], 1.2)); return p.until("document.querySelectorAll('.spcard').length>0", 4000) }

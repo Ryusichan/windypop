@@ -256,6 +256,7 @@ g.plop[transform] { animation: none; }
 .spbar .btn { width: var(--b); height: var(--b); }
 .spcards { --k: min(250px, 27vw, (100vh - var(--b) - 90px) / 2.1); display: grid; grid-template-columns: repeat(3, var(--k)); grid-auto-rows: var(--k); gap: clamp(14px, 3vmin, 30px); justify-content: center; align-content: center; }
 .spcards.n4 { grid-template-columns: repeat(4, var(--k)); --k: min(240px, 21vw, (100vh - var(--b) - 90px) / 1.25); }
+.spcards.n7, .spcards.n8 { grid-template-columns: repeat(4, var(--k)); --k: min(220px, 21vw, (100vh - var(--b) - 90px) / 2.1); } /* 일곱·여덟 장은 네 장씩 두 줄 */
 .spcards.n3 { --k: min(260px, 27vw, (100vh - var(--b) - 90px) / 1.25); }
 .spcard { width: 100%; height: 100%; border: 0; border-radius: 30px; background: #fffdf8; padding: 14%; box-shadow: 0 6px 0 #f0dfd3, 0 12px 22px #a8604022; animation: sppop .4s cubic-bezier(.3, 1.5, .5, 1) both; }
 .spcard:active { transform: scale(.95); }

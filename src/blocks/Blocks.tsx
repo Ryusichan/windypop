@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { Block, Build, Pet } from '../core/types'
@@ -29,7 +29,14 @@ const ThemePic = ({ k }: { k: string }) => { const t = THEMES[k], b = useMemo<Bl
 
 const create = (theme: string, blocks: Block[] = [], plan?: string): Build => ({ id: uid(), name: '', theme, blocks: blocks.map((b) => ({ ...b })), at: Date.now(), plan })
 
-export default function Kingdom() {
+const Run = lazy(() => import('./Run'))
+/** 블록 방의 입구: 집의 카드 '공 굴리기'(entry run)면 공 굴리기 코스를, 아니면 평소 블록 방을 연다 */
+export default function BlocksDoor() {
+  const [run, setRun] = useState(() => peekEntry() === 'run'); useEffect(() => { if (run) takeEntry() }, [])
+  return run ? <Suspense fallback={null}><Run back={() => setRun(false)} /></Suspense> : <Kingdom />
+}
+
+function Kingdom() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
   // arg: 작품 이름표, 또는 "play:이름표" 로 바로 들어가기
   const [now, setNow] = useState<{ b: Build; play: boolean } | null>(() => { const play = !!arg?.startsWith('play:'), b = s.builds.find((x) => x.id === (play ? arg!.slice(5) : arg)); return b ? { b, play } : null })

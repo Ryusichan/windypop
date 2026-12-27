@@ -1613,3 +1613,8 @@ I see a snail.
 I see a rabbit.
 I see a duck.
 I see a fish.
+
+# 블록 공 굴리기 코스 (v2 B06, 배울 말)
+Up.
+Down.
+The ball is fast.

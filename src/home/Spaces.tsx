@@ -1,4 +1,4 @@
-// 집의 놀이 묶음 (기획서 v2.0의 '6개 놀이 공간'): 집의 방을 누르면 그 공간에서 할 수 있는 놀이 그림 2~6장이 뜨고,
+// 집의 놀이 묶음 (기획서 v2.0의 '6개 놀이 공간'): 집의 방을 누르면 그 공간에서 할 수 있는 놀이 그림 2~8장이 뜨고,
 // 그림을 누르면 그 놀이로 바로 들어간다. 3D 집은 그대로 두고 입구만 묶는다 (보호자 결정 2026-12-27).
 // 방의 기능과 아이가 만든 것은 바뀌지 않는다. 카드의 entry 를 그 방이 takeEntry() 로 한 번 읽는다.
 import type { ReactNode } from 'react'
@@ -8,6 +8,7 @@ import { PartyIcon } from '../cook/Kitchen'
 import { MindIcon } from '../pets/Mind'
 import { TracksIcon } from '../pets/Tracks'
 import { LookCardArt } from '../blocks/Look'
+import { RunIcon } from '../blocks/Run'
 import { LabIcon } from '../lab/icon'
 
 export interface Card { label: string; room: Room; entry?: string; art: ReactNode; say: [string, string] }
@@ -57,6 +58,7 @@ export const SPACES: Record<string, Space> = {
     { label: '동물 친구 집', room: 'blocks', entry: 'pet', art: PETHOUSE, say: ['동물 친구 집을 지어 주자!', 'A house for my pet!'] },
     { label: '개울 건너기', room: 'blocks', entry: 'river', art: BRIDGE, say: ['개울에 다리를 놓아 주자!', 'Build a bridge!'] },
     { label: '그림 보고 짓기', room: 'blocks', entry: 'look', art: <LookCardArt />, say: ['그림 카드를 보고 지어 보자!', 'Build what you see!'] },
+    { label: '공 굴리기', room: 'blocks', entry: 'run', art: <RunIcon />, say: ['공 굴리기 길을 만들어 보자!', "Let's build a ball run!"] },
   ] },
   cook: { name: '꼬마 요리사', bg: '#fff6e0', say: ['꼬마 요리사! 무엇을 만들어 볼까?', 'Little chef! What shall we make?'], cards: [
     { label: '요리 고르기', room: 'cook', art: KITCHEN, say: ['어떤 요리를 할까?', 'What shall we cook?'] },
