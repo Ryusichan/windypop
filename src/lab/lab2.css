@@ -1,0 +1,96 @@
+/* 놀이 마을 둘째 묶음 (lab/*2.tsx) */
+/* 색유리 창 */
+.lab .lglassroom { position: absolute; left: calc(44% - var(--sr) * .5); top: 44%; transform: translate(-50%, -50%); width: min(60vw, 58vh * 1.333); border-radius: 26px; box-shadow: 0 10px 24px #6a4a3a33; }
+.lab .lsunbar { position: absolute; left: calc(44% - var(--sr) * .5); bottom: calc(2% + var(--sb)); transform: translateX(-50%); width: min(52vw, 46vh * 4.4); touch-action: none; background: #fff8ec99; border-radius: 40px; }
+.lab .lcam { background: #ff9db5; }
+.lab .lglasses { position: absolute; right: calc(13% + var(--sr)); top: calc(var(--b) + 30px + var(--st)); display: grid; grid-template-columns: repeat(1, auto); gap: 8px; padding: 8px; border-radius: 28px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lglasses .card, .lab .lworks .card { width: clamp(56px, 9vmin, 80px); height: clamp(56px, 9vmin, 80px); padding: 4px; background: #fff; }
+.lab .lglasses .card svg { width: 100%; height: 100%; }
+.lab .lglasses .card.on, .lab .lworks .card.on { box-shadow: 0 0 0 5px #ffd166; }
+/* 그림자 극장 */
+.lab .lstage { position: absolute; left: calc(44% - var(--sr) * .5); top: 44%; transform: translate(-50%, -50%); width: min(66vw, 60vh * 1.54); touch-action: none; border-radius: 24px; box-shadow: 0 10px 24px #2c254655; }
+.lab .lsil, .lab .lghost { filter: brightness(0); }
+.lab .lghost { opacity: .16; }
+.lab .lshade { opacity: .88; }
+.lab .lshade.dance { animation: ldance 1.6s ease-in-out; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes ldance { 25% { transform: translateY(-14px) rotate(-8deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-14px) rotate(8deg); } }
+.lab .lreveal { animation: lfade 1s ease-out both; }
+@keyframes lfade { from { opacity: 0; } }
+.lab .lpups { position: absolute; left: calc(44% - var(--sr) * .5); bottom: calc(3% + var(--sb)); transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 14px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lpupc { width: clamp(56px, 10vmin, 86px); height: clamp(56px, 10vmin, 86px); padding: 6px; background: #fff; }
+.lab .lpupc img { width: 100%; height: 100%; object-fit: contain; }
+.lab .lpupc.on { box-shadow: 0 0 0 5px #ffd166; }
+.lab .lpupc.call { outline: 4px solid #ffd166; outline-offset: 3px; }
+/* 전시회 */
+.lab .lwall { position: absolute; left: calc(44% - var(--sr) * .5); top: 42%; transform: translate(-50%, -50%); width: min(66vw, 54vh * 1.9); aspect-ratio: 1.9; border-radius: 26px; box-shadow: 0 10px 24px #6a4a3a33; display: flex; align-items: center; justify-content: space-evenly; padding: 0 3%; transition: background .4s; }
+.lab .lwalldeco { position: absolute; left: 50%; top: 4%; width: 9%; transform: translateX(-50%); opacity: .8; }
+.lab .lframe { width: 27%; aspect-ratio: .8; border: clamp(6px, 1.2vmin, 12px) solid; border-radius: 10px; background: #fffdf7; padding: 0; overflow: hidden; display: grid; place-items: center; box-shadow: 0 8px 14px #6a4a3a33; transition: transform .3s; }
+.lab .lframe > img, .lab .lframe > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lab .lframe:not(.full) > svg { width: 40%; height: 40%; }
+.lab .lframe.look { transform: scale(1.08); box-shadow: 0 0 0 6px #ffd166, 0 8px 14px #6a4a3a33; }
+.lab .lvisit { position: absolute; bottom: -18%; display: flex; align-items: flex-end; gap: 4px; transition: left 1.2s ease-in-out; pointer-events: none; left: -10%; }
+.lab .lvisit img { height: clamp(90px, 22vh, 200px); animation: lhop .6s ease-in-out infinite alternate; }
+.lab .lvisit img.small { height: clamp(56px, 13vh, 120px); }
+.lab .lvisit.at0 { left: 4%; } .lab .lvisit.at1 { left: 34%; } .lab .lvisit.at2 { left: 64%; } .lab .lvisit.bye { left: 104%; }
+@keyframes lhop { to { transform: translateY(-6px); } }
+.lab .lworks { position: absolute; left: calc(44% - var(--sr) * .5); bottom: calc(3% + var(--sb)); transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 12px; border-radius: 34px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; max-width: 70vw; overflow-x: auto; }
+.lab .lworks .card { flex: none; overflow: hidden; }
+.lab .lworks .card img, .lab .lworks .card svg { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.lab .lworks .card.used { opacity: .5; }
+.lab .lshowgo { position: absolute; right: calc(3% + var(--sr)); bottom: calc(4% + var(--sb)); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.lab .lshowgo .btn:not(.go) svg { width: 74%; height: 74%; }
+.lab .lbig { position: absolute; inset: 0; background: #2c2546cc; display: grid; place-items: center; z-index: 20; }
+.lab .lbig .lframe { width: auto; height: 76vh; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .lab .lglasses { top: calc(var(--b) + 8px + var(--st)); grid-template-columns: repeat(2, auto); right: calc(12% + var(--sr)); }
+  .lab .lglasses .card, .lab .lworks .card, .lab .lpupc { width: 56px; height: 56px; }
+  .lab .lglassroom { width: 50vw; top: 42%; }
+  .lab .lsunbar { width: 40vw; }
+  .lab .lwall { top: 40%; width: 60vw; }
+}
+/* 숲의 소리 산책 */
+.lab .lspot { position: absolute; width: clamp(90px, 15vmin, 150px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; border-radius: 50%; padding: 8px; background: #ffffff66; box-shadow: 0 0 0 4px #ffffffaa; }
+.lab .lspot svg { width: 100%; height: 100%; display: block; }
+.lab .lspot.lit { background: #fff6c8cc; box-shadow: 0 0 0 6px #ffd166; }
+.lab .lspot.hop { animation: lspot .5s ease-out; }
+@keyframes lspot { 40% { transform: translate(-50%, -58%) scale(1.12); } }
+/* 리듬 손님 */
+.lab .lguest { position: absolute; left: calc(8% + var(--sl)); bottom: 6%; height: min(56vh, 460px); }
+.lab .lguest.play { animation: lhop .3s ease-in-out infinite alternate; }
+.lab .ldots { position: absolute; left: 50%; top: calc(var(--b) + 40px + var(--st)); transform: translateX(-50%); display: flex; gap: 14px; }
+.lab .ldots i { width: 30px; height: 30px; border-radius: 50%; background: #fff8; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lmine { position: absolute; left: 50%; top: calc(var(--b) + 30px + var(--st)); transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 12px; border-radius: 30px; background: #fff8eccc; }
+.lab .lslot { width: clamp(48px, 8vmin, 70px); aspect-ratio: 1; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 3px #f3dcae; display: grid; place-items: center; }
+.lab .lslot svg { width: 80%; height: 80%; }
+.lab .lbeats { position: absolute; left: 56%; top: 55%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, auto); gap: clamp(14px, 3vmin, 30px); }
+.lab .lbeat { width: clamp(90px, 17vmin, 160px); height: clamp(90px, 17vmin, 160px); padding: 10px; background: #fff; transition: background .15s, transform .15s; }
+.lab .lbeat svg { width: 100%; height: 100%; }
+.lab .lbeat.lit { transform: scale(1.1); }
+.lab .lbeat.call { outline: 5px solid #ffd166; outline-offset: 4px; }
+/* 축제 공연 */
+.lab .lstageboard { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); width: min(70vw, 900px); height: 50vh; pointer-events: none; }
+.lab .lstar { position: absolute; left: 50%; bottom: 0; height: 90%; transform: translateX(-50%); object-fit: contain; }
+.lab .lcast { position: absolute; bottom: 0; height: 48%; object-fit: contain; }
+.lab .lcast.c0 { left: 4%; } .lab .lcast.c1 { right: 4%; }
+.lab .lcast.bob { animation: lhop .4s ease-in-out infinite alternate; }
+.lab .lstar.spin { animation: lspin 1.4s ease-in-out; } .lab .lstar.jump { animation: ljump .7s ease-in-out 2; } .lab .lstar.wave { animation: lwave .5s ease-in-out 3; }
+@keyframes lspin { 50% { transform: translateX(-50%) scaleX(-1); } }
+@keyframes ljump { 50% { transform: translateX(-50%) translateY(-18%); } }
+@keyframes lwave { 25% { transform: translateX(-50%) rotate(-6deg); } 75% { transform: translateX(-50%) rotate(6deg); } }
+.lab .lcue { position: absolute; left: 66%; top: 0; width: 16%; animation: lpopin .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes lpopin { from { transform: scale(.2); opacity: 0; } }
+.lab .lpickrow { position: absolute; left: 50%; bottom: calc(3% + var(--sb)); transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 14px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lpk { position: relative; width: clamp(60px, 11vmin, 100px); height: clamp(60px, 11vmin, 100px); padding: 6px; background: #fff; overflow: hidden; }
+.lab .lpk.wide { width: clamp(90px, 16vmin, 150px); padding: 0; }
+.lab .lpk img { width: 100%; height: 100%; object-fit: contain; }
+.lab .lpk.wide img { object-fit: cover; border-radius: inherit; }
+.lab .lpk.on { box-shadow: 0 0 0 5px #ffd166; }
+.lab .lpk svg { width: 80%; height: 80%; }
+.lab .lpk.cue b { position: absolute; left: 8px; top: 4px; color: #c9915a; font-size: 18px; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .lab .lspot { width: 76px; }
+  .lab .lbeat { width: 76px; height: 76px; }
+  .lab .lguest { height: 60vh; }
+  .lab .lpk { width: 56px; height: 56px; } .lab .lpk.wide { width: 84px; }
+  .lab .lstageboard { height: 46vh; bottom: 26%; }
+}@media (prefers-reduced-motion: reduce) { .lab .lvisit img, .lab .lshade.dance { animation: none; } }

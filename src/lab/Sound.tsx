@@ -19,7 +19,7 @@ import rabbitPic from '../english/word/rabbit.webp'
 import { Frame, useLater } from './kit'
 
 // 만든 소리 몇 가지
-const SND = {
+export const SND = {
   cat: sfx.meow, dog: sfx.bark, bell: sfx.ding, water: () => { sfx.water(); puff(3000, 2000, 0.4, 0.04, 0.15) },
   duck: () => { tone(520, 420, 0.12, 'sawtooth', 0.07); tone(500, 400, 0.14, 'sawtooth', 0.06, 0.18) },
   bird: () => { tone(2200, 3000, 0.07, 'sine', 0.06); tone(2400, 3300, 0.07, 'sine', 0.05, 0.12); tone(2200, 3000, 0.06, 'sine', 0.05, 0.26) },
@@ -28,11 +28,11 @@ const SND = {
   wood: () => { tone(820, 760, 0.05, 'square', 0.06); tone(1640, 1500, 0.03, 'sine', 0.04) },
   rabbit: sfx.squeak,
 }
-type Snd = keyof typeof SND
-const PIC: Partial<Record<Snd, string>> = { cat: catPic, dog: dogPic, duck: duckPic, bird: birdPic, bell: bellPic, water: waterPic, rabbit: rabbitPic }
-const NAME: Record<Snd, [string, string]> = { cat: ['고양이', 'cat'], dog: ['강아지', 'dog'], duck: ['오리', 'duck'], bird: ['새', 'bird'], bell: ['종', 'bell'], water: ['물', 'water'], drum: ['북', 'drum'], drop: ['물방울', 'drop'], wood: ['나무', 'wood block'], rabbit: ['토끼', 'rabbit'] }
+export type Snd = keyof typeof SND
+export const PIC: Partial<Record<Snd, string>> = { cat: catPic, dog: dogPic, duck: duckPic, bird: birdPic, bell: bellPic, water: waterPic, rabbit: rabbitPic }
+export const NAME: Record<Snd, [string, string]> = { cat: ['고양이', 'cat'], dog: ['강아지', 'dog'], duck: ['오리', 'duck'], bird: ['새', 'bird'], bell: ['종', 'bell'], water: ['물', 'water'], drum: ['북', 'drum'], drop: ['물방울', 'drop'], wood: ['나무', 'wood block'], rabbit: ['토끼', 'rabbit'] }
 const SOUNDWORD: Partial<Record<Snd, string>> = { cat: '야옹', dog: '멍멍', duck: '꽥꽥', bird: '짹짹', bell: '딸랑', water: '쪼르르' }
-const SpeakerIcon = () => <svg viewBox="0 0 64 64"><path d="M10 24h10l14-12v40L20 40H10z" fill="#fff" /><path d="M42 22q8 10 0 20M48 16q14 16 0 32" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /></svg>
+export const SpeakerIcon = () => <svg viewBox="0 0 64 64"><path d="M10 24h10l14-12v40L20 40H10z" fill="#fff" /><path d="M42 22q8 10 0 20M48 16q14 16 0 32" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /></svg>
 
 // ---------------------------------------------------------------- H01 어디서 나는 소리일까
 const ROUNDS: { play: Snd; pick: Snd[] }[] = [

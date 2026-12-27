@@ -1,5 +1,5 @@
 // 놀이 마을: 새 공간 넷(미술·빛 연구소, 소리 극장, 마을·자연 탐험, 마음 이야기 학교)을 한 방에 모았다 (기획 G·H·I·J 의 첫 놀이 열둘).
-// 먼저 공간 카드 넷 → 공간마다 놀이 카드 셋. 카드는 그림뿐이고 누르면 이름을 들려준다. 어느 놀이든 뒤로 가면 한 칸씩 돌아온다.
+// 먼저 공간 카드 넷 → 공간마다 놀이 카드 여섯(둘째 묶음 G04~J06 은 *2.tsx). 카드는 그림뿐이고 누르면 이름을 들려준다. 어느 놀이든 뒤로 가면 한 칸씩 돌아온다.
 import { useState, type ReactNode } from 'react'
 import { go } from '../core/store'
 import { RoomBar } from '../core/ui'
@@ -7,7 +7,9 @@ import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
 import bg from '../english/scene/l6-yard-bg.webp'
 import { Boat, Stamp, Mix } from './Art'
+import { Glass, Shadow, Show, GlassIcon, ShadowIcon, ShowIcon } from './Art2'
 import { Which, Garden, Band } from './Sound'
+import { Forest, Echo, Festival, ForestIcon, EchoIcon, FestIcon } from './Sound2'
 import { Grow, Parcel, Look } from './Nature'
 import { Feel, Turn, Calm } from './Heart'
 import { ICON } from './icons'
@@ -19,11 +21,17 @@ const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode
     { id: 'boat', name: '살아나는 종이배', ko: '종이배를 그려서 띄워 보자!', en: "Let's draw a paper boat!", icon: ICON.boat, play: Boat },
     { id: 'stamp', name: '꽃밭 그림 도장', ko: '꽃 도장을 콩콩 찍어 보자!', en: "Let's stamp flowers!", icon: ICON.stamp, play: Stamp },
     { id: 'mix', name: '물감 실험', ko: '물감을 섞으면 무슨 색이 될까?', en: "Let's mix paints!", icon: ICON.drops, play: Mix },
+    { id: 'glass', name: '빛을 모으는 색유리 창', ko: '창에 색유리를 끼우고 햇빛을 비춰 보자!', en: 'Colored glass and light!', icon: <GlassIcon />, play: Glass },
+    { id: 'shadow', name: '동물 그림자 극장', ko: '등불 앞에 인형을 세워 그림자를 만들어 보자!', en: 'The shadow theater!', icon: <ShadowIcon />, play: Shadow },
+    { id: 'show', name: '나의 전시회', ko: '내 작품을 액자에 걸어 전시회를 열자!', en: 'My art show!', icon: <ShowIcon />, play: Show },
   ] },
   { id: 'sound', name: '소리 극장', ko: '소리 극장! 귀를 쫑긋!', en: 'The sound theater!', icon: ICON.note, games: [
     { id: 'which', name: '어디서 나는 소리일까', ko: '어디서 나는 소리일까? 잘 들어 봐!', en: 'Where is the sound from?', icon: ICON.ear, play: Which },
     { id: 'garden', name: '내가 만든 소리 정원', ko: '소리를 줄줄이 놓아 노래를 만들자!', en: "Let's make a sound garden!", icon: ICON.bells, play: Garden },
     { id: 'band', name: '동물 밴드', ko: '동물 친구들의 공연 순서를 정해 줘!', en: 'The animal band!', icon: ICON.band, play: Band },
+    { id: 'forest', name: '숲의 소리 산책', ko: '숲에서 무슨 소리가 날까? 귀를 기울여 봐.', en: 'A sound walk in the forest!', icon: <ForestIcon />, play: Forest },
+    { id: 'echo', name: '리듬을 이어주는 손님', ko: '친구가 들려준 소리를 똑같이 따라 해 볼까?', en: 'Play it back!', icon: <EchoIcon />, play: Echo },
+    { id: 'fest', name: '우리 마을 축제 공연', ko: '축제 공연을 만들어 보자!', en: 'The village festival show!', icon: <FestIcon />, play: Festival },
   ] },
   { id: 'nature', name: '자연 탐험', ko: '마을과 자연 탐험! 같이 살펴보자!', en: "Let's explore!", icon: ICON.leaf, games: [
     { id: 'grow', name: '꽃이 피려면', ko: '씨앗을 심고 꽃을 피워 볼까?', en: "Let's grow a flower!", icon: ICON.sprout, play: Grow },

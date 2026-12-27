@@ -4,6 +4,7 @@
 .lab .lplay { position: absolute; inset: 0; }
 .lab .lmenu { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(4, auto); gap: clamp(12px, 2.4vw, 30px); }
 .lab .lmenu.games { grid-template-columns: repeat(3, auto); }
+.lab .lmenu.games .lcard { width: clamp(110px, 15vw, 190px); }
 .lab .lcard { width: clamp(120px, 18vw, 220px); height: auto; aspect-ratio: 1.1; padding: 14px; border-radius: 34px; background: #fffaf3; box-shadow: 0 0 0 4px #f6e2b5, 0 8px 18px #6a8a4a33; }
 .lab .lcard svg { width: 100%; height: 100%; display: block; }
 .lab .lgo { position: absolute; right: calc(4% + var(--sr)); bottom: calc(5% + var(--sb)); }
@@ -142,7 +143,8 @@
 @keyframes ltw { 50% { opacity: .2; } }
 @media (orientation: landscape) and (max-height: 480px) {
   .lab .lcard { width: clamp(96px, 16vw, 150px); }
-  .lab .lmenu.games .lcard { width: clamp(110px, 20vw, 170px); }
+  .lab .lmenu.games .lcard { width: clamp(96px, 17vh, 130px); padding: 8px; }
+  .lab .lmenu.games { gap: 10px 18px; top: 56%; }
   .lab .lboat { top: 44%; width: min(56vw, 58vh * 1.333); }
   .lab .lcanvas { width: min(60vw, 56vh * 1.54); top: 42%; }
   .lab .lrow6 { top: 38%; }
