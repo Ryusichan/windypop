@@ -49,6 +49,23 @@ if (want.includes('basket')) {
   await p.until('window.basket.done', 6000)
   ok((await b()).done, '쓰임 나누기: 먹는 것·입고 신는 것으로 다 나눴다')
   await p.shot(w + '_b5')
+  // 기준 바꾸기(v2 E04): 먹는 것·입는 것으로 나눈 뒤, 같은 여덟 개를 다시 쏟아서 색으로 나눈다
+  await p.tap('[aria-label="다음"]'); await p.sleep(900); await p.shot(w + '_b6a')
+  const eat = ['아이스크림', '케이크', '쿠키', '오렌지'], wear = ['바지', '모자', '외투', '치마']
+  for (const n of eat) await drag(`.btray [aria-label="${n}"]`, '.bk:nth-child(1)')
+  for (const n of wear) await drag(`.btray [aria-label="${n}"]`, '.bk:nth-child(2)')
+  ok((await b()).inB[0].length === 4 && (await b()).inB[1].length === 4, '기준 바꾸기: 먹는 것 넷·입는 것 넷 (바구니에 넷씩 들어간다)')
+  await p.until('window.basket.ph === 1 && window.basket.left.length === 8', 8000)
+  const r = await b()
+  ok(r.ph === 1 && !r.done && r.inB.every((x) => !x.length), '기준 바꾸기: 다 나누면 같은 물건이 쟁반으로 돌아오고 바구니 표시가 색으로 바뀐다')
+  ok(await p.js('!!document.querySelector(".bk .btag.pink") && !!document.querySelector(".bk .btag.other")'), '기준 바꾸기: 분홍 바구니·다른 색 바구니 표시')
+  await p.shot(w + '_b6b')
+  await drag('.btray [aria-label="쿠키"]', '.bk:nth-child(1)')
+  ok((await b()).inB[0].length === 0, '기준 바꾸기: 쿠키를 분홍 바구니에 놓으면 쟁반에 그대로')
+  for (const [n, k] of [['아이스크림', 1], ['쿠키', 2], ['케이크', 1], ['모자', 1], ['바지', 2], ['치마', 1], ['외투', 2], ['오렌지', 2]]) await drag(`.btray [aria-label="${n}"]`, `.bk:nth-child(${k})`)
+  await p.until('window.basket.done', 6000)
+  ok((await b()).done && (await b()).inB[0].length === 4, '기준 바꾸기: 색으로도 다 나눴다 (끝)')
+  await p.sleep(800); await p.shot(w + '_b6c')
 }
 
 if (want.includes('shape')) {
