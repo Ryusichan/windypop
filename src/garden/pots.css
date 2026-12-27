@@ -36,3 +36,5 @@
 @keyframes pnight { 0% { opacity: 0; } 35%, 60% { opacity: .55; } 100% { opacity: 0; } }
 @keyframes pmoon { from { transform: translateX(-30vw) rotate(-20deg); } to { transform: translateX(30vw) rotate(20deg); } }
 @media (prefers-reduced-motion: reduce) { .ppot.grew svg, .ppot.wet::after, .ppuddle, .pcloud, .pstar, .pnight svg { animation: none; } }
+/* 낮은 화면(휴대폰 가로): 다 자란 그늘 화분의 꽃과 구름이 위쪽 자막에 닿았다. 화분을 조금 줄인다 */
+@media (max-height: 480px) { .pots { --pw: min(24vw, 33vh); } }
