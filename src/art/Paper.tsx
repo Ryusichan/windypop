@@ -6,6 +6,7 @@ import * as db from '../core/db'
 import type { Photo } from '../core/types'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { Btn, CheckIcon, Confetti, Hand, RoomBar, UndoIcon } from '../core/ui'
+import { ALIVE, Alive } from './Alive'
 import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
 import { DECO, DECO_NAMES, Deco, DecoIcon } from '../doll/deco'
@@ -181,12 +182,18 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
     const t = performance.now(); if (t - beat.current > (tool === 'glitter' ? 320 : 130)) { beat.current = t; if (tool === 'glitter') sfx.twinkle(); else sfx.rub(tool === 'eraser' ? 0.7 : 1.1) }
   }
   const up = (e: RPE) => { if (fingers.current.delete(e.pointerId)) changed() }
-  const finish = () => { clearTimeout(timer.current); void keep(); setYay((n) => n + 1); sfx.yay(); say('우와, 멋진 그림이야! 우리 집에 걸어 둘게!', 'What a lovely picture!'); setTimeout(() => award('paint'), 1800); leave.current = window.setTimeout(back, 3600) }
+  const [alive, setAlive] = useState<string | null>(null)
+  // 다 그리면 집에 걸어 둔다. 나비처럼 움직일 수 있는 밑그림은 칠한 색 그대로 날갯짓을 조금 보여 준 뒤 나간다 (Alive.tsx)
+  const finish = () => {
+    clearTimeout(timer.current); void keep(); setYay((n) => n + 1); sfx.yay(); setTimeout(() => award('paint'), 1800)
+    if (ALIVE.has(page) && view.current) { setAlive(view.current.toDataURL('image/png')); setTimeout(() => sfx.whee(), 500); say('우와! 내가 칠한 나비가 파닥파닥 날갯짓을 해! 우리 집에 걸어 둘게!', 'Look! Your butterfly is flapping!'); leave.current = window.setTimeout(back, 6500) }
+    else { say('우와, 멋진 그림이야! 우리 집에 걸어 둘게!', 'What a lovely picture!'); leave.current = window.setTimeout(back, 3600) }
+  }
 
   return <div className="room art">
     <RoomBar back={back}>{undos > 0 && <Btn label="되돌리기" onTap={undo}><UndoIcon /></Btn>}{touched && !yay && <Btn label="다 그렸어요" className="go" onTap={finish}><CheckIcon /></Btn>}</RoomBar>
     <div className="stage desk">
-      <div className="easel"><canvas ref={view} width={W} height={H} aria-label="그림 종이" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+      <div className="easel"><canvas ref={view} width={W} height={H} aria-label="그림 종이" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />{alive && <Alive src={alive} />}
         {!touched && ready && <svg className="deskhand" viewBox="-60 -60 180 190"><Hand x={20} y={0} d={tool === 'bucket' || tool === 'stamp' ? 'tap' : 'rub'} /></svg>}</div>
     </div>
     <div className="tray plain"><div className="cards">

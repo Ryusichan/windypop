@@ -1,0 +1,9 @@
+/* 다 칠한 나비가 날갯짓하는 끝 장면 (art/Alive.tsx) */
+.alive { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #fff; pointer-events: none; perspective: 1400px; }
+.alayer { position: absolute; inset: 0; background-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.afly { position: absolute; inset: 0; transform-style: preserve-3d; animation: afloat 2.4s ease-in-out infinite; }
+.alayer.wl { transform-origin: 50% 50%; animation: aflapl .42s ease-in-out infinite alternate; }
+.alayer.wr { transform-origin: 50% 50%; animation: aflapr .42s ease-in-out infinite alternate; }
+@keyframes aflapl { from { transform: rotateY(0); } to { transform: rotateY(62deg); } }
+@keyframes aflapr { from { transform: rotateY(0); } to { transform: rotateY(-62deg); } }
+@keyframes afloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
