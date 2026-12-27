@@ -229,7 +229,8 @@ img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대
 @media (max-height: 480px) { .shop .shopbub { top: 2%; min-height: 56px; padding: 2px 12px; } }
 /* 영어 놀이터: 다시 할 수 있는 놀이 그림 카드 */
 .eyard { display: flex; flex-wrap: wrap; gap: clamp(14px, 3vmin, 30px); justify-content: center; align-content: center; height: 100%; padding: calc(var(--b) + 16px + var(--st)) calc(18px + var(--sr)) calc(16px + var(--sb)) calc(18px + var(--sl)); }
-.eyard .eyardk { width: clamp(120px, 24vmin, 220px); aspect-ratio: 1; padding: 6%; border: 0; border-radius: 26px; background: #fffdf8; box-shadow: 0 6px 0 #f0dfd3, 0 12px 22px #a8604022; }
+/* 안쪽 여백은 칸 크기에 맞춘다 (% 로 주면 화면 폭을 따라가 그림이 칸의 3분의 1로 작아졌다) */
+.eyard .eyardk { --k: clamp(120px, 24vmin, 220px); width: var(--k); aspect-ratio: 1; padding: calc(var(--k) * .14); border: 0; border-radius: 26px; background: #fffdf8; box-shadow: 0 6px 0 #f0dfd3, 0 12px 22px #a8604022; }
 .eyard .eyardk svg { width: 100%; height: 100%; }
 /* 내 말 카드 (낱말 카드 방 맨 앞): 문장의 그림들과 소리 표시 */
 .edex .card.esay { width: calc(var(--c) * 1.5); aspect-ratio: 3 / 2; flex-direction: row; display: flex; align-items: center; justify-content: center; gap: 4%; background: #fff5f8; }
