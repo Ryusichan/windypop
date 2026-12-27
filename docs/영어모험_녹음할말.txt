@@ -1599,3 +1599,17 @@ You are a kind friend!
 Plant a seed.
 Water the plant.
 I see a flower.
+# 정원 관찰 도감 (v2 D06, 배울 말)
+Look at the tree.
+A leaf.
+I see a butterfly.
+I see a tulip.
+I see a bird.
+I see a ladybug.
+I see a sprout.
+I see a strawberry.
+I see a turtle.
+I see a snail.
+I see a rabbit.
+I see a duck.
+I see a fish.

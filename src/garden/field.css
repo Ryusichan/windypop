@@ -1,0 +1,42 @@
+/* 작은 정원 관찰 도감 (Field.tsx) */
+.field { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.field .fbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.fdusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#3a3f8a, #8a5a9a 55%, #f0a070); mix-blend-mode: multiply; opacity: 0; transition: opacity .8s; }
+.field.eve .fdusk { opacity: .55; }
+.fprop { position: absolute; pointer-events: none; }
+.fpost { width: 3.2vmin; height: 12vmin; margin-left: -1.6vmin; border-radius: 1.4vmin 1.4vmin .6vmin .6vmin; background: linear-gradient(90deg, #c98d52, #a8703e); }
+.fstone { width: 12vmin; height: 5vmin; margin: -1vmin 0 0 -6vmin; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 40% 30%, #d8d8d0, #a8a8a0); }
+.fthing { all: unset; position: absolute; width: max(var(--s), 56px); height: max(var(--s), 56px); transform: translate(-50%, -50%); display: grid; place-items: center; cursor: pointer; transition: transform .25s, opacity .6s; -webkit-tap-highlight-color: transparent; }
+.fthing img, .fthing svg { width: var(--s); height: var(--s); object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px #0003); }
+.fthing.under img { opacity: .75; }
+.fthing.gone { opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(.6); }
+.fthing.near { transform: translate(-50%, -50%) scale(1.8); z-index: 5; }
+.fthing.hint img, .fthing.hint svg { animation: fhint 1s ease-in-out infinite alternate; }
+.fthing.kept::after { content: ''; position: absolute; right: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 0 3px #fff; }
+@keyframes fhint { to { filter: drop-shadow(0 0 10px #fff6) brightness(1.25); transform: scale(1.12); } }
+.flens { position: absolute; width: 20vmin; height: 20vmin; min-width: 80px; min-height: 80px; margin: -8vmin 0 0 -8vmin; z-index: 8; touch-action: none; cursor: grab; filter: drop-shadow(0 6px 8px #0003); }
+.flens svg { width: 100%; height: 100%; pointer-events: none; }
+.flens.on svg circle { fill: #fff8d066; }
+.fside { position: absolute; right: 2vw; top: 50%; transform: translateY(-40%); display: flex; flex-direction: column; gap: 12px; }
+.fside .btn { width: clamp(64px, 14vh, 100px); height: clamp(64px, 14vh, 100px); padding: 10px; position: relative; }
+.fside .btn svg { width: 100%; height: 100%; }
+.fbookb i { position: absolute; right: -4px; top: -4px; min-width: 28px; height: 28px; border-radius: 14px; background: #ff8fb1; color: #fff; font: 800 16px/28px system-ui; font-style: normal; text-align: center; }
+.fbookb.fgot i { animation: fbump .5s; }
+@keyframes fbump { 50% { transform: scale(1.5); } }
+.fflash { position: absolute; inset: 0; z-index: 40; background: #fff; pointer-events: none; animation: fflash .45s forwards; }
+@keyframes fflash { from { opacity: .85; } to { opacity: 0; } }
+.fzoom { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: #0003; animation: ffade .25s; }
+@keyframes ffade { from { opacity: 0; } }
+.fcard { background: #fffaf0; border-radius: 32px; padding: 3vmin; display: flex; flex-direction: column; align-items: center; gap: 2vmin; box-shadow: 0 10px 30px #0003; animation: fpop .35s cubic-bezier(.3, 1.5, .6, 1); max-height: calc(100vh - 100px); margin-top: 60px; }
+@keyframes fpop { from { transform: scale(.6); } }
+.fbig { width: min(44vmin, 360px); height: min(44vmin, 360px); border-radius: 50%; background: radial-gradient(#fff, #e6f6ec); display: grid; place-items: center; box-shadow: 0 0 0 10px #ffb45c inset; }
+.fbig img, .fbig svg { width: 74%; height: 74%; object-fit: contain; }
+.frow { display: flex; gap: 3vmin; }
+.frow .btn { width: clamp(64px, 13vh, 96px); height: clamp(64px, 13vh, 96px); padding: 12px; }
+.frow .btn svg { width: 100%; height: 100%; }
+.fsnap { background: #ff9db5; }
+.fslots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6vmin; }
+.fslot { width: min(13vmin, 110px); height: min(13vmin, 110px); min-width: 56px; min-height: 56px; border-radius: 22px; border: 3px dashed #d9c9b0; box-sizing: border-box; display: grid; place-items: center; }
+.fslot.has { border: none; background: #e6f6ec; padding: 8px; }
+.fslot img, .fslot svg { width: 100%; height: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) { .fthing.hint img, .fthing.hint svg, .fzoom, .fcard, .fflash { animation: none; } }

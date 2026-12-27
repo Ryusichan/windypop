@@ -73,6 +73,7 @@ node tools/test-pet-tracks.mjs <사진 폴더> [폭 높이]      # 동물 방 '�
 node tools/test-pet-mind.mjs <사진 폴더> [폭 높이]        # 동물 방 '마음 읽기': 놀람·속상함·쑥스러움 장면, 도와줄 방법 고르기·쓰다듬기(문지르기)·마음 그림책 사진
 node tools/test-home-spaces.mjs <사진 폴더> [폭 높이]     # 집의 놀이 묶음(v2): 방을 누르면 놀이 그림 카드, 카드로 바로 들어가기(entry), '집으로'로 닫기
 node tools/test-garden-pots.mjs <사진 폴더> [폭 높이]     # 정원 '두 화분'(v2 D03): 끌어 심기·졸졸 물·구름 그늘·예상 별·시계로 견주기·받침 물·둘 다 꽃 (3분쯤)
+node tools/test-garden-field.mjs <사진 폴더> [폭 높이]    # 정원 '관찰 도감'(v2 D06): 돋보기 끌어 머물기·사진으로 도감에·같은 점 다른 점·낮저녁·다시 열어도 남음
 node tools/test-blocks-look.mjs <사진 폴더> [폭 높이]     # 블록 따라 짓기 '그림 보고 짓기': 앞·옆 그림 카드만 보고 짓기, 맞은 조각이 카드에서 진해짐, 색은 달라도 됨
 node tools/test-english-author.mjs <사진 폴더> [폭 높이]  # 영어 놀이터 '그림책 작가': 주인공·세 장·배경·물건·문장 고르기·장 더하기·끌어 차례 바꾸기·읽기·책꽂이·치우기
 node tools/test-english-shop.mjs <사진 폴더> [폭 높이]    # 영어 놀이터 '영어로 주문하기': 세어 담고 종·손님 되어 주문·Thank you·마음대로

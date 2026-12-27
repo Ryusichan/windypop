@@ -105,6 +105,8 @@ export interface Save {
   tracks?: string[]
   /** 블록 창문 수수께끼의 창 다섯 유리 색 (Window.tsx 의 GLASS 번호) */
   glass?: number[]
+  /** 정원 관찰 도감에 넣은 것 (넣은 차례, Field.tsx 의 THINGS id) */
+  field?: string[]
   /** 3D 아이의 색 (부위 → 색). 보호자 방에서 고친다 */
   kid: Record<string, string>
   set: { voice: boolean; sound: boolean; music: boolean; english: boolean; /** 한국어로 말하고 영어 낱말을 한마디 덧붙인다 (english 가 꺼져 있을 때) */ mix: boolean; /** 목소리 이름표 녹음 */ mic: boolean }
