@@ -1595,3 +1595,7 @@ Try another way?
 Pat, pat.
 How can we help?
 You are a kind friend!
+# 정원 두 화분 (v2 D03, 배울 말)
+Plant a seed.
+Water the plant.
+I see a flower.

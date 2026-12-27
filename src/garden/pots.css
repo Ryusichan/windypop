@@ -1,0 +1,38 @@
+/* 물 한 방울과 두 화분 (Pots.tsx) */
+.pots { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; --pw: min(24vw, 40vh); --ph: calc(var(--pw) * 1.5); --pb: max(5vh, 18px); }
+.pots .pbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* 화분 받침대: 긴 나무 탁자 (화분이 그 위에 놓인다) */
+.pstand { position: absolute; left: 4vw; width: 64vw; bottom: var(--pb); height: calc(var(--pw) * .5); pointer-events: none; }
+.pstand i { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--pw) * .1); border-radius: 12px; background: linear-gradient(#e2ad74, #c98d52); box-shadow: 0 6px 0 #a8703e; }
+.pstand b { position: absolute; top: calc(var(--pw) * .1); width: calc(var(--pw) * .1); bottom: 0; border-radius: 0 0 10px 10px; background: #b57c46; }
+.pstand b:nth-of-type(1) { left: 8%; } .pstand b:nth-of-type(2) { right: 8%; }
+.ppot { position: absolute; width: var(--pw); height: var(--ph); bottom: calc(var(--pb) + var(--pw) * .5 - var(--pw) * .045); }
+.ppot.p0 { left: calc(4vw + 64vw * .27 - var(--pw) / 2); }
+.ppot.p1 { left: calc(4vw + 64vw * .73 - var(--pw) / 2); }
+.ppot .ptap { all: unset; display: block; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ppot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ppot.grew svg { animation: pgrow .8s ease-out; transform-origin: 50% 95%; }
+.ppot.wet::after { content: ''; position: absolute; left: 30%; width: 6px; top: 6%; height: 55%; border-radius: 6px; background: repeating-linear-gradient(#8fd0f5 0 14px, transparent 14px 24px); animation: pdrip .5s linear infinite; pointer-events: none; }
+@keyframes pgrow { 0% { transform: scale(1, .94); } 60% { transform: scale(1, 1.04); } 100% { transform: none; } }
+@keyframes pdrip { from { background-position: 0 0; } to { background-position: 0 24px; } }
+.ppuddle { animation: ppud 1.6s ease-in-out infinite alternate; }
+@keyframes ppud { to { opacity: .6; } }
+.pcloud { animation: pfloat 3s ease-in-out infinite alternate; }
+@keyframes pfloat { to { transform: translate(38px, 8px); } }
+.pstar { animation: ptw 1s ease-in-out infinite alternate; transform-origin: 178px 30px; }
+@keyframes ptw { to { transform: scale(1.25); } }
+/* 도구: 오른쪽 세로 줄 */
+.ptools { position: absolute; right: 2vw; top: 50%; transform: translateY(-42%); display: flex; flex-direction: column; gap: 10px; }
+.ptools .ptool { width: clamp(64px, 14vh, 104px); height: clamp(64px, 14vh, 104px); padding: 10px; touch-action: none; }
+.ptools .ptool svg { width: 100%; height: 100%; pointer-events: none; }
+/* 시계: 탁자 오른쪽 끝 위 */
+.pots .ptime { position: absolute; left: calc(70vw + 1vw); bottom: calc(var(--pb) + 4px); width: clamp(76px, 18vh, 130px); height: clamp(76px, 18vh, 130px); padding: 12px; background: #fff8e6; }
+.pots .ptime svg { width: 100%; height: 100%; }
+.pfly { position: fixed; width: 96px; height: 96px; margin: -60px 0 0 -48px; pointer-events: none; z-index: 40; filter: drop-shadow(0 6px 8px #0003); transition: transform .2s; }
+.pfly svg { width: 100%; height: 100%; }
+.pfly.pour { transform: rotate(-35deg); }
+.pnight { position: absolute; inset: 0; z-index: 30; background: #2c3e78; display: grid; place-items: center; pointer-events: none; animation: pnight 1.5s ease-in-out forwards; }
+.pnight svg { width: min(22vh, 160px); animation: pmoon 1.5s ease-in-out forwards; }
+@keyframes pnight { 0% { opacity: 0; } 35%, 60% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes pmoon { from { transform: translateX(-30vw) rotate(-20deg); } to { transform: translateX(30vw) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .ppot.grew svg, .ppot.wet::after, .ppuddle, .pcloud, .pstar, .pnight svg { animation: none; } }

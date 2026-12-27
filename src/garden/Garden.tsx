@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MutableRefOb
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Bed, Block } from '../core/types'
-import { award, basket, edit, keepPhoto, save, useGame } from '../core/store'
+import { award, basket, edit, keepPhoto, save, peekEntry, takeEntry, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES, hex } from '../core/colors'
 import { Light, Puff, Stage3D } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, DragCard, RoomBar, UndoIcon } from '../core/ui'
@@ -21,6 +21,7 @@ import { KINDS, PetModel, newAct } from '../pets/PetModel'
 import { Frame, Plant, many, places } from './Beds'
 // 영어 모험 2일(dog·rabbit·bird)에서 놀러 오면 덤불 숨바꼭질 (그때만 받아 온다)
 const Peek = lazy(() => import('../english/Peek'))
+const Pots = lazy(() => import('./Pots'))
 
 const I = (c: ReactNode) => <svg viewBox="0 0 64 64">{c}</svg>
 const CAN = I(<><path d="M18 26H44L46 54Q46 58 42 58H20Q16 58 16 54Z" fill="#7fbde6" /><path d="M17 36 4 20M2 24 10 15" stroke="#7fbde6" strokeWidth="7" strokeLinecap="round" /><path d="M44 30Q60 28 57 42 55 50 45 48" fill="none" stroke="#5aa2d2" strokeWidth="6" strokeLinecap="round" /><path d="M22 26Q22 12 32 12T42 26" fill="none" stroke="#5aa2d2" strokeWidth="6" /><rect x="15" y="23" width="32" height="7" rx="3.500" fill="#a9d8f5" /><path d="M31 37q-7 9 0 12 7-3 0-12z" fill="#fff" /></>)
@@ -33,7 +34,12 @@ export const ShapePic = ({ k, c }: { k: string; c?: string }) => { const b = use
 export const basketItem = (key: string) => { const [k, c] = key.split(':'); return { k, c: c ?? CROPS[k]?.c ?? 'white', crop: CROPS[k] } }
 
 interface Fly { id: number; k: string; c: string; p: V3; t: number }
+// 집의 '펫과 정원' 카드에서 '두 화분'(entry 'pots')으로 오면 두 화분 실험부터. 뒤로 가면 정원으로 온다
 export default function Garden() {
+  const [pots, setPots] = useState(() => peekEntry() === 'pots'); useEffect(() => { takeEntry() }, []) // 그린 뒤에 비운다 (그리다 버려지는 판이 먼저 비우지 않게)
+  return pots ? <Suspense fallback={null}><Pots back={() => setPots(false)} /></Suspense> : <GardenRoom />
+}
+function GardenRoom() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg), [land] = useState(innerWidth > innerHeight), spots = useMemo(() => places(land), [land]), beds = s.garden
   const [seed, setSeed] = useState<string | null>(null), [color, setColor] = useState<string | null>(null), [can, setCan] = useState(false), [aim, setAim] = useState(-1), [open, setOpen] = useState(false), [tip, setTip] = useState<{ x: number; y: number } | null>(null)
   const [puff, setPuff] = useState({ k: 0, at: [0, 0, 0] as V3, c: '#8fd0f5', heart: false }), [grew, setGrew] = useState(0), [flash, setFlash] = useState(0), [shot, setShot] = useState<string | null>(null)

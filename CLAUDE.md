@@ -71,6 +71,8 @@ node tools/test-blocks-window.mjs <사진 폴더> [폭 높이]   # 블록 따라
 node tools/test-pet-rest.mjs <사진 폴더> [폭 높이]        # 동물 방 휴식집 꾸미기의 '둘러보기': 놓은 살림을 차례로 쓰고 침대로
 node tools/test-pet-tracks.mjs <사진 폴더> [폭 높이]      # 동물 방 '발자국 따라가기': 발자국 차례로 누르기·발자국 카드 고르기·덤불에서 나오기
 node tools/test-pet-mind.mjs <사진 폴더> [폭 높이]        # 동물 방 '마음 읽기': 놀람·속상함·쑥스러움 장면, 도와줄 방법 고르기·쓰다듬기(문지르기)·마음 그림책 사진
+node tools/test-home-spaces.mjs <사진 폴더> [폭 높이]     # 집의 놀이 묶음(v2): 방을 누르면 놀이 그림 카드, 카드로 바로 들어가기(entry), '집으로'로 닫기
+node tools/test-garden-pots.mjs <사진 폴더> [폭 높이]     # 정원 '두 화분'(v2 D03): 끌어 심기·졸졸 물·구름 그늘·예상 별·시계로 견주기·받침 물·둘 다 꽃 (3분쯤)
 node tools/test-blocks-look.mjs <사진 폴더> [폭 높이]     # 블록 따라 짓기 '그림 보고 짓기': 앞·옆 그림 카드만 보고 짓기, 맞은 조각이 카드에서 진해짐, 색은 달라도 됨
 node tools/test-english-author.mjs <사진 폴더> [폭 높이]  # 영어 놀이터 '그림책 작가': 주인공·세 장·배경·물건·문장 고르기·장 더하기·끌어 차례 바꾸기·읽기·책꽂이·치우기
 node tools/test-english-shop.mjs <사진 폴더> [폭 높이]    # 영어 놀이터 '영어로 주문하기': 세어 담고 종·손님 되어 주문·Thank you·마음대로
@@ -87,6 +89,7 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 ## 구조
 - Vite 5 · React 18 · TS(strict, 안 쓰는 변수 금지) · Zustand · R3F 8/drei 9. 인형·요리·살롱은 SVG, 집·블록·동물은 Three.js.
 - `src/App.tsx`: 라우터가 없다. 상태의 `room` 값으로 방 컴포넌트를 `lazy`로 연다. 새 방은 `ROOMS`와 `Save`/`room` 타입에 넣는다. 방이 터지면 `Net`이 집으로 돌려보낸다. 집에서 꾸미기방을 누르면 `fashion`이 아니라 `salon`이 열린다.
+- 집의 놀이 묶음(v2, `home/Spaces.tsx`): 꾸미기·블록·부엌·동물·잔치 방을 누르면 그 공간의 놀이 카드가 뜬다. 카드는 `goTo(방, entry)`로 연다. 방은 `useState(peekEntry)`로 읽고 `useEffect`에서 `takeEntry()`로 비운다 (그릴 때 비우면 버려지는 판이 먼저 비워 버린다). 모르는 값이면 평소처럼 연다.
 - `src/core/`: 공용. `store.ts`(하나뿐인 zustand 상태, `s`가 `Save`; 바뀌면 0.6초 뒤 IndexedDB `lwh`에 저장, 하루 하나씩 지난 판 7개, 지운 것은 `trash`에 30일), `db.ts`(IndexedDB; 사진·그림 겹·목소리 WAV는 따로 둔다), `types.ts`(`Save` 꼴), `voice.ts`(`say(ko, en?)` 안내 음성), `sfx.ts`/`audio.ts`(WebAudio), `ui.tsx`(`Btn`, 길게 누르는 `HoldBtn`, `RoomBar`, `DragCard`, 아이콘), `kit.tsx`/`still.tsx`(3D 부품; 안 움직이는 살림은 `still`이 한 덩어리로 합쳐 그린다), `stickers.tsx`(정해진 일에 주는 스티커, 무작위 없음).
 - `src/doll/`의 인형은 SVG로 그린 뒤 그림으로 구워 3D 방 안에 종이 인형으로 세운다 (`paper.ts`). 아이가 칠한 것이 어느 방에서든 그대로 나온다.
 - 동물: `pets/PetModel.tsx`의 `PetModel`이 모든 방의 입구다. `KINDS`에 `glb`가 있는 친구(쿠키·솜이·단풍·모카·밤이·몽이·별이)는 `GlbPet.tsx`의 `MODELS`가 받아 온 모델(`public/pets/*.glb`, `tools/pets-glb.mjs`로 줄여 만든다; 모델에 없는 자세는 뼈를 굽혀 만든다)로, 나머지는 둥근 조각으로 그린다. 둘 다 같은 `Act`(자세·쓰다듬기·고개·꼬리·폴짝·구르기)를 따르고, 마음은 `pets/brain.ts`. 받아 온 모델의 표정은 코드가 정하며 죽은 눈·슬픈 입은 쓰지 않는다.
