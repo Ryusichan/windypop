@@ -13,6 +13,7 @@ import { Forest, Echo, Festival, ForestIcon, EchoIcon, FestIcon } from './Sound2
 import { Grow, Parcel, Look } from './Nature'
 import { Rain, Stream, Day, RainIcon, StreamIcon, DayIcon } from './Nature2'
 import { Feel, Turn, Calm } from './Heart'
+import { Clinic, Letter, Book, ClinicIcon, LetterIcon, BookIcon } from './Heart2'
 import { ICON } from './icons'
 import './lab.css'
 
@@ -46,6 +47,9 @@ const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode
     { id: 'feel', name: '친구의 마음', ko: '친구는 어떤 마음일까?', en: 'How does my friend feel?', icon: ICON.faces, play: Feel },
     { id: 'turn', name: '기다려 줄게 같이 놀자', ko: '블록 상자는 하나, 친구는 둘! 어떻게 할까?', en: "Let's play together!", icon: ICON.blocks, play: Turn },
     { id: 'calm', name: '조용한 바람개비', ko: '바람개비를 천천히 돌려 봐. 쉬고 싶을 때 언제든.', en: 'A quiet pinwheel.', icon: ICON.pinwheel, play: Calm },
+    { id: 'clinic', name: '작은 인형 병원', ko: '놀란 인형 친구를 도와줄까?', en: 'The little doll clinic.', icon: <ClinicIcon />, play: Clinic },
+    { id: 'letter', name: '편지를 쓰는 우체국', ko: '친구에게 편지를 보내 보자!', en: 'Write a letter!', icon: <LetterIcon />, play: Letter },
+    { id: 'book', name: '나의 마을 그림책', ko: '나만의 그림책을 만들어 보자!', en: 'Make your own picture book!', icon: <BookIcon />, play: Book },
   ] },
 ]
 

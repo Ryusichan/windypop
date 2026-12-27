@@ -79,9 +79,9 @@ export function Glass({ back }: { back: () => void }) {
       </g>
       {PANES.map((d, i) => <path key={i} d={d} fill="transparent" role="button" aria-label={`${i + 1}번 창 칸`} onClick={() => put(i)} />)}
     </svg>
-    <svg ref={bar} className="lsunbar" viewBox="0 0 400 90" aria-label="해 옮기기" onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); drag(e) }} onPointerMove={drag}>
-      <path d="M30 76Q200 -20 370 76" fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="4 12" strokeLinecap="round" />
-      <g transform={`translate(${30 + sun * 340} ${76 - h * 48})`} className="lsun"><circle r="34" fill="transparent" />{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M0-30v-8" stroke="#ffb02e" strokeWidth="5" strokeLinecap="round" transform={`rotate(${a})`} />)}<circle r="22" fill="#ffd84d" stroke="#fff" strokeWidth="4" /></g>
+    <svg ref={bar} className="lsunbar" viewBox="0 0 400 100" aria-label="해 옮기기" onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); drag(e) }} onPointerMove={drag}>
+      <path d="M30 70Q200 -18 370 70" fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="4 12" strokeLinecap="round" />
+      <g transform={`translate(${30 + sun * 340} ${70 - h * 44})`} className="lsun"><circle r="34" fill="transparent" />{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M0-30v-8" stroke="#ffb02e" strokeWidth="5" strokeLinecap="round" transform={`rotate(${a})`} />)}<circle r="22" fill="#ffd84d" stroke="#fff" strokeWidth="4" /></g>
     </svg>
     <div className="tray lglasses">{GLASS.map((g, i) => <DragCard key={g.ko} label={g.ko + ' 유리'} on={tool === i} art={<svg viewBox="0 0 60 60"><rect x="10" y="8" width="40" height="44" rx="8" fill={hex(g.c)} opacity=".8" /><path d="M18 16l10 0-14 22z" fill="#fff" opacity=".7" /></svg>} onTap={() => { setTool(i); sfx.pick(); say(g.ko + ' 유리!', g.en + ' glass!') }} onDrop={(e) => { setTool(i); const n = hitAt(e, '[aria-label$="창 칸"]')?.getAttribute('aria-label')?.match(/^(\d)번/); if (n) put(+n[1] - 1, i); else { sfx.tap(); say('창 칸에 놓아 줘!', 'Put it on the window!') } }} />)}</div>
     <div className="lside">

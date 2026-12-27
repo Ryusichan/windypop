@@ -1,7 +1,7 @@
 /* 놀이 마을 둘째 묶음 (lab/*2.tsx) */
 /* 색유리 창 */
 .lab .lglassroom { position: absolute; left: calc(44% - var(--sr) * .5); top: 44%; transform: translate(-50%, -50%); width: min(60vw, 58vh * 1.333); border-radius: 26px; box-shadow: 0 10px 24px #6a4a3a33; }
-.lab .lsunbar { position: absolute; left: calc(44% - var(--sr) * .5); bottom: calc(2% + var(--sb)); transform: translateX(-50%); width: min(52vw, 46vh * 4.4); touch-action: none; background: #fff8ec99; border-radius: 40px; }
+.lab .lsunbar { position: absolute; left: calc(44% - var(--sr) * .5); bottom: calc(2% + var(--sb)); transform: translateX(-50%); width: min(52vw, 40vh * 4); touch-action: none; background: #fff8ec99; border-radius: 40px; }
 .lab .lcam { background: #ff9db5; }
 .lab .lglasses { position: absolute; right: calc(13% + var(--sr)); top: calc(var(--b) + 30px + var(--st)); display: grid; grid-template-columns: repeat(1, auto); gap: 8px; padding: 8px; border-radius: 28px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
 .lab .lglasses .card, .lab .lworks .card { width: clamp(56px, 9vmin, 80px); height: clamp(56px, 9vmin, 80px); padding: 4px; background: #fff; }
@@ -44,8 +44,8 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .lab .lglasses { top: calc(var(--b) + 8px + var(--st)); grid-template-columns: repeat(2, auto); right: calc(12% + var(--sr)); }
   .lab .lglasses .card, .lab .lworks .card, .lab .lpupc { width: 56px; height: 56px; }
-  .lab .lglassroom { width: 50vw; top: 42%; }
-  .lab .lsunbar { width: 40vw; }
+  .lab .lglassroom { width: 40vw; top: 48%; }
+  .lab .lsunbar { width: 34vw; bottom: 0; }
   .lab .lwall { top: 40%; width: 60vw; }
 }
 /* 숲의 소리 산책 */
@@ -129,4 +129,49 @@
   .lab .ldaymore { position: absolute; left: calc(46% - var(--sr) * .5); bottom: calc(3% + var(--sb)); transform: translateX(-50%); }
 .lab .ldaymore .btn svg { width: 74%; height: 74%; }
 .lab .lkidside { height: 34vh; }
+}/* 인형 병원 */
+.lab .lbed { position: absolute; left: calc(44% - var(--sr) * .5); bottom: 12%; transform: translateX(-50%); width: min(44vw, 520px); aspect-ratio: 1.4; }
+.lab .lcushion { position: absolute; left: 0; bottom: 0; width: 100%; }
+.lab .ldoll { position: absolute; left: 50%; bottom: 14%; height: 70%; transform: translateX(-50%) rotate(-8deg); transition: transform .5s; }
+.lab .ldoll.oops { animation: loops 1.2s ease-in-out infinite; }
+@keyframes loops { 50% { transform: translateX(-50%) rotate(-4deg) translateY(-4px); } }
+.lab .ldoll.ok { transform: translateX(-50%) rotate(0); }
+.lab .ldoll.play { animation: ljump2 .6s ease-in-out infinite alternate; }
+@keyframes ljump2 { to { transform: translateX(-50%) translateY(-14%); } }
+.lab .lsurprise { position: absolute; left: 66%; top: 2%; width: 9%; animation: lhop .4s ease-in-out infinite alternate; }
+.lab .lgiven { position: absolute; left: 58%; top: 30%; width: 18%; animation: lpopin .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.lab .ladult { position: absolute; right: -24%; bottom: 0; height: 110%; animation: lpopin .5s ease-out both; }
+.lab .lball { position: absolute; left: 12%; bottom: 18%; width: 12%; animation: ljump2 .5s ease-in-out infinite alternate; }
+.lab .lhelps { position: absolute; right: calc(2% + var(--sr)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 28px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lhelps .card { width: clamp(60px, 11vmin, 96px); height: clamp(60px, 11vmin, 96px); padding: 6px; background: #fff; }
+.lab .lhelps .card svg { width: 100%; height: 100%; }
+/* 편지 */
+.lab .lpaper { position: absolute; left: calc(46% - var(--sr) * .5); top: 42%; transform: translate(-50%, -50%); width: min(56vw, 52vh * 1.5); filter: drop-shadow(0 10px 16px #6a4a3a33); transition: transform 1.6s ease-in, opacity 1.6s; }
+.lab .lpaper.fly { transform: translate(60%, -140%) scale(.2) rotate(20deg); opacity: 0; }
+.lab .lreply { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: flex-end; gap: 10px; }
+.lab .lreply img { height: min(50vh, 400px); animation: lhop .6s ease-in-out infinite alternate; }
+.lab .lenv { width: clamp(80px, 14vmin, 130px); animation: lpopin .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+.lab .llines { position: absolute; left: calc(3% + var(--sl)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+.lab .lline { width: clamp(60px, 10vmin, 86px); height: clamp(60px, 10vmin, 86px); padding: 8px; background: #fff; }
+.lab .lline svg { width: 100%; height: 100%; }
+.lab .lline.on { box-shadow: 0 0 0 5px #ffd166; }
+/* 그림책 */
+.lab .lpages { position: absolute; left: calc(46% - var(--sr) * .5); top: 40%; transform: translate(-50%, -50%); display: flex; gap: clamp(8px, 1.6vw, 20px); }
+.lab .lpage { position: relative; width: clamp(150px, 21vw, 260px); aspect-ratio: 1.25; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 0 0 4px #fff, 0 8px 18px #6a4a3a33; transition: transform .3s; }
+.lab .lpage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lab .lpage img { position: absolute; left: 50%; bottom: 8%; height: 56%; transform: translateX(-50%); }
+.lab .lpage b { position: absolute; left: 8px; top: 4px; color: #c9915a; font-size: 18px; }
+.lab .lpage.on { box-shadow: 0 0 0 6px #ffd166, 0 8px 18px #6a4a3a33; }
+.lab .lpage.read { transform: scale(1.12); z-index: 2; }
+.lab .lbooktabs { position: absolute; left: calc(3% + var(--sl)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: 10px; }
+.lab .lbtab { width: clamp(58px, 9.5vmin, 84px); height: clamp(58px, 9.5vmin, 84px); padding: 8px; background: #fff; }
+.lab .lbtab svg { width: 100%; height: 100%; }
+.lab .lbtab.on { box-shadow: 0 0 0 5px #ffd166; }
+.lab .lpk svg[viewBox="0 0 100 80"] { width: 100%; height: 100%; border-radius: 12px; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .lab .lhelps .card, .lab .lline, .lab .lbtab { width: 56px; height: 56px; }
+  .lab .lhelps { top: calc(var(--b) + 6px + var(--st)); }
+  .lab .lpage { width: 150px; }
+  .lab .lpages { top: 42%; }
+  .lab .lbooktabs { top: 52%; transform: translateY(-50%); gap: 6px; }
 }@media (prefers-reduced-motion: reduce) { .lab .lvisit img, .lab .lshade.dance { animation: none; } }
