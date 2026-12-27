@@ -1,7 +1,7 @@
 // 놀이 마을: 새 공간 넷(미술·빛 연구소, 소리 극장, 마을·자연 탐험, 마음 이야기 학교)을 한 방에 모았다 (기획 G·H·I·J 의 첫 놀이 열둘).
 // 먼저 공간 카드 넷 → 공간마다 놀이 카드 여섯(둘째 묶음 G04~J06 은 *2.tsx). 카드는 그림뿐이고 누르면 이름을 들려준다. 어느 놀이든 뒤로 가면 한 칸씩 돌아온다.
-import { useState, type ReactNode } from 'react'
-import { go } from '../core/store'
+import { useEffect, useState, type ReactNode } from 'react'
+import { go, takeEntry, useGame } from '../core/store'
 import { RoomBar } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
@@ -54,7 +54,10 @@ const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode
 ]
 
 export default function Lab() {
-  const [area, setArea] = useState<number | null>(null), [game, setGame] = useState<string | null>(null)
+  // 집의 놀이 묶음에서 고른 놀이(entry): 놀이 id 면 그 놀이를, 공간 id 면 그 공간 카드를 바로 연다. 모르는 값이면 처음부터
+  const [first] = useState(() => { const e = useGame.getState().entry, a = AREAS.findIndex((x) => x.id === e || x.games.some((g) => g.id === e)); return a < 0 ? null : { a, g: AREAS[a].games.find((g) => g.id === e) ?? null } })
+  const [area, setArea] = useState<number | null>(first?.a ?? null), [game, setGame] = useState<string | null>(first?.g?.id ?? null)
+  useEffect(() => { takeEntry(); if (first?.g) say(first.g.ko, first.g.en); else if (first) say(AREAS[first.a].ko, AREAS[first.a].en) }, [])
   const A = area === null ? null : AREAS[area], Game = A?.games.find((g) => g.id === game)?.play
   if (import.meta.env.DEV) (window as unknown as { lab: unknown }).lab = { area: A?.id ?? null, game }
   const backToArea = () => { sfx.pop(); setGame(null); say('또 무엇을 해 볼까?', 'What next?') }

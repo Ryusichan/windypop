@@ -1,8 +1,8 @@
 // 생각 놀이터: 생각하는 놀이 여섯 가지를 고르는 곳 (기획 F01~F06). F06 별이 사라진 방(단서 추론)은 Clue.tsx.
 // 반짝이 길(패턴) · 바구니 하나씩(하나씩 짝짓기·나누기) · 모양 바람 친구(모양 맞추기) · 무엇이 달라졌을까(보고 기억하기) · 우체부의 지도(길 잇기).
 // 카드에 글자 대신 그림이 있고, 누르면 이름을 들려준다. 어느 놀이든 뒤로 가면 이 카드들로 돌아온다.
-import { useState } from 'react'
-import { go } from '../core/store'
+import { useEffect, useState } from 'react'
+import { go, takeEntry, useGame } from '../core/store'
 import { RoomBar } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
@@ -28,7 +28,9 @@ const GAMES: { id: Game; name: string; ko: string; en: string; art: JSX.Element 
 function Bskt({ x }: { x: number }) { return <g transform={`translate(${x} 0)`}><path d="M4 56h40l-5 30H9z" fill="#d99b5c" /><path d="M4 56h40" stroke="#b9773e" strokeWidth="6" strokeLinecap="round" /><path d="M10 56q14-22 28 0" fill="none" stroke="#b9773e" strokeWidth="4" /><path d="M14 66h20M16 76h16" stroke="#f2c08f" strokeWidth="3" strokeLinecap="round" /></g> }
 
 export default function Think() {
-  const [g, setG] = useState<Game | null>(null)
+  // 집의 놀이 묶음에서 고른 놀이(entry)가 있으면 바로 연다. 모르는 값이면 카드부터
+  const [g, setG] = useState<Game | null>(() => GAMES.find((y) => y.id === useGame.getState().entry)?.id ?? null)
+  useEffect(() => { takeEntry(); const x = GAMES.find((y) => y.id === g); if (x) say(x.ko, x.en) }, []) // 읽은 뒤 비우고, 바로 연 놀이면 이름을 들려준다
   const back = () => { sfx.pop(); setG(null); say('또 무엇을 해 볼까?', 'What next?') }
   if (import.meta.env.DEV) (window as unknown as { thinkGame: unknown }).thinkGame = g
   return <div className="room full think">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { award, edit, go, uid, upsert, useGame } from '../core/store'
+import { award, edit, go, takeEntry, uid, upsert, useGame } from '../core/store'
 import type { Dish } from '../core/types'
 import { Btn, Confetti, RoomBar, Hand, HomeIcon } from '../core/ui'
 import { say, sayEn, named, talking } from '../core/voice'
@@ -48,15 +48,17 @@ const EN_MENU: Record<string, { ko: string; en: string; items: Record<string, st
 }
 export default function Kitchen() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
-  const [pick, setPick] = useState<string | null>(null), [i, setI] = useState(0), [dish, setDish] = useState<Dish | null>(null)
+  // 집의 놀이 묶음에서 고른 놀이(entry)가 있으면 차림표를 건너뛰고 바로 연다. 모르는 값이면 차림표부터
+  const [entry] = useState(() => useGame.getState().entry); useEffect(() => { takeEntry() }, [])
+  const [pick, setPick] = useState<string | null>(() => (entry && RECIPES[entry] ? entry : null)), [i, setI] = useState(0), [dish, setDish] = useState<Dish | null>(() => (entry && RECIPES[entry] ? blank(entry) : null))
   const [served, setServed] = useState<Dish | null>(() => s.dishes.find((d) => d.id === arg) ?? null), [party, setParty] = useState(0)
   // 영어 모험 6일(one·two·three)에서 놀러 오면: 올리고 쌓는 것을 셋까지 영어로 센다. 다 만들어 먹을 때도 한 입씩 센다 (Serve)
   const en = arg === 'en:L01D06', seen = useRef(0)
   const top = EN_TOP[arg ?? ''], menu = EN_MENU[arg ?? ''], [tops, setTops] = useState<string[]>([]), [menus, setMenus] = useState<string[]>([])
   const guide = top ?? menu
-  const [guest, setGuest] = useState(false) // 손님 과일 접시 (Guest.tsx)
-  const [extra, setExtra] = useState<'share' | 'smoothie' | 'bread' | 'cafe' | null>(null) // 간식 나누기 (Share.tsx) · 무지개 스무디 (Smoothie.tsx) · 반죽 빵 (Bread.tsx) · 작은 카페 (Cafe.tsx)
-  useEffect(() => { if (!served) say(en ? '영어 모험에서 배운 수! 반짝이는 접시에 하나씩 올리면서 영어로 세어 보자.' : guide ? guide.ko : '무엇을 만들어 볼까? 골라 봐!', en ? "Let's count in English!" : guide ? guide.en : 'What shall we cook?') }, [])
+  const [guest, setGuest] = useState(entry === 'guest') // 손님 과일 접시 (Guest.tsx)
+  const [extra, setExtra] = useState<'share' | 'smoothie' | 'bread' | 'cafe' | null>(() => (entry === 'share' || entry === 'smoothie' || entry === 'bread' || entry === 'cafe' ? entry : null)) // 간식 나누기 (Share.tsx) · 무지개 스무디 (Smoothie.tsx) · 반죽 빵 (Bread.tsx) · 작은 카페 (Cafe.tsx)
+  useEffect(() => { if (entry && RECIPES[entry]) say(`${RECIPES[entry].name[0]}! 만들어 보자!`, `${RECIPES[entry].name[1]}!`); else if (!served && !guest && !extra) say(en ? '영어 모험에서 배운 수! 반짝이는 접시에 하나씩 올리면서 영어로 세어 보자.' : guide ? guide.ko : '무엇을 만들어 볼까? 골라 봐!', en ? "Let's count in English!" : guide ? guide.en : 'What shall we cook?') }, [])
   const many = dish ? (dish.toppings?.length ?? 0) + (dish.layers?.length ?? 0) : 0
   useEffect(() => {
     if (!en || !dish) { seen.current = 0; return }

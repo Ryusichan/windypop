@@ -2,7 +2,7 @@
 // 그림은 public/salon 에 있고, 자리는 fit.json (tools/salon-fit.py 가 만든다). 모든 그림이 1000×1300 한 틀에 맞춰져 있다.
 import Workshop from './Workshop'
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { award, edit, go, keepPhoto, useGame } from '../core/store'
+import { award, edit, go, keepPhoto, takeEntry, useGame } from '../core/store'
 import type { Look, Makeup, Mark } from '../core/types'
 import { say, sayEn } from '../core/voice'
 import { sfx } from '../core/sfx'
@@ -48,6 +48,8 @@ export const EVENTS: { id: SceneId; g: number; name: [string, string]; dresses: 
 ]
 const PRAISE: [string, string][] = [['와, 예쁘다!', 'So pretty!'], ['정말 잘 어울려!', 'It suits you!'], ['반짝반짝해!', 'Sparkly!'], ['마음에 쏙 들어!', 'I love it!'], ['멋져!', 'Wonderful!']]
 
+/** 옷 공방 놀이 이름 (Workshop.tsx 의 Game) */
+const SHOP = ['loom', 'bag', 'rain', 'stage']
 export const fresh = (g: number): Look => ({ g, h: GUESTS[g - 1].hair })
 /** 차림을 그리는 차례: 뒷머리 → 몸(덮개) → 화장(MK) → 신발 → 신발 속 발(FT) → 드레스 → 목걸이 → 머리 → 귀걸이 → 왕관 */
 /** 짧은 소매 드레스: 팔을 몸에서 떼어 소매 방향으로 돌려 그린다 (긴소매는 손만 옮기므로 빼고) */
@@ -272,10 +274,13 @@ export default function Salon() {
   const s = useGame((g) => g.s), arg = useGame((g) => g.arg)
   // 'book' 초대장 고르기, 'dress' 꾸미기, 'go' 그곳에 가기
   // 영어 모험 1단계 10일(hat·shoe·dress)에서 놀러 오면 초대장을 건너뛰고 바로 마음대로 꾸미기 (EN_TABS)
-  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go' | 'shop'; ev: string }>(() => (arg && EN_TABS[arg] ? { v: 'dress', ev: '' } : { v: 'book', ev: arg ?? '' }))
+  // 집의 놀이 묶음에서 고른 놀이(entry): 'dress' 마음대로 꾸미기, 초대장 id 그 손님 꾸미기, 공방 놀이 id 는 그 공방 놀이. 모르는 값이면 초대장부터
+  const [entry] = useState(() => useGame.getState().entry); useEffect(() => { takeEntry() }, [])
+  const [at, setAt] = useState<{ v: 'book' | 'dress' | 'go' | 'shop'; ev: string }>(() => (arg && EN_TABS[arg] ? { v: 'dress', ev: '' }
+    : entry === 'dress' ? { v: 'dress', ev: '' } : EVENTS.some((e) => e.id === entry) ? { v: 'dress', ev: entry! } : entry && SHOP.includes(entry) ? { v: 'shop', ev: '' } : { v: 'book', ev: arg ?? '' }))
   const event = EVENTS.find((e) => e.id === at.ev)
   useEffect(() => { if (at.v === 'book') say('드레스 살롱에 손님들이 초대장을 들고 왔어! 누구를 꾸며 줄까?', 'Guests are here with invitations!') }, [at.v])
-  if (at.v === 'shop') return <Workshop back={() => { sfx.pop(); setAt({ v: 'book', ev: '' }) }} />
+  if (at.v === 'shop') return <Workshop first={entry && SHOP.includes(entry) ? entry : undefined} back={() => { sfx.pop(); setAt({ v: 'book', ev: '' }) }} />
   if (at.v === 'book') return <Book open={(ev) => setAt({ v: 'dress', ev })} shop={() => setAt({ v: 'shop', ev: '' })} />
   const key = event ? event.id : 'free'
   const look = s.salon.looks[key] ?? fresh(event ? event.g : 1)
