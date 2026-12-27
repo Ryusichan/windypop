@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import type { Block, Build, Pet } from '../core/types'
 import { Mover, type V3 } from '../core/mover'
 import { PetModel, newAct } from '../pets/PetModel'
-import { award, edit, keepPhoto, uid, upsert, useGame } from '../core/store'
+import { award, edit, keepPhoto, takeEntry, uid, upsert, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { Light, Stage3D } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, Confetti, CopyIcon, DragCard, GiftIcon, HandIcon, NextIcon, PeekIcon, RoomBar, TrashIcon, TurnIcon, UndoIcon } from '../core/ui'
@@ -34,8 +34,16 @@ export default function Kingdom() {
   // arg: 작품 이름표, 또는 "play:이름표" 로 바로 들어가기
   const [now, setNow] = useState<{ b: Build; play: boolean } | null>(() => { const play = !!arg?.startsWith('play:'), b = s.builds.find((x) => x.id === (play ? arg!.slice(5) : arg)); return b ? { b, play } : null })
   useEffect(() => { if (!now) say('어느 나라에 지어 볼까? 골라 봐!', 'Where shall we build?') }, [!now])
-  const [tab, setTab] = useState<Tab>(() => (arg === 'plan' || arg === 'start' ? arg : 'free'))
+  // 집의 놀이 묶음에서 고른 놀이 (한 번만 읽는다): 묶음 이름표(free·plan·start) 또는 바로 열 놀이(pet·river·look)
+  const [first] = useState(takeEntry)
+  const [tab, setTab] = useState<Tab>(() => (arg === 'plan' || arg === 'start' ? arg : first === 'plan' || first === 'start' ? first : 'free'))
   const [puzzle, setPuzzle] = useState(false)
+  // 훅은 아래의 return 들보다 앞에 둔다. open·openLook 은 그려진 뒤에 불리므로 아래에 있어도 된다
+  useEffect(() => {
+    if (first === 'look') openLook(0)
+    else if (first === 'pet') open(create(PLANS.pet.theme, [], 'pet'), PLANS.pet.name[0] + '! 반짝이는 자리에 똑같이 놓아 보자!', PLANS.pet.name[1])
+    else if (first === 'river') open(create(STARTS.river.theme, STARTS.river.blocks, 'river'), '개울 건너편에 꽃이 피었어! 동물 친구가 건너갈 수 있게 다리를 놓아 줘.', 'Build a bridge!')
+  }, [])
   if (puzzle) return <Window back={() => setPuzzle(false)} />
   const open = (b: Build, line: string, en: string) => { sfx.pop(); say(line, en); setNow({ b, play: false }) }
   /** 그림 보고 짓기 (B06): k 번째 그림 */

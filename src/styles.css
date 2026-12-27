@@ -247,6 +247,21 @@ g.plop[transform] { animation: none; }
 /* 집 화면의 영어 모험 단추: 보호자 톱니 옆에 작게 있어 아이가 못 찾았다. 크게, 톱니와 떨어뜨리고, 천천히 숨 쉬듯 움직인다 */
 .home .btn.abc { width: calc(var(--b) * 1.5); height: calc(var(--b) * 1.5); padding: 10px; margin-left: 18px; animation: call 2.6s ease-in-out infinite; }
 .homehand { position: absolute; z-index: 12; left: 50%; top: 46%; width: 110px; pointer-events: none; }
+/* 집의 놀이 묶음 (기획서 v2.0의 6개 놀이 공간): 방에 다가간 뒤 그 공간의 놀이 그림이 뜬다 */
+.spaces { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto minmax(0, 1fr); background: color-mix(in srgb, var(--sp, #fff5f0) 86%, transparent); padding: calc(10px + var(--st)) calc(12px + var(--sr)) calc(14px + var(--sb)) calc(12px + var(--sl)); animation: spfade .35s ease-out both; }
+.spaces.out { animation: spout .38s ease-in both; pointer-events: none; }
+@keyframes spfade { from { opacity: 0; } }
+@keyframes spout { to { opacity: 0; transform: scale(1.04); } }
+.spbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.spbar .btn { width: var(--b); height: var(--b); }
+.spcards { --k: min(250px, 27vw, (100vh - var(--b) - 90px) / 2.1); display: grid; grid-template-columns: repeat(3, var(--k)); grid-auto-rows: var(--k); gap: clamp(14px, 3vmin, 30px); justify-content: center; align-content: center; }
+.spcards.n4 { grid-template-columns: repeat(4, var(--k)); --k: min(240px, 21vw, (100vh - var(--b) - 90px) / 1.25); }
+.spcards.n3 { --k: min(260px, 27vw, (100vh - var(--b) - 90px) / 1.25); }
+.spcard { width: 100%; height: 100%; border: 0; border-radius: 30px; background: #fffdf8; padding: 14%; box-shadow: 0 6px 0 #f0dfd3, 0 12px 22px #a8604022; animation: sppop .4s cubic-bezier(.3, 1.5, .5, 1) both; }
+.spcard:active { transform: scale(.95); }
+.spcard > svg { width: 100%; height: 100%; }
+@keyframes sppop { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spaces, .spaces.out, .spcard { animation: none; } }
 .into { position: fixed; inset: 0; z-index: 40; background: #ffe9ee; animation: into .85s ease-in both; pointer-events: none; }
 @keyframes into { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
 

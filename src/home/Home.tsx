@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { go, useGame, type Room } from '../core/store'
+import { go, goTo, useGame, type Room } from '../core/store'
 import type { Save } from '../core/types'
 import { Ball, Box, Cyl, Frame } from '../core/kit'
 import { hex } from '../core/colors'
 import { Stage3D } from '../core/three'
 import { LIVE, Still } from '../core/still'
-import { Btn, Cloud, Hand } from '../core/ui'
+import { BackIcon, Btn, Cloud, Hand } from '../core/ui'
 import { Rig, Touch, rayAt, type Eye, type View } from '../core/view'
 import { again, say } from '../core/voice'
 import { sfx } from '../core/sfx'
@@ -18,6 +18,7 @@ import { AbcIcon } from '../english/pics'
 import { ThinkIcon } from '../think/art'
 import { LabIcon } from '../lab/icon'
 import { Cell, Float, Friend, Mini, RD, RH, ROOMS, RW, newest } from './rooms'
+import { SPACES } from './Spaces'
 
 /** 가로 화면은 3칸 2층, 세로 화면은 2칸 3층 */
 const WIDE = ['fashion', 'album', 'blocks', 'cook', 'party', 'pets'], TALL = ['album', 'blocks', 'fashion', 'cook', 'party', 'pets']
@@ -29,7 +30,7 @@ const tallDist = () => Math.max(11.6, 22 / Math.max(1, 1.02 / (innerWidth / inne
 const Tidy = lazy(() => import('../english/Tidy'))
 
 export default function Home() {
-  const s = useGame((g) => g.s), arg = useGame((g) => g.arg), [land, setLand] = useState(innerWidth > innerHeight), [into, setInto] = useState(false), [hint, setHint] = useState(false)
+  const s = useGame((g) => g.s), arg = useGame((g) => g.arg), [land, setLand] = useState(innerWidth > innerHeight), [into, setInto] = useState(false), [hint, setHint] = useState(false), [space, setSpace] = useState<string | null>(null)
   const cols = land ? 3 : 2, rows = land ? 2 : 3, list = land ? WIDE : TALL, W = cols * RW + (cols + 1) * T, H = rows * (RH + T)
   const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.78 / (innerWidth / innerHeight)) : tallDist(), at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 23, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
   const view = useRef(base), eye = useRef<Eye | null>(null), busy = useRef(false)
@@ -42,8 +43,10 @@ export default function Home() {
   const at = (i: number): [number, number] => [(i % cols - (cols - 1) / 2) * (RW + T), (rows - 1 - Math.floor(i / cols)) * (RH + T) + T / 2]
   const enter = (k: string, p: [number, number, number], line: [string, string]) => {
     if (busy.current) return
-    busy.current = true; setInto(true); sfx.twinkle(); say(...line)
+    busy.current = true; if (!SPACES[k]) setInto(true); sfx.twinkle(); say(...line)
     view.current = { ...view.current, yaw: 0, pitch: 0.12, dist: land ? 5 : 3, at: p }
+    // 놀이 공간으로 묶인 방은 다가간 뒤 그 공간의 놀이 그림을 띄운다 (기획서 v2.0, 보호자 결정 2026-12-27)
+    if (SPACES[k]) { setTimeout(() => setSpace(k), 650); return }
     // 꾸미기방은 바로 드레스 살롱(그림 손님들)으로 연다. 예전 인형 꾸미기는 살롱의 '인형 꾸미기' 단추로 간다
     setTimeout(() => go((k === 'fashion' ? 'salon' : k) as Room), 820)
   }
@@ -53,7 +56,7 @@ export default function Home() {
     const [bx, bz] = abcAt(land); if (r.distanceToPoint(new THREE.Vector3(bx, 0.45, bz)) < 0.85) return enter('english', [bx, 0.6, bz], ['영어 모험! 영어로 놀러 가자!', "Let's play in English!"])
     // 집 앞면(z = RD/2)과 만나는 곳이 어느 방인가
     const u = (RD / 2 - r.origin.z) / r.direction.z, x = r.origin.x + r.direction.x * u, y = r.origin.y + r.direction.y * u
-    for (let i = 0; i < list.length; i++) { const [cx, cy] = at(i); if (Math.abs(x - cx) < RW / 2 + 0.07 && y > cy - 0.05 && y < cy + RH + 0.05) return enter(list[i], [cx, cy + 1.1, 0], ROOMS[list[i]].say) }
+    for (let i = 0; i < list.length; i++) { const [cx, cy] = at(i); if (Math.abs(x - cx) < RW / 2 + 0.07 && y > cy - 0.05 && y < cy + RH + 0.05) return enter(list[i], [cx, cy + 1.1, 0], SPACES[list[i]]?.say ?? ROOMS[list[i]].say) }
     // 지붕의 다락 (방보다 조금 앞에 나와 있다)
     const q = (AZ + 0.3 - r.origin.z) / r.direction.z, ax = r.origin.x + r.direction.x * q, ay = r.origin.y + r.direction.y * q
     if (Math.abs(ax) < AW / 2 + 0.2 && ay > H - 0.1 && ay < H + AH + 1.1) return enter('art', [0, H + 0.9, 0.8], ['다락방! 그림을 그리러 가자!', "Let's draw!"])
@@ -71,8 +74,23 @@ export default function Home() {
       {arg === 'en:L01D09' && <Suspense fallback={null}><Tidy at={land ? [-1.3, 0, 4.7] : [1.2, 0, 6.6]} /></Suspense>}
     </Stage3D></Touch></div>
     <div className="bar"><Btn label="보호자 방" className="small gear" onTap={() => go('parent')}><svg viewBox="0 0 64 64"><path d="M32 6l5 8 9-2 2 9 9 5-5 8 2 10-9 2-4 8-9-3-9 3-4-8-9-2 2-10-5-8 9-5 2-9 9 2z" fill="#d8c8be" stroke="#d8c8be" strokeWidth="4" strokeLinejoin="round" /><circle cx="32" cy="32" r="9" fill="#fffdf8" /></svg></Btn><div className="bar-mid"><Btn label="영어 모험" className="abc" onTap={() => { say('영어 모험! 영어로 놀러 가자!', "Let's play in English!"); go('english') }}><AbcIcon /></Btn><Btn label="생각 놀이터" className="abc" onTap={() => { say('생각 놀이터! 무엇을 해 볼까?', "Let's think and play!"); go('think') }}><ThinkIcon /></Btn><Btn label="놀이 마을" className="abc" onTap={() => { say('놀이 마을! 그리고, 듣고, 살펴보고, 마음도 나눠 보자!', "Let's go to the play village!"); go('lab') }}><LabIcon /></Btn></div><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
-    {hint && !into && !Object.keys(s.stickers).length && <svg className="homehand" viewBox="-60 -20 120 130"><Hand x={0} y={0} /></svg>}
+    {hint && !into && !space && !Object.keys(s.stickers).length && <svg className="homehand" viewBox="-60 -20 120 130"><Hand x={0} y={0} /></svg>}
+    {space && <Sheet k={space} back={() => { view.current = { ...base, at: [...base.at] }; setSpace(null); busy.current = false; sfx.pop(); say('어디에서 놀까? 방을 눌러 봐!', 'Where shall we play?') }} />}
     {into && <div className="into" />}
+  </div>
+}
+
+/** 놀이 공간의 놀이 그림들. 그림을 누르면 그 놀이로 바로 들어간다 */
+function Sheet({ k, back }: { k: string; back: () => void }) {
+  const sp = SPACES[k], [leaving, setLeaving] = useState(false)
+  const pick = (i: number) => {
+    if (leaving) return
+    const c = sp.cards[i]; setLeaving(true); sfx.twinkle(); say(...c.say)
+    setTimeout(() => (c.entry ? goTo(c.room, c.entry) : go(c.room)), 380)
+  }
+  return <div className={`spaces ${leaving ? 'out' : ''}`} style={{ ['--sp' as string]: sp.bg }}>
+    <div className="spbar"><Btn label="집으로" onTap={back}><BackIcon /></Btn><Btn label="다시 듣기" className="cloud" onTap={again}><Cloud /></Btn></div>
+    <div className={`spcards n${sp.cards.length}`}>{sp.cards.map((c, i) => <button key={c.label} type="button" className="spcard" aria-label={c.label} style={{ animationDelay: i * 0.05 + 's' }} onClick={() => pick(i)}>{c.art}</button>)}</div>
   </div>
 }
 
