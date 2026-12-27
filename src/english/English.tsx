@@ -70,7 +70,7 @@ export default function English() {
     </RoomBar>
     <div className="emap" data-level={level.id}>{level.days.map((d) => {
       const done = !!e.done[d.id], now = (e.at ? e.at.day : next?.id) === d.id, pic = d.kind === 'learn' ? PICS[d.wordIds[0]] : d.kind === 'review' ? (again(d) ? <>{again(d)}<span className="ebask"><Basket /></span></> : <Basket />) : SCENES[d.id] ? <Door /> : <BookIcon star />
-      return <button key={d.id} className={`enode ${d.kind} ${done ? 'done' : ''} ${now ? 'now' : ''}`} aria-label={`${d.day}일째 ${d.topicKo}`} data-day={d.id} onClick={() => { sfx.pop(); open(d) }}>{pic}<i>{d.day}</i>{done && <span className="eflower"><CheckIcon /></span>}</button>
+      return <button key={d.id} className={`enode ${d.kind} ${done ? 'done' : ''} ${now ? 'now' : ''}`} aria-label={`${d.day}일째 ${d.topicKo}`} data-day={d.id} onClick={() => { sfx.pop(); open(d) }}>{pic}{done && <span className="eflower"><CheckIcon /></span>}</button>
     })}</div>
   </div>
 }
