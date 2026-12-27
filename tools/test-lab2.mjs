@@ -123,4 +123,48 @@ if (want.includes('sound')) {
   await p.tap('[aria-label="다시 공연"]'); await p.sleep(300)
   ok((await g('fest')).shows === 2, '축제: 다시 공연할 수 있다')
 }
+if (want.includes('nature')) {
+  // I04 비가 오면
+  await enter('자연 탐험', '비가 오면 어디로 갈까')
+  await p.tap('.lthings [aria-label="그림책"]'); await p.sleep(300) // 톡: 풀밭 → 지붕 밑
+  await p.tap('[aria-label="비 내리기"]'); await p.sleep(3200)
+  ok((await g('rain')).wet.includes('bear') && (await g('rain')).phase === 'keep', '비 1: 풀밭의 곰인형은 젖고, 옮겨서 다시 하게 한다')
+  await drag('.lthings [aria-label="곰인형"]', '[aria-label="나무 밑"]'); await p.sleep(300)
+  // 구름을 끌어 비 내리기
+  const c0 = await center('[aria-label="구름"] rect'), c1 = [c0[0] + 120, c0[1]]
+  await p.path([c0, [(c0[0] + c1[0]) / 2, c0[1]], c1], 600); await p.sleep(3200)
+  ok((await g('rain')).phase === 'bucket' && (await g('rain')).place.bear === 'tree', '비 1: 나무 밑·지붕 밑에 두고 구름을 끌어 비를 내리니 안 젖었다')
+  await p.shot(w + '_rain1')
+  await p.tap('[aria-label="왼쪽 양동이 자리"]'); await p.sleep(200); await p.tap('[aria-label="비 내리기"]'); await p.sleep(3200)
+  ok((await g('rain')).phase === 'bucket', '비 2: 물이 안 떨어지는 쪽이면 흐르는 쪽을 알려 준다')
+  await p.tap('[aria-label="오른쪽 양동이 자리"]'); await p.sleep(200); await p.tap('[aria-label="비 내리기"]'); await p.sleep(3200)
+  ok((await g('rain')).phase === 'water' && (await g('rain')).fill === 3, '비 2: 지붕이 기운 쪽 양동이에 빗물이 모였다')
+  await drag('.lthings [aria-label="양동이"]', '.lrainboard'); await p.sleep(600)
+  ok((await g('rain')).bloom > 0 && (await g('rain')).phase === 'free', '비 3: 빗물을 꽃밭에 부어 꽃이 피었다')
+  await p.shot(w + '_rain2')
+  // I05 개울
+  await enter('자연 탐험', '종이배의 개울 여행')
+  await p.tap('[aria-label="배 띄우기"]'); await p.sleep(200); await p.until('!window.stream.sailing', 9000); await p.sleep(300)
+  ok((await g('stream')).arrived === 'hill' && !(await g('stream')).cards.includes('pond'), '개울 1: 수문을 안 돌리면 다른 곳(꽃 언덕)에 닿고 다시 하자고 한다')
+  await p.tap('[aria-label="첫째 수문"]'); await p.sleep(300); await p.tap('[aria-label="배 띄우기"]'); await p.until('!window.stream.sailing', 9000); await p.sleep(300)
+  ok((await g('stream')).arrived === 'pond', '개울 1: 첫째 수문을 돌려 연못의 친구에게 갔다')
+  await p.tap('[aria-label="다음"]'); await p.sleep(400)
+  await p.tap('[aria-label="첫째 수문"]'); await p.sleep(200); await p.tap('[aria-label="둘째 수문"]'); await p.sleep(200)
+  await p.shot(w + '_stream')
+  await p.tap('[aria-label="배 띄우기"]'); await p.until('!window.stream.sailing', 9000); await p.sleep(300)
+  ok((await g('stream')).arrived === 'dock', '개울 2: 수문 둘을 돌려 마을 부두로')
+  await p.tap('[aria-label="다음"]'); await p.sleep(400); await p.tap('[aria-label="둘째 수문"]'); await p.sleep(200); await p.tap('[aria-label="배 띄우기"]'); await p.until('!window.stream.sailing', 9000); await p.sleep(300)
+  ok((await g('stream')).arrived === 'hill' && (await g('stream')).cards.length === 3, '개울 3: 꽃 언덕까지, 풍경 카드 셋')
+  // I06 하루 마을
+  await enter('자연 탐험', '하루를 여는 작은 마을')
+  await p.tap('.lacts [aria-label="쉬기"]'); await p.sleep(200); await p.tap('[aria-label="아침 칸"]'); await p.sleep(300)
+  await drag('.lacts [aria-label="책 읽기"]', '[aria-label="저녁 칸"]'); await p.sleep(300)
+  ok((await g('day')).plan[0] === 'rest' && (await g('day')).plan[2] === 'read', '하루 1: 아침엔 쉬기(무엇이든 된다), 저녁엔 책 읽기')
+  await p.tap('[aria-label="하루 이어 보기"]'); await p.sleep(3500); await p.shot(w + '_day')
+  await p.until('window.day.playing===-1', 9000)
+  await p.tap('[aria-label="낮도 넣기"]'); await p.sleep(400)
+  await p.tap('.lacts [aria-label="놀기"]'); await p.sleep(200); await p.tap('[aria-label="낮 칸"]'); await p.sleep(300)
+  await p.tap('[aria-label="하루 이어 보기"]'); await p.sleep(400); await p.until('window.day.playing===-1', 12000)
+  ok((await g('day')).lv === 1 && (await g('day')).watched === 2, '하루 2: 아침·낮·저녁 셋을 이어 보았다')
+}
 await p.close()

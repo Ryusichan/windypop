@@ -93,4 +93,40 @@
   .lab .lguest { height: 60vh; }
   .lab .lpk { width: 56px; height: 56px; } .lab .lpk.wide { width: 84px; }
   .lab .lstageboard { height: 46vh; bottom: 26%; }
+}/* 비가 오면 */
+.lab .lrainboard, .lab .lstreamboard { position: absolute; left: calc(46% - var(--sr) * .5); top: 46%; transform: translate(-50%, -50%); width: min(68vw, 62vh * 1.54); touch-action: none; border-radius: 26px; box-shadow: 0 10px 24px #3a5a7a33; }
+.lab .lcloud { cursor: grab; }
+.lab .ldrop { animation: ldrop .5s linear infinite; }
+@keyframes ldrop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(70px); opacity: 0; } }
+.lab .lflow { animation: lflow .5s linear infinite; }
+@keyframes lflow { to { stroke-dashoffset: -14; } }
+.lab .lbloom { animation: lpopin .6s cubic-bezier(.3, 1.4, .5, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.lab .lthings, .lab .lacts { position: absolute; right: calc(2% + var(--sr)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 28px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.lab .lthings .card, .lab .lacts .card { width: clamp(58px, 10vmin, 90px); height: clamp(58px, 10vmin, 90px); padding: 6px; background: #fff; }
+.lab .lthings .card svg, .lab .lacts .card svg { width: 100%; height: 100%; }
+.lab .lacts .card.on { box-shadow: 0 0 0 5px #ffd166; }
+/* 개울 */
+.lab .lrun { animation: lflow .6s linear infinite; }
+.lab .lwait { animation: lhop .6s ease-in-out infinite alternate; }
+.lab .lcards2 { position: absolute; left: calc(3% + var(--sl)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 26px; background: #fff8eccc; }
+.lab .lscene { width: clamp(48px, 8vmin, 70px); height: clamp(48px, 8vmin, 70px); background: #fff; border-radius: 16px; animation: lpopin .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+/* 하루 마을 */
+.lab .ltimes { position: absolute; left: calc(46% - var(--sr) * .5); top: 46%; transform: translate(-50%, -50%); display: flex; gap: clamp(10px, 2vw, 24px); }
+.lab .ltime { position: relative; width: clamp(130px, 20vw, 240px); aspect-ratio: .78; border: 0; border-radius: 30px; box-shadow: 0 0 0 4px #fff, 0 8px 18px #6a4a3a33; padding: 0; transition: transform .3s; }
+.lab .ltime.now { transform: scale(1.08); box-shadow: 0 0 0 6px #ffd166, 0 8px 18px #6a4a3a33; }
+.lab .lsky { position: absolute; left: 0; top: 0; width: 100%; }
+.lab .lact { position: absolute; left: 50%; top: 64%; width: 46%; transform: translate(-50%, -50%); }
+.lab .ltime.now .lact { animation: lhop .4s ease-in-out infinite alternate; }
+.lab .lkid { position: absolute; left: -12%; bottom: -6%; height: 60%; }
+.lab .ldaymore { position: absolute; left: calc(46% - var(--sr) * .5); bottom: calc(3% + var(--sb)); transform: translateX(-50%); }
+.lab .ldaymore .btn svg { width: 74%; height: 74%; }
+.lab .lkidside { position: absolute; left: calc(1% + var(--sl)); bottom: 4%; height: min(42vh, 340px); pointer-events: none; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .lab .lthings, .lab .lacts { top: calc(var(--b) + 6px + var(--st)); gap: 4px; padding: 6px; }
+  .lab .lthings .card, .lab .lacts .card { width: 56px; height: 56px; }
+  .lab .lacts { display: grid; grid-template-columns: repeat(2, auto); }
+  .lab .ltime { width: 120px; }
+  .lab .ldaymore { position: absolute; left: calc(46% - var(--sr) * .5); bottom: calc(3% + var(--sb)); transform: translateX(-50%); }
+.lab .ldaymore .btn svg { width: 74%; height: 74%; }
+.lab .lkidside { height: 34vh; }
 }@media (prefers-reduced-motion: reduce) { .lab .lvisit img, .lab .lshade.dance { animation: none; } }

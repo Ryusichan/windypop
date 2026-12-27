@@ -11,6 +11,7 @@ import { Glass, Shadow, Show, GlassIcon, ShadowIcon, ShowIcon } from './Art2'
 import { Which, Garden, Band } from './Sound'
 import { Forest, Echo, Festival, ForestIcon, EchoIcon, FestIcon } from './Sound2'
 import { Grow, Parcel, Look } from './Nature'
+import { Rain, Stream, Day, RainIcon, StreamIcon, DayIcon } from './Nature2'
 import { Feel, Turn, Calm } from './Heart'
 import { ICON } from './icons'
 import './lab.css'
@@ -37,6 +38,9 @@ const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode
     { id: 'grow', name: '꽃이 피려면', ko: '씨앗을 심고 꽃을 피워 볼까?', en: "Let's grow a flower!", icon: ICON.sprout, play: Grow },
     { id: 'parcel', name: '크고 작은 소포 배달', ko: '소포를 상자에 담아 배달하자!', en: "Let's deliver parcels!", icon: ICON.box, play: Parcel },
     { id: 'look', name: '정원의 작은 연구자', ko: '돋보기로 정원을 살펴보자!', en: "Let's look closely!", icon: ICON.glass, play: Look },
+    { id: 'rain', name: '비가 오면 어디로 갈까', ko: '비가 와! 무엇을 어디로 옮길까?', en: 'Rain is coming!', icon: <RainIcon />, play: Rain },
+    { id: 'stream', name: '종이배의 개울 여행', ko: '수문을 돌려 종이배를 띄워 보자!', en: 'Sail the paper boat!', icon: <StreamIcon />, play: Stream },
+    { id: 'day', name: '하루를 여는 작은 마을', ko: '마을 친구의 하루를 꾸며 보자!', en: 'A day in the village!', icon: <DayIcon />, play: Day },
   ] },
   { id: 'heart', name: '마음 학교', ko: '마음 이야기 학교! 친구 마음을 들어 보자.', en: 'The heart school!', icon: ICON.heart, games: [
     { id: 'feel', name: '친구의 마음', ko: '친구는 어떤 마음일까?', en: 'How does my friend feel?', icon: ICON.faces, play: Feel },
