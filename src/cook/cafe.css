@@ -1,0 +1,41 @@
+/* 마을 작은 카페 (cook/Cafe.tsx): 왼쪽 손님과 주문 말풍선, 가운데 탁자 위 접시, 오른쪽 진열대 */
+.cafe { overflow: hidden; background: #fbe8d8; }
+.cafe .cbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
+.cafe .cguest { position: absolute; left: calc(4% + var(--sl)); bottom: 18%; height: min(52vh, 430px); animation: cin .6s ease-out both; }
+.cafe .cguest img { height: 100%; }
+.cafe .cguest img.happy { animation: chop .5s ease-in-out infinite alternate; }
+.cafe .cbubble { position: absolute; left: 70%; top: -6%; display: flex; gap: 8px; padding: 10px 14px; border: 0; border-radius: 30px; background: #fff; box-shadow: 0 6px 14px #a8604026; min-width: 64px; min-height: 64px; }
+.cafe .cbubble::after { content: ''; position: absolute; left: 14px; bottom: -12px; border: 10px solid transparent; border-top-color: #fff; }
+.cafe .corder { display: flex; }
+.cafe .cbubble svg { width: clamp(40px, 7vmin, 64px); height: clamp(40px, 7vmin, 64px); }
+.cafe .ctable { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: min(46vw, 560px); height: min(34vh, 280px); border-radius: 30px 30px 14px 14px; background: linear-gradient(#e8b27a, #d99a5c); box-shadow: 0 10px 20px #8a5a3040; }
+.cafe .cplate { position: absolute; left: 50%; top: -24%; transform: translateX(-50%); width: 64%; aspect-ratio: 1.6; }
+.cafe .cplate > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.cafe .con { position: absolute; inset: 16% 14%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
+.cafe .cfood { width: clamp(56px, 8.5vmin, 80px); height: clamp(56px, 8.5vmin, 80px); padding: 0; border: 0; background: none; animation: cdrop .35s ease-out both; }
+.cafe .cfood svg { width: 100%; height: 100%; }
+.cafe .cdeco { position: absolute; bottom: 52%; width: 18%; animation: cdrop .4s ease-out both; }
+.cafe .cdeco.flower { left: 2%; } .cafe .cdeco.candle { right: 4%; } .cafe .cdeco.napkin { right: 20%; width: 13%; bottom: 46%; }
+.cafe .ctray { position: absolute; right: calc(2% + var(--sr)); top: calc(var(--b) + 30px + var(--st)); display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 28px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
+.cafe .ctray .card { width: clamp(58px, 10vmin, 88px); height: clamp(58px, 10vmin, 88px); padding: 4px; background: #fff; }
+.cafe .ctray .card svg { width: 100%; height: 100%; }
+.cafe .ctray .card.call { outline: 4px solid #ffd166; outline-offset: 3px; animation: call 1.4s ease-in-out infinite; }
+.cafe .cdecos { position: absolute; right: calc(2% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+.cafe .cdecob { width: clamp(60px, 10vmin, 88px); height: clamp(60px, 10vmin, 88px); padding: 6px; background: #fff; }
+.cafe .cdecob svg { width: 100%; height: 100%; }
+.cafe .cdecob.on { box-shadow: 0 0 0 5px #ffd166; }
+.cafe .cbell { position: absolute; right: calc(15% + var(--sr)); bottom: calc(5% + var(--sb)); padding: 8px; }
+.cafe .cbell img { width: 100%; height: 100%; object-fit: contain; }
+.cafe .cnext { position: absolute; left: calc(4% + var(--sl)); bottom: calc(4% + var(--sb)); }
+@keyframes cin { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes chop { to { transform: translateY(-8px); } }
+@keyframes cdrop { from { transform: translateY(-40px); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .cafe .ctray { top: calc(var(--b) + 6px + var(--st)); display: grid; grid-template-columns: repeat(2, auto); gap: 4px; padding: 6px; }
+  .cafe .ctray .card, .cafe .cdecob { width: 56px; height: 56px; }
+  .cafe .cguest { height: 46vh; bottom: 22%; }
+  .cafe .ctable { height: 30vh; width: 42vw; }
+  .cafe .cbell { right: calc(20% + var(--sr)); }
+  .cafe .cbubble svg { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .cafe .cguest img.happy, .cafe .ctray .card.call { animation: none; } }
