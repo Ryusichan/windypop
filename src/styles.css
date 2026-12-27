@@ -112,8 +112,9 @@ button > svg, .card > svg { width: 100%; height: 100%; pointer-events: none; }
 .card.tool { background: #eef8ff; }
 .card.pic { padding: 4px; overflow: hidden; }
 .card.pic svg { border-radius: 20px; }
-.slots { grid-column: 1 / -1; display: flex; gap: 8px; position: sticky; top: -6px; z-index: 2; background: #fffaf3; padding: 2px 0 8px; border-radius: 20px; }
-.chip { flex: 1; min-width: 0; max-width: 64px; height: 56px; padding: 5px; border-radius: 20px; background: #fff; box-shadow: 0 2px 0 #f3e2d6; }
+/* 종류 단추는 56px 아래로 줄지 않는다: 자리가 모자라면(아이패드 1024 폭) 두 줄로 */
+.slots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: -6px; z-index: 2; background: #fffaf3; padding: 2px 0 8px; border-radius: 20px; }
+.chip { flex: 1 1 56px; min-width: 56px; max-width: 64px; height: 56px; padding: 5px; border-radius: 20px; background: #fff; box-shadow: 0 2px 0 #f3e2d6; }
 .chip > svg { width: 100%; height: 100%; pointer-events: none; }
 .chip.on { background: #ffe1e9; box-shadow: 0 0 0 3px var(--pink); }
 .foot.left { justify-content: flex-start; }
