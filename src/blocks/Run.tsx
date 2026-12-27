@@ -18,17 +18,17 @@ const NAME: Record<Part, string> = { down: '내리막', flat: '직선 길', curv
 const COLOR: Record<Part, string> = { down: '#ff8fab', flat: '#ffc94d', curve: '#7fc4ee', up: '#8fd08a' }
 /** 조각을 지나면 달라지는 높이 (칸), 그리고 굴러가며 잃는 힘 */
 const DY: Record<Part, number> = { down: -2, flat: 0, curve: -1, up: 1 }, LOSS: Record<Part, number> = { down: 0.2, flat: 0.5, curve: 0.2, up: 0.2 }
-const U = 100, HU = 50, R = 16
+const U = 100, R = 16
 /** 판마다: 빈 자리 수, 출발대 높이(칸). 낮은 출발은 처음 힘이 작다 */
 const ROUNDS = [{ n: 3, d0: 1 }, { n: 4, d0: 1 }, { n: 4, d0: 0.3 }, { n: 5, d0: 1 }]
 /** 조각 안에서 t(0~1)만큼 갔을 때의 높이 변화 (굽은 길은 부드러운 S 모양) */
 const shape = (k: Part, t: number) => (k === 'curve' ? DY.curve * (3 * t * t - 2 * t * t * t) : DY[k] * t)
 const heights = (slots: (Part | null)[]) => { const h = [0]; slots.forEach((k, i) => h.push(h[i] + (k ? DY[k] : 0))); return h }
-const startAt = (d0: number): [number, number] => [-86, -d0 * HU * (86 / 110) - R - 7]
+const startAt = (d0: number, HU: number): [number, number] => [-86, -d0 * HU * (86 / 110) - R - 7]
 
 /** 공이 굴러갈 길을 미리 셈한다: [x, y, 초] 들과 멈춘 까닭 */
-function sim(slots: (Part | null)[], d0: number) {
-  const h = heights(slots), f: [number, number, number][] = [], s0 = startAt(d0)
+function sim(slots: (Part | null)[], d0: number, HU: number) {
+  const h = heights(slots), f: [number, number, number][] = [], s0 = startAt(d0, HU)
   let t = 0, E = 0.05
   const go = (x: number, y: number, e: number, slow = 1) => { const l = f[f.length - 1], d = Math.hypot(x - l[0], y - l[1]); t += d / ((0.45 + 1.15 * Math.sqrt(Math.max(e, 0))) * U * slow); f.push([x, y, t]) }
   f.push([s0[0], s0[1], 0])
@@ -57,9 +57,10 @@ export default function Run({ back }: { back: () => void }) {
   const [tool, setTool] = useState<Part | null>(null), [phase, setPhase] = useState<'idle' | 'roll' | 'stop' | 'goal'>('idle'), [why, setWhy] = useState<Why>('')
   const [rest, setRest] = useState<[number, number] | null>(null), [mark, setMark] = useState(-1), [party, setParty] = useState(0), [fast, setFast] = useState(false)
   const [fly, setFly] = useState<{ t: Part; x: number; y: number } | null>(null)
-  const st = useRef({ slots, round, busy: false, said: new Set<string>() }); Object.assign(st.current, { slots, round }) // 같은 상자를 고쳐 쓴다
+  const st = useRef({ slots, round, hu: 50, busy: false, said: new Set<string>() }); Object.assign(st.current, { slots, round }) // 같은 상자를 고쳐 쓴다
   const ball = useRef<SVGGElement | null>(null), slotEl = useRef<(SVGRectElement | null)[]>([]), raf = useRef(0), timers = useRef<number[]>([]), tapAt = useRef<[number, number] | null>(null)
-  const drag = useRef<{ t: Part; x: number; y: number; moved: boolean } | null>(null)
+  const drag = useRef<{ t: Part; x: number; y: number; moved: boolean } | null>(null), [win, setWin] = useState<[number, number]>([innerWidth, innerHeight])
+  useEffect(() => { const f = () => setWin([innerWidth, innerHeight]); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   useEffect(() => {
     timers.current.push(window.setTimeout(() => say('공 굴리기 길이 덜 됐어! 길 조각을 빈 자리에 끌어다 놓고, 공 단추를 눌러 굴려 봐.', "The ball run isn't finished! Drag the pieces in, then roll the ball."), 400))
     return () => { timers.current.forEach(clearTimeout); cancelAnimationFrame(raf.current) }
@@ -87,7 +88,7 @@ export default function Run({ back }: { back: () => void }) {
   /** 공을 굴린다 */
   const roll = () => {
     const c = st.current; if (c.busy) return
-    const r = sim(c.slots, cfg.d0), f = r.f, end = f[f.length - 1][2]
+    const r = sim(c.slots, cfg.d0, c.hu), f = r.f, end = f[f.length - 1][2]
     c.busy = true; setTool(null); setMark(-1); setWhy(''); setRest(null); setPhase('roll'); sfx.swish()
     const t0 = performance.now(); let k = 0
     const step = (now: number) => {
@@ -133,16 +134,20 @@ export default function Run({ back }: { back: () => void }) {
   }
 
   // ---- 그리기: 길 전체가 화면에 들어오게 맞춘다 (같은 비율로 줄이고 옮긴다. 기울기는 그대로)
-  const n = slots.length, h = heights(slots), ys = h.map((v) => -v * HU), top = Math.min(-cfg.d0 * HU, ...ys) - 70, gy = Math.max(...ys) + 84
-  const x0 = -150, x1 = n * U + 250, k = Math.min(920 / (x1 - x0), 372 / (gy + 16 - top), 1.4), tx = 500 - (k * (x0 + x1)) / 2, ty = 482 - k * (gy + 16)
-  const s0 = startAt(cfg.d0), at = rest ?? s0, full = slots.every(Boolean)
+  // 높이 한 칸(HU)은 보통 50. 낮은 화면에서 길이 높아지면 길 자리가 56px 보다 작아지므로, 그때는 높이 칸을 줄여 자리 크기를 지킨다 (기울기 차이는 그대로 보인다)
+  const n = slots.length, h = heights(slots), tray = Math.max(84, Math.min(132, win[1] * 0.19)), sh = Math.max(120, win[1] - tray), vw = Math.max(700, (500 * win[0]) / sh)
+  const span = Math.max(cfg.d0, ...h) - Math.min(...h), kmin = Math.min(1.4, 60 / ((sh / 500) * U)), HU = Math.max(14, Math.min(50, (372 / kmin - 170) / Math.max(1, span)))
+  st.current.hu = HU
+  const ys = h.map((v) => -v * HU), top = Math.min(-cfg.d0 * HU, ...ys) - 70, gy = Math.max(...ys) + 84
+  const x0 = -150, x1 = n * U + 250, k = Math.min((vw - 80) / (x1 - x0), 372 / (gy + 16 - top), 1.4), tx = vw / 2 - (k * (x0 + x1)) / 2, ty = 482 - k * (gy + 16)
+  const s0 = startAt(cfg.d0, HU), at = rest ?? s0, full = slots.every(Boolean)
   const rail = (i: number, p: Part) => 'M' + Array.from({ length: 13 }, (_, j) => `${(i * U + (j / 12) * U).toFixed(1)} ${(ys[i] - shape(p, j / 12) * HU).toFixed(1)}`).join('L')
 
   if (import.meta.env.DEV) (window as unknown as { run: unknown }).run = { slots, round, phase, why, tool, fast }
   return <div className="run">
     <RoomBar back={back} />
     <Confetti k={party} />
-    <svg className="rstage" viewBox="0 0 1000 500" aria-hidden={false}>
+    <svg className="rstage" viewBox={`0 0 ${vw.toFixed(0)} 500`} aria-hidden={false}>
       <g className="rworld" style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(3)})` }}>
         <rect x="-4000" y={gy} width="9000" height="4000" fill="#9bd18a" /><rect x="-4000" y={gy} width="9000" height="10" fill="#b6e3a0" />
         {/* 기둥: 길은 모두 기둥 위에 놓인다 */}
