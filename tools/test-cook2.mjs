@@ -1,6 +1,6 @@
-// 요리방의 '간식 나누기'·'무지개 스무디'·'마을 작은 카페'를 진짜 터치로 해 본다: node tools/test-cook2.mjs <폴더> [폭 높이] [share,smoothie,cafe]
+// 요리방의 '간식 나누기'·'무지개 스무디'·'마을 작은 카페'·'피자 나누기 미리 보기'를 진짜 터치로 해 본다: node tools/test-cook2.mjs <폴더> [폭 높이] [share,smoothie,cafe,pizza]
 import { open } from './cdp.mjs'
-const [out, w = 1180, h = 820, only = 'share,smoothie,cafe'] = process.argv.slice(2)
+const [out, w = 1180, h = 820, only = 'share,smoothie,cafe,pizza'] = process.argv.slice(2)
 const want = only.split(',')
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out })
 const ok = (c, m) => console.log(c ? '✓' : '✗', m)
@@ -86,5 +86,29 @@ if (want.includes('cafe')) {
   await p.tap('[aria-label="다음 손님"]'); await p.sleep(600)
   await p.tap('.ctray [aria-label="쿠키"]'); await p.sleep(200); await p.tap('[aria-label="종"]'); await p.sleep(500)
   ok((await c()).served, '카페 5: 자유 주문은 무엇을 담아도 고마워한다')
+}
+if (want.includes('pizza')) {
+  // 다 구운 피자를 같이 먹는 화면에서: 네 조각 고르기 → 쓱 두 번 긋기 → 조각이 벌어진다 → 먹기
+  await p.js(`game.getState().edit(s=>{s.dishes=[...s.dishes,{id:'pz1',recipe:'pizza',colors:{sauce:'red',melt:'1'},layers:[],toppings:[{k:'tomato',x:140,y:180},{k:'mushroom',x:220,y:170},{k:'ham',x:270,y:230},{k:'corn',x:180,y:240}],lines:[],at:Date.now()}]});game.getState().go('home')`); await p.sleep(800)
+  await p.js("game.getState().go('cook','pz1')"); await p.until('!!document.querySelector(".cutpick")', 15000); await p.sleep(900)
+  ok(await p.js('document.querySelectorAll(".cutpick .btn").length===3'), '피자: 두·세·네 조각 고르기 단추가 있다')
+  await p.tap('.cutpick [aria-label="네 조각"]'); await p.sleep(500)
+  ok(await p.js('document.querySelectorAll(".serve .kline").length===4'), '피자: 네 조각을 고르면 칼금 미리 보기가 보인다')
+  await p.shot(w + '_pz1')
+  const c = await center('.servedish')
+  await p.tap(c); await p.sleep(400)
+  ok(await p.js('document.querySelectorAll(".serve .kline").length===4'), '피자: 자르기 전에 톡 누르면 먹지 않고 그어 보라고 한다')
+  await p.path([[c[0] - 120, c[1] - 40], [c[0], c[1]], [c[0] + 120, c[1] + 40]], 350); await p.sleep(500)
+  ok(await p.js('document.querySelectorAll(".serve .kcut").length===2 && document.querySelectorAll(".serve .kline").length===2'), '피자: 쓱 한 번 그으면 칼금 하나가 잘린다')
+  await p.path([[c[0] + 120, c[1] - 40], [c[0], c[1]], [c[0] - 120, c[1] + 40]], 350); await p.sleep(900)
+  ok(await p.js('document.querySelectorAll(".serve .slice").length===4 && !document.querySelector(".serve .kline")'), '피자: 두 번 그으면 네 조각으로 벌어진다')
+  await p.shot(w + '_pz2')
+  await p.tap(c); await p.sleep(1200)
+  ok(await p.js('!document.querySelector(".cutpick")'), '피자: 한 입 먹으면 조각 고르기 단추는 들어간다')
+  await p.shot(w + '_pz3')
+  // 다른 음식에는 나누기 단추가 없다
+  await p.js(`game.getState().edit(s=>{s.dishes=[...s.dishes,{id:'ck1',recipe:'cake',colors:{cream:'pink'},layers:[],toppings:[],lines:[],at:Date.now()}]});game.getState().go('home')`); await p.sleep(800)
+  await p.js("game.getState().go('cook','ck1')"); await p.until('!!document.querySelector(".serve")', 15000); await p.sleep(900)
+  ok(await p.js('!document.querySelector(".cutpick")'), '피자: 케이크에는 조각 고르기가 나오지 않는다')
 }
 await p.close()

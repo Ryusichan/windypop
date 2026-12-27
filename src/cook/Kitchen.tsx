@@ -14,6 +14,7 @@ import Share, { ShareCardArt } from './Share'
 import Smoothie, { SmoothieCardArt } from './Smoothie'
 import Bread, { BreadCardArt } from './Bread'
 import Cafe, { CafeCardArt } from './Cafe'
+import './serve.css'
 
 const at = (list: [string, number, number, string?][]) => list.map(([k, x, y, c]) => ({ k, x, y, c }))
 /** 메뉴판에 보여 줄 본보기 (이대로 만들 필요는 없다) */
@@ -77,7 +78,8 @@ export default function Kitchen() {
   if (extra) { const out = () => { setExtra(null); say('또 무엇을 만들까?', 'What next?') }; return extra === 'share' ? <Share back={out} /> : extra === 'bread' ? <Bread back={out} /> : extra === 'cafe' ? <Cafe back={out} /> : <Smoothie back={out} /> }
   if (served) return <Serve dish={served} count={en} again={() => { setServed(null); setPick(null); setDish(null); say('또 무엇을 만들까?', 'What next?') }} k={party} />
   if (!pick || !dish) return <div className="room full"><Wall /><RoomBar />
-    <div className="menu"><button className="card guestcard" aria-label="손님 과일 접시" onClick={() => { sfx.pop(); setGuest(true) }}><GuestCardArt /></button><button className="card guestcard" aria-label="간식 나누기" onClick={() => { sfx.pop(); setExtra('share') }}><ShareCardArt /></button><button className="card guestcard" aria-label="무지개 스무디" onClick={() => { sfx.pop(); setExtra('smoothie') }}><SmoothieCardArt /></button><button className="card guestcard" aria-label="반죽부터 피어나는 빵" onClick={() => { sfx.pop(); setExtra('bread') }}><BreadCardArt /></button><button className="card guestcard" aria-label="마을 작은 카페" onClick={() => { sfx.pop(); setExtra('cafe') }}><CafeCardArt /></button>{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${(en || top) && k === 'free' ? 'call' : ''} ${menu?.items[k] && !menus.includes(k) ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); if (menu?.items[k]) { setMenus((m) => (m.includes(k) ? m : [...m, k])); window.setTimeout(() => window.setTimeout(() => sayEn(menu.items[k]), talking()), 200) /* 요리 첫 단계의 안내가 끝난 뒤에 */ } else say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}</div></div>
+    <div className="menu"><button className="card guestcard" aria-label="손님 과일 접시" onClick={() => { sfx.pop(); setGuest(true) }}><GuestCardArt /></button><button className="card guestcard" aria-label="간식 나누기" onClick={() => { sfx.pop(); setExtra('share') }}><ShareCardArt /></button><button className="card guestcard" aria-label="무지개 스무디" onClick={() => { sfx.pop(); setExtra('smoothie') }}><SmoothieCardArt /></button><button className="card guestcard" aria-label="반죽부터 피어나는 빵" onClick={() => { sfx.pop(); setExtra('bread') }}><BreadCardArt /></button><button className="card guestcard" aria-label="마을 작은 카페" onClick={() => { sfx.pop(); setExtra('cafe') }}><CafeCardArt /></button>{Object.entries(RECIPES).map(([k, r]) => <button key={k} className={`card ${(en || top) && k === 'free' ? 'call' : ''} ${menu?.items[k] && !menus.includes(k) ? 'call' : ''}`} aria-label={r.name[0]} onClick={() => { sfx.pop(); if (menu?.items[k]) { setMenus((m) => (m.includes(k) ? m : [...m, k])); window.setTimeout(() => window.setTimeout(() => sayEn(menu.items[k]), talking()), 200) /* 요리 첫 단계의 안내가 끝난 뒤에 */ } else say(`${r.name[0]}! 만들어 보자!`, `${r.name[1]}!`); setPick(k); setI(0); setDish(blank(k)) }}><DishSvg d={sample(k)} /></button>)}
+</div></div>
 
   const steps = RECIPES[pick].steps, step = steps[i], S = STEPS[step.t] as unknown as ComponentType<StepProps<Step['t']>>
   const done = () => {
@@ -95,13 +97,42 @@ export default function Kitchen() {
   </div>
 }
 
+// ---------------------------------------------------------------- 피자 나누기 미리 보기 (v2 C04)
+// 다 구운 피자를 두·세·네 조각 가운데 골라 손가락으로 쓱 그어 자른다. 저장한 피자는 그대로 두고 보기만 나눈다.
+const PC = [200, 222] // 피자 가운데 (DishArt 자리)
+const pt = (a: number, r: number) => [PC[0] + Math.cos((a * Math.PI) / 180) * r, PC[1] + Math.sin((a * Math.PI) / 180) * r * 0.82]
+/** 조각 수마다: 한 번 그을 때 생기는 칼금(각도들), 조각 가장자리 각도 */
+const CUTS: Record<number, { strokes: number[][]; edges: number[] }> = {
+  2: { strokes: [[90, 270]], edges: [90, 270] },
+  3: { strokes: [[270], [30], [150]], edges: [270, 30, 150] },
+  4: { strokes: [[45, 225], [135, 315]], edges: [45, 135, 225, 315] },
+}
+/** 조각 하나의 자리 (가운데에서 바깥으로 넓게, 가장자리를 따라 30도마다 점) */
+const wedge = (a: number, b: number) => { const e = b > a ? b : b + 360, ps = [PC]; for (let t = a; t < e; t += 30) ps.push(pt(t, 260)); ps.push(pt(e, 260)); return 'M' + ps.map((q) => q.join(' ')).join('L') + 'Z' }
+const PIECE_KO = ['', '', '두', '세', '네']
+/** 조각 고르기 단추 그림: 피자에 칼금, 아래에 점 */
+const SliceIcon = ({ n }: { n: number }) => <svg viewBox="0 0 64 64"><circle cx="32" cy="28" r="22" fill="#f3c98d" /><circle cx="32" cy="28" r="17" fill="#e8574a" /><circle cx="32" cy="28" r="15" fill="#ffe08a" />{CUTS[n].edges.map((a) => <path key={a} d={`M32 28L${32 + Math.cos((a * Math.PI) / 180) * 23} ${28 + Math.sin((a * Math.PI) / 180) * 23}`} stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />)}{Array.from({ length: n }, (_, i) => <circle key={i} cx={32 + (i - (n - 1) / 2) * 10} cy="58" r="3.6" fill="#ff8fa8" />)}</svg>
+
 // ---------------------------------------------------------------- 같이 먹기
 const BITES = [[300, 150, 62], [96, 190, 60], [210, 300, 70], [250, 210, 80], [130, 260, 90], [200, 160, 130]]
 function Serve({ dish, again, k, count }: { dish: Dish; again: () => void; k: number; count?: boolean }) {
   const s = useGame((g) => g.s), [who, setWho] = useState(s.doll), [n, setN] = useState(0), [mood, setMood] = useState<Mood>('open'), t = useRef(0)
   const d = s.dolls.find((x) => x.id === who) ?? s.dolls[0]
+  // 피자 나누기: pieces 고른 조각 수(0 안 나눔), cuts 지금까지 그은 수, swipe 쓱 긋는 손가락
+  const pizza = dish.recipe === 'pizza', [pieces, setPieces] = useState(0), [cuts, setCuts] = useState(0), swipe = useRef<{ x: number; y: number; at: number } | null>(null), lastSwipe = useRef(0)
+  const need = pieces ? CUTS[pieces].strokes.length : 0, cutting = pieces > 0 && cuts < need, split = pieces > 0 && cuts >= need
   useEffect(() => () => clearTimeout(t.current), [])
+  useEffect(() => { if (pizza) { const id = window.setTimeout(() => say('피자를 몇 조각으로 나눌까? 골라 봐! 그냥 먹어도 돼.', 'How many pieces?'), 2600); return () => clearTimeout(id) } }, [])
+  const choose = (k: number) => { sfx.pop(); setPieces(k); setCuts(0); say(`${PIECE_KO[k]} 조각! 피자 위를 손가락으로 쓱 그어 봐.`, `${['', '', 'Two', 'Three', 'Four'][k]} pieces!`) }
+  const cutOnce = () => {
+    const c = cuts + 1; setCuts(c); sfx.cut()
+    if (c >= need) window.setTimeout(() => { sfx.yay(); say(`${PIECE_KO[pieces]} 조각이 됐어! 한 조각씩 나눠 먹자.`, `${['', '', 'Two', 'Three', 'Four'][pieces]} pieces! Let's share.`) }, 350)
+  }
+  const down = (e: React.PointerEvent) => { if (cutting) swipe.current = { x: e.clientX, y: e.clientY, at: Date.now() } }
+  const up = (e: React.PointerEvent) => { const w = swipe.current; swipe.current = null; if (!w || !cutting) return; if (Math.hypot(e.clientX - w.x, e.clientY - w.y) > 50) { lastSwipe.current = Date.now(); cutOnce() } }
   const eat = () => {
+    if (Date.now() - lastSwipe.current < 400) return // 쓱 그은 손가락이 떨어질 때 눌린 것으로 치지 않는다
+    if (cutting) return say('손가락으로 피자 위를 쓱 그어 봐!', 'Swipe to cut!')
     if (n >= BITES.length) return
     setN(n + 1); setMood('eat'); sfx.munch(); clearTimeout(t.current)
     if (count && n < 3) { sayEn(['One!', 'Two!', 'Three! Yummy!'][n]); t.current = window.setTimeout(() => setMood('joy'), 900); return } // 영어 모험 6일: 세 입까지 영어로 센다
@@ -114,11 +145,17 @@ function Serve({ dish, again, k, count }: { dish: Dish; again: () => void; k: nu
       <path d="M-600 40Q-300 140 0 40 250 130 500 40 750 130 1000 40 1300 140 1600 40" fill="none" stroke="#fff" strokeWidth="5" />{Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${-560 + i * 84} ${62 + Math.abs(Math.sin(i * 1.05)) * 24}h40l-20 46z`} fill={['#ff9fbc', '#9fd6f7', '#ffdf7e', '#9fe0c4'][i % 4]} />)}
       <g onClick={next} transform="translate(330 186) scale(.85)"><DollArt d={{ ...d, pose: mood === 'joy' && n >= BITES.length ? 'hooray' : 'stand' }} mood={mood} /></g>
       <path d="M-600 440H1600V1200H-600Z" fill="#fff" /><path d="M-600 440H1600V476H-600Z" fill="#ffd0dc" />{Array.from({ length: 20 }, (_, i) => <path key={i} d={`M${-600 + i * 120} 476h120q-60 60-120 0z`} fill="#ffd0dc" />)}
-      <g transform="translate(330 296) scale(.850)" onClick={eat} style={{ cursor: 'pointer' }}><defs><mask id="bites"><rect width="400" height="420" fill="#fff" />{BITES.slice(0, n).map(([x, y, r]) => <circle key={x + '.' + y} cx={x} cy={y} r={r} fill="#000" />)}</mask></defs>
-        <ellipse cx="200" cy="300" rx="170" ry="50" fill="#f2e9e2" /><g mask="url(#bites)"><DishArt d={dish} /></g><rect x="20" y="60" width="360" height="300" fill="#fff" opacity="0" /></g>
-      {n === 0 && <Hand x={510} y={470} d="tap" />}
+      <g className="servedish" transform="translate(330 296) scale(.850)" onClick={eat} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { swipe.current = null }} style={{ cursor: 'pointer', touchAction: 'none' }}><defs><mask id="bites"><rect width="400" height="420" fill="#fff" />{BITES.slice(0, n).map(([x, y, r]) => <circle key={x + '.' + y} cx={x} cy={y} r={r} fill="#000" />)}</mask>
+          {split && CUTS[pieces].edges.map((a, i, es) => <clipPath key={i} id={`slice${i}`}><path d={wedge(a, es[(i + 1) % es.length])} /></clipPath>)}</defs>
+        <ellipse cx="200" cy="300" rx="170" ry="50" fill="#f2e9e2" />
+        <g mask="url(#bites)">{split ? CUTS[pieces].edges.map((a, i, es) => { const b = es[(i + 1) % es.length], m = (a + (b > a ? b : b + 360)) / 2, [dx, dy] = pt(m, 14); return <g key={i} className="slice" style={{ ['--dx' as string]: `${dx - PC[0]}px`, ['--dy' as string]: `${dy - PC[1]}px` }}><g clipPath={`url(#slice${i})`}><DishArt d={dish} /></g></g> }) : <DishArt d={dish} />}</g>
+        {cutting && CUTS[pieces].strokes.map((st, j) => st.map((a) => { const [x, y] = pt(a, 176); return <path key={j + '.' + a} className={j < cuts ? 'kcut' : 'kline'} d={`M${PC[0]} ${PC[1]}L${x} ${y}`} /> }))}
+        <rect x="20" y="60" width="360" height="300" fill="#fff" opacity="0" /></g>
+      {n === 0 && !cutting && <Hand x={510} y={470} d="tap" />}
+      {cutting && <Hand x={470} y={430} d="right" />}
     </svg>
     <RoomBar />
+    {pizza && n === 0 && <div className="cutpick">{[2, 3, 4].map((k) => <Btn key={k} label={`${PIECE_KO[k]} 조각`} className={pieces === k ? 'on' : ''} onTap={() => choose(k)}><SliceIcon n={k} /></Btn>)}</div>}
     <div className="side"><Btn label="잔치 열기" className="big" onTap={() => go('party', dish.id)}><PartyIcon /></Btn><Btn label="또 만들기" className="big" onTap={again}><PotIcon /></Btn><Btn label="집에 가기" className="big" onTap={() => go('home')}><HomeIcon /></Btn></div>
   </div>
 }
