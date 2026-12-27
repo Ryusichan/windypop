@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import type { Block, Build, Pet } from '../core/types'
 import { Mover, type V3 } from '../core/mover'
 import { PetModel, newAct } from '../pets/PetModel'
-import { award, edit, keepPhoto, takeEntry, uid, upsert, useGame } from '../core/store'
+import { award, edit, keepPhoto, peekEntry, takeEntry, uid, upsert, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES } from '../core/colors'
 import { Light, Stage3D } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, Confetti, CopyIcon, DragCard, GiftIcon, HandIcon, NextIcon, PeekIcon, RoomBar, TrashIcon, TurnIcon, UndoIcon } from '../core/ui'
@@ -35,7 +35,7 @@ export default function Kingdom() {
   const [now, setNow] = useState<{ b: Build; play: boolean } | null>(() => { const play = !!arg?.startsWith('play:'), b = s.builds.find((x) => x.id === (play ? arg!.slice(5) : arg)); return b ? { b, play } : null })
   useEffect(() => { if (!now) say('어느 나라에 지어 볼까? 골라 봐!', 'Where shall we build?') }, [!now])
   // 집의 놀이 묶음에서 고른 놀이 (한 번만 읽는다): 묶음 이름표(free·plan·start) 또는 바로 열 놀이(pet·river·look)
-  const [first] = useState(takeEntry)
+  const [first] = useState(peekEntry); useEffect(() => { takeEntry() }, []) // 그린 뒤에 비운다
   const [tab, setTab] = useState<Tab>(() => (arg === 'plan' || arg === 'start' ? arg : first === 'plan' || first === 'start' ? first : 'free'))
   const [puzzle, setPuzzle] = useState(false)
   // 훅은 아래의 return 들보다 앞에 둔다. open·openLook 은 그려진 뒤에 불리므로 아래에 있어도 된다

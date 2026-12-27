@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableR
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Pet, PetHome, Worn } from '../core/types'
-import { award, edit, keepPhoto, takeEntry, useGame } from '../core/store'
+import { award, edit, keepPhoto, peekEntry, takeEntry, useGame } from '../core/store'
 import { COLORS, COLOR_NAMES, hex, shade } from '../core/colors'
 import { Puff, SPHERE, Stage3D, ease, mat } from '../core/three'
 import { Btn, CameraIcon, CheckIcon, DragCard, Hand, RoomBar, TrashIcon } from '../core/ui'
@@ -190,7 +190,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   const change = (f: (h: PetHome) => PetHome) => { edit((g) => { g.petHome = f(g.petHome) }); sfx.wear(); brain.stopTour(); setTouring(false); brain.cheer(0.9); award('room') }
   // ---- 휴식집 둘러보기 (D05): 놓은 물건을 친구가 차례로 찾아가 써 보고(방석에 눕기·장난감 놀이·천막에 쏙), 마지막엔 침대에서 쉰다
   // 집의 놀이 묶음에서 '발자국 따라가기'·'마음 읽기'를 골라 왔으면 바로 연다
-  const [first] = useState(takeEntry)
+  const [first] = useState(peekEntry); useEffect(() => { takeEntry() }, []) // 그린 뒤에 비운다
   const [touring, setTouring] = useState(false), [tracks, setTracks] = useState(first === 'tracks'), [mind, setMind] = useState(first === 'mind')
   const tour = () => {
     if (touring) return
