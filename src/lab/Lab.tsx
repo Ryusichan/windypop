@@ -14,6 +14,7 @@ import { Grow, Parcel, Look } from './Nature'
 import { Rain, Stream, Day, RainIcon, StreamIcon, DayIcon } from './Nature2'
 import { Feel, Turn, Calm } from './Heart'
 import { Clinic, Letter, Book, ClinicIcon, LetterIcon, BookIcon } from './Heart2'
+import { Door, DoorIcon } from './Door'
 import { ICON } from './icons'
 import './lab.css'
 
@@ -49,6 +50,7 @@ const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode
     { id: 'calm', name: '조용한 바람개비', ko: '바람개비를 천천히 돌려 봐. 쉬고 싶을 때 언제든.', en: 'A quiet pinwheel.', icon: ICON.pinwheel, play: Calm },
     { id: 'clinic', name: '작은 인형 병원', ko: '놀란 인형 친구를 도와줄까?', en: 'The little doll clinic.', icon: <ClinicIcon />, play: Clinic },
     { id: 'letter', name: '편지를 쓰는 우체국', ko: '친구에게 편지를 보내 보자!', en: 'Write a letter!', icon: <LetterIcon />, play: Letter },
+    { id: 'door', name: '문 앞에 온 친구', ko: '똑똑! 누가 놀러 왔을까?', en: 'Knock, knock!', icon: <DoorIcon />, play: Door },
     { id: 'book', name: '나의 마을 그림책', ko: '나만의 그림책을 만들어 보자!', en: 'Make your own picture book!', icon: <BookIcon />, play: Book },
   ] },
 ]
@@ -65,7 +67,7 @@ export default function Lab() {
     {Game ? <Game back={backToArea} /> : <>
       <img className="lbg" src={bg} alt="" draggable={false} />
       <RoomBar back={A ? () => { sfx.pop(); setArea(null) } : () => go('home')} />
-      <div className={`lmenu ${A ? 'games' : ''}`}>
+      <div className={`lmenu ${A ? 'games' : ''} ${A && A.games.length > 6 ? 'g7' : ''}`}>
         {A ? A.games.map((g) => <button key={g.id} type="button" className="card lcard" aria-label={g.name} onClick={() => { sfx.tap(); say(g.ko, g.en); setGame(g.id) }}>{g.icon}</button>)
           : AREAS.map((x, i) => <button key={x.id} type="button" className={`card lcard area ${x.id}`} aria-label={x.name} onClick={() => { sfx.tap(); say(x.ko, x.en); setArea(i) }}>{x.icon}</button>)}
       </div>

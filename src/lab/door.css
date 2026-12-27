@@ -1,0 +1,29 @@
+/* 마음 학교: 문 앞에 온 친구 (v2 F02) */
+.ldoor { --dh: min(58vh, 480px); }
+.ldoor .dframe { position: absolute; left: 34%; bottom: calc(15% + var(--sb)); height: var(--dh); aspect-ratio: 477 / 520; transform: translateX(-50%); touch-action: none; cursor: pointer; }
+.ldoor .dframe.knock { animation: dknock 1.2s ease-in-out 2; }
+@keyframes dknock { 0%, 30%, 100% { transform: translateX(-50%); } 8%, 22% { transform: translateX(-50%) rotate(-1.4deg); } 15% { transform: translateX(-50%) rotate(1.4deg); } }
+.ldoor .ddoor { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* 친구는 열린 문 안쪽 가운데에 선다 */
+.ldoor .dfriend { position: absolute; left: 52%; bottom: 7%; height: 84%; transform: translateX(-50%); pointer-events: none; animation: dcome .5s cubic-bezier(.3, 1.4, .5, 1) both; filter: drop-shadow(0 6px 6px #6a4a3033); }
+.ldoor .dfriend.animal { height: 52%; animation: dcome .5s cubic-bezier(.3, 1.4, .5, 1) both, dhop .7s ease-in-out .5s infinite alternate; }
+.ldoor .dfriend.bye { animation: dcome .4s both, dsway 1s ease-in-out .4s infinite alternate; }
+@keyframes dcome { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes dhop { to { transform: translateX(-50%) translateY(-10%); } }
+@keyframes dsway { from { transform: translateX(-50%) rotate(-3deg); } to { transform: translateX(-50%) rotate(3deg); } }
+.ldoor .dheld { position: absolute; left: 70%; bottom: 8%; width: 24%; aspect-ratio: 1; pointer-events: none; animation: dcome .4s both; }
+.ldoor .dheld img, .ldoor .dheld svg { width: 100%; height: 100%; object-fit: contain; }
+.ldoor .dhint { position: absolute; left: 30%; top: 46%; width: 40%; pointer-events: none; }
+/* 선물은 오른쪽 탁자 위에 놓여 있다 */
+.ldoor { --tw: min(36vw, 62vh); }
+.ldoor .dtable { position: absolute; right: calc(5% + var(--sr)); bottom: calc(8% + var(--sb)); width: var(--tw); pointer-events: none; }
+.ldoor .dgifts { position: absolute; right: calc(5% + var(--sr)); bottom: calc(8% + var(--sb) + var(--tw) * .36); width: var(--tw); display: flex; justify-content: center; gap: 4%; z-index: 10; background: none; box-shadow: none; border-radius: 0; padding: 0; grid-template-columns: none; }
+.ldoor .dgifts .card { width: clamp(64px, 12vmin, 110px); height: clamp(64px, 12vmin, 110px); padding: 6px; background: #fffaf2; }
+.ldoor .dgift { display: block; width: 100%; height: 100%; }
+.ldoor .dgift img, .ldoor .dgift svg { width: 100%; height: 100%; object-fit: contain; }
+/* 같이 공놀이: 공을 누르면 문 쪽으로 굴러갔다가 돌아온다 */
+.ldoor .dball { position: absolute; left: 62%; bottom: calc(12% + var(--sb)); width: clamp(64px, 12vmin, 100px); height: clamp(64px, 12vmin, 100px); padding: 0; border: 0; background: none; z-index: 10; }
+.ldoor .dball svg { width: 100%; height: 100%; animation: dbob 1s ease-in-out infinite alternate; }
+.ldoor .dball.go { animation: droll 1.2s ease-in-out both; }
+@keyframes dbob { to { transform: translateY(-8%); } }
+@keyframes droll { 45% { transform: translateX(-22vw) rotate(-540deg); } 55% { transform: translateX(-22vw) rotate(-560deg); } 100% { transform: none; } }
