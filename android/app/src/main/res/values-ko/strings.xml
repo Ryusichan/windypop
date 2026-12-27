@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- 한국어 기기에서 보이는 앱 이름 -->
+<resources>
+    <string name="app_name">윈디팝</string>
+    <string name="title_activity_main">윈디팝</string>
+</resources>
