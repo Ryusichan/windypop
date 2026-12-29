@@ -1,5 +1,6 @@
 // 색칠 공부 밑그림. 800×600. 겹치는 곳은 흰 바탕으로 가리고, 나중에 선만 뽑아낸다(PaperDesk).
 import type { ReactNode } from 'react'
+import { STORE } from '../core/native'
 
 const INK = '#9a7462'
 const C = ({ x, y, r, ry }: { x: number; y: number; r: number; ry?: number }) => <ellipse cx={x} cy={y} rx={r} ry={ry ?? r} />
@@ -61,9 +62,9 @@ export const PAGES: Record<string, { name: [string, string]; art: ReactNode }> =
     <g transform="translate(400 290) rotate(18)"><path d="M-70 130-130 200-120 80-74 40ZM70 130 130 200 120 80 74 40Z" strokeLinejoin="round" /><path d="M-40 160Q-60 230-20 220 0 280 20 220 60 230 40 160Z" strokeLinejoin="round" /><path d="M0-230C90-150 100 40 66 160H-66C-100 40-90-150 0-230Z" strokeLinejoin="round" /><path d="M-70-110Q0-84 70-110M-78 110Q0 136 78 110" fill="none" /><C x={0} y={-20} r={48} /><C x={0} y={-20} r={32} /><C x={0} y={76} r={18} /></g>
     {at(130, 150, 1, <><C x={0} y={0} r={62} /><path d="M-58-20Q-120 30-96 44-40 50 58-18 110-60 92-70 76-72 46-42" fill="none" /><C x={-16} y={-18} r={13} /><C x={18} y={22} r={10} /></>)}{at(680, 450, 1, <><C x={0} y={0} r={74} /><C x={-24} y={-20} r={18} /><C x={26} y={16} r={22} /><C x={-18} y={34} r={11} /></>)}{at(660, 130, 1.2, <Star />)}{at(120, 460, 1.2, <Star />, 14)}{at(560, 70, 0.7, <Star />)}{at(250, 70, 0.8, <Star />)}{at(250, 540, 0.8, <Star />)}</> },
 }
-/** 집에서만 쓰는 색칠 그림 (public/home/color, git 에 올리지 않는다; tools/home-color.py 가 만든다). 없으면 빈 목록 */
+/** 집에서만 쓰는 색칠 그림 (public/home/color; tools/home-color.py 가 만든다). 없으면 빈 목록. 남의 캐릭터라 스토어에 내는 빌드(STORE)에는 싣지 않는다 */
 let home: Promise<string[]> | null = null
-export const homePages = () => (home ??= fetch(import.meta.env.BASE_URL + 'home/color/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => (Array.isArray(l) ? l.map((f: string) => 'home:' + f) : [])).catch(() => []))
+export const homePages = () => (home ??= STORE ? Promise.resolve([]) : fetch(import.meta.env.BASE_URL + 'home/color/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => (Array.isArray(l) ? l.map((f: string) => 'home:' + f) : [])).catch(() => []))
 export const isHome = (k: string) => k.startsWith('home:')
 export const homeUrl = (k: string) => import.meta.env.BASE_URL + 'home/color/' + k.slice(5)
 /** 밑그림 한 장 */

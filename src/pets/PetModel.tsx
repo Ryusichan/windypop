@@ -7,6 +7,7 @@ import { hex, shade } from '../core/colors'
 import { Blob, SPHERE, ease, mat } from '../core/three'
 import { sfx } from '../core/sfx'
 import { GlbPet } from './GlbPet'
+import { STORE, NC_PETS } from '../core/native'
 
 /**
  * 동물 친구. 폭신한 인형처럼 둥근 조각으로 짓고, 자세는 숫자로 부드럽게 오간다.
@@ -28,6 +29,8 @@ export const KINDS: Record<string, Kind> = {
   mong: { glb: true, voice: 'squeak', name: '몽이', fur: '#fbf7f2', soft: '#ffffff', dark: '#9b9ba3', patch: '#9b9ba3', eye: '#2a2222', ear: 'bunny' },
   byeol: { glb: true, voice: 'twinkle', name: '별이', fur: '#f4c9d6', soft: '#f6dccb', dark: '#f28cb8', eye: '#2a2222', ear: 'unicorn' },
 }
+// 스토어에 내는 빌드: 비영리로만 쓸 수 있는 토끼 모델 셋은 싣지 않고, 같은 이름·같은 색의 둥근 조각 토끼로 그린다 (저장은 그대로)
+if (STORE) for (const id of NC_PETS) delete KINDS[id].glb
 /** 동물마다 우는 소리 */
 export const petVoice = (id: string) => { const k = KINDS[id]; sfx[k?.voice ?? (k?.cat ? 'meow' : 'bark')]() }
 
@@ -51,7 +54,7 @@ export function PetModel(p: Props) {
   return KINDS[p.kind]?.glb ? <GlbPet kind={p.kind} act={p.act} wear={p.wear} size={p.size} foam={p.foam} /> : <ToyPet {...p} />
 }
 function ToyPet({ kind, act, wear, size = 1, foam = 0 }: Props) {
-  const k = KINDS[kind] ?? KINDS.choco
+  const k = KINDS[kind] ?? KINDS.choco, bun = k.ear === 'bunny' || k.ear === 'lop', droop = k.ear === 'flop' || k.ear === 'lop', small = !!k.cat || bun
   const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), head = useRef<THREE.Group>(null), tail = useRef<THREE.Group>(null), tip = useRef<THREE.Group>(null), jaw = useRef<THREE.Mesh>(null), tongue = useRef<THREE.Mesh>(null)
   const ears = useRef<(THREE.Group | null)[]>([]), eyes = useRef<(THREE.Group | null)[]>([]), lids = useRef<(THREE.Mesh | null)[]>([]), legs = useRef<(THREE.Group | null)[]>([])
   const v = useRef({ p: P.stand.slice(), open: 1, t: Math.random() * 9, blink: 2 + Math.random() * 3, pat: 0, yaw: 0, nod: 0, wag: 0 })
@@ -88,7 +91,7 @@ function ToyPet({ kind, act, wear, size = 1, foam = 0 }: Props) {
       const w = k.cat ? Math.sin(t * (2 + s.wag * 3)) * (0.25 + s.wag * 0.3) : Math.sin(t * (6 + s.wag * 16)) * (0.12 + s.wag * 0.6)
       tail.current.rotation.set(-0.55 - (1 - up) * 1.2, 0, w); tip.current.rotation.set(k.cat ? 0.5 + Math.sin(t * 2.1) * 0.3 : 0.35, 0, w * 0.6)
     }
-    ears.current.forEach((e, i) => { if (e) { const o = i ? 1 : -1; e.rotation.z = o * (k.ear === 'flop' ? -0.35 - (walk ? Math.sin(t * f) * 0.2 : 0) + s.pat * 0.1 : -0.22 - s.pat * 0.4); e.rotation.x = k.ear === 'flop' ? 0 : -s.pat * 0.3 + (Math.sin(t * 1.3 + i) > 0.96 ? 0.25 : 0) } })
+    ears.current.forEach((e, i) => { if (e) { const o = i ? 1 : -1; e.rotation.z = o * (droop ? -0.35 - (walk ? Math.sin(t * f) * 0.2 : 0) + s.pat * 0.1 : -0.22 - s.pat * 0.4); e.rotation.x = droop ? 0 : -s.pat * 0.3 + (Math.sin(t * 1.3 + i) > 0.96 ? 0.25 : 0) } })
     legs.current.forEach((l, i) => {
       if (!l) return
       const hind = i > 1, fold = hind ? back : front, side = i % 2 ? 1 : -1, step = walk ? Math.sin(t * f + (hind ? Math.PI : 0) + (side > 0 ? Math.PI : 0)) * (run ? 0.85 : 0.5) : 0
@@ -97,7 +100,7 @@ function ToyPet({ kind, act, wear, size = 1, foam = 0 }: Props) {
     })
     const yawn = a.yawn ?? 0, chew = a.pose === 'eat' ? (Math.sin(t * 13) + 1) / 2 : 0
     if (jaw.current) jaw.current.scale.set(0.05 + yawn * 0.03, 0.004 + yawn * 0.075 + chew * 0.03, 0.03)
-    if (tongue.current) { const on = !k.cat && (a.pose === 'happy' || a.pose === 'run' || s.pat > 0.5); tongue.current.visible = on; tongue.current.scale.y = 0.055 + Math.sin(t * 9) * 0.008 }
+    if (tongue.current) { const on = !small && (a.pose === 'happy' || a.pose === 'run' || s.pat > 0.5); tongue.current.visible = on; tongue.current.scale.y = 0.055 + Math.sin(t * 9) * 0.008 }
   })
 
   // 옷이 바뀔 때만 다시 합친다
@@ -113,8 +116,8 @@ function ToyPet({ kind, act, wear, size = 1, foam = 0 }: Props) {
         {wear?.body && <BodyWear w={wear.body} />}
         {wear?.neck && <group position={[0, 0.13, 0.27]} rotation-x={0.5}><NeckWear w={wear.neck} /></group>}
         </Still><group ref={tail} position={[0, 0.1, -0.38]}>
-          {k.fluffy ? <Ball c={k.fur} p={[0, 0.16, 0]} s={[0.15, 0.19, 0.15]} /> : <mesh geometry={TAIL} material={mat(k.fur)} position-y={0.12} castShadow />}
-          <group ref={tip} position-y={0.24}>{!k.fluffy && <mesh geometry={TAIL} material={mat(k.cat ? k.dark : k.soft)} position-y={k.cat ? 0.12 : 0.04} scale={k.cat ? 1 : [0.95, 0.6, 0.95]} castShadow />}</group>
+          {bun ? <Ball c={k.soft} p={[0, 0.1, 0.02]} s={0.11} /> : k.fluffy ? <Ball c={k.fur} p={[0, 0.16, 0]} s={[0.15, 0.19, 0.15]} /> : <mesh geometry={TAIL} material={mat(k.fur)} position-y={0.12} castShadow />}
+          <group ref={tip} position-y={0.24}>{!k.fluffy && !bun && <mesh geometry={TAIL} material={mat(k.cat ? k.dark : k.soft)} position-y={k.cat ? 0.12 : 0.04} scale={k.cat ? 1 : [0.95, 0.6, 0.95]} castShadow />}</group>
         </group>
       </group>
       {[0, 1, 2, 3].map((i) => <group key={i} ref={(e) => { legs.current[i] = e }}><mesh geometry={LEG} material={mat(k.fur)} position-y={-0.08} castShadow /><Ball c={k.sock || k.soft === '#fbe6cf' ? k.soft : k.fur} p={[0, -0.185, 0.03]} s={[0.098, 0.062, 0.12]} /></group>)}
@@ -124,19 +127,21 @@ function ToyPet({ kind, act, wear, size = 1, foam = 0 }: Props) {
         {k.mask && <Ball c={k.soft} p={[0, -0.09, 0.085]} s={[0.27, 0.22, 0.262]} shadow={false} />}
         {k.stripes && [-0.1, 0, 0.1].map((x) => <mesh key={x} position={[x, 0.245 - Math.abs(x) * 0.3, 0.2]} rotation={[-0.7, 0, -x * 2]} material={mat(k.dark)}><capsuleGeometry args={[0.02, 0.08, 4, 8]} /></mesh>)}
         {!k.cat && k.ear === 'flop' && <Ball c={k.soft} p={[0, 0.1, 0.21]} s={[0.07, 0.17, 0.12]} shadow={false} />}
-        {/* 주둥이 */}
-        <Ball c={k.soft} p={[0, -0.105, 0.265]} s={k.cat ? [0.12, 0.08, 0.09] : [0.145, 0.105, 0.14]} shadow={false} />
-        <Ball c={k.cat ? '#f08a9c' : '#4a3430'} p={[0, k.cat ? -0.068 : -0.055, k.cat ? 0.352 : 0.398]} s={k.cat ? [0.028, 0.02, 0.02] : [0.046, 0.034, 0.03]} shadow={false} />
-        {[-1, 1].map((x) => <mesh key={x} geometry={MOUTH} material={mat('#6b4a3a')} position={[x * 0.034, k.cat ? -0.098 : -0.12, k.cat ? 0.347 : 0.393]} rotation-z={Math.PI} scale={k.cat ? 0.75 : 0.95} />)}
-        <mesh ref={jaw} userData={LIVE} geometry={SPHERE} material={mat('#c9525f')} position={[0, -0.165, k.cat ? 0.325 : 0.36]} scale={0.001} />
+        {bun && k.patch && <Ball c={k.patch} p={[0.15, 0.09, 0.19]} s={[0.15, 0.15, 0.13]} shadow={false} />}
+        {/* 주둥이 (고양이와 토끼는 작게) */}
+        <Ball c={k.soft} p={[0, -0.105, 0.265]} s={small ? [0.12, 0.08, 0.09] : [0.145, 0.105, 0.14]} shadow={false} />
+        <Ball c={small ? '#f08a9c' : '#4a3430'} p={[0, small ? -0.068 : -0.055, small ? 0.352 : 0.398]} s={small ? [0.028, 0.02, 0.02] : [0.046, 0.034, 0.03]} shadow={false} />
+        {[-1, 1].map((x) => <mesh key={x} geometry={MOUTH} material={mat('#6b4a3a')} position={[x * 0.034, small ? -0.098 : -0.12, small ? 0.347 : 0.393]} rotation-z={Math.PI} scale={small ? 0.75 : 0.95} />)}
+        <mesh ref={jaw} userData={LIVE} geometry={SPHERE} material={mat('#c9525f')} position={[0, -0.165, small ? 0.325 : 0.36]} scale={0.001} />
         <mesh ref={tongue} userData={LIVE} geometry={SPHERE} material={mat('#ff8fa3')} position={[0, -0.185, 0.375]} scale={[0.036, 0.055, 0.016]} visible={false} />
         {k.cat && [-1, 1].map((x) => [0.06, -0.02].map((y) => <mesh key={x + '.' + y} position={[x * 0.22, -0.1 + y, 0.28]} rotation={[0, 0, Math.PI / 2 + x * y * 2.4]} material={mat('#ffffff')}><capsuleGeometry args={[0.0055, 0.15, 3, 6]} /></mesh>))}
         {[-1, 1].map((x, i) => <group key={x} position={[x * 0.145, 0.0, 0.272]} rotation-y={x * 0.36}>
           <group ref={(e) => { eyes.current[i] = e }} userData={LIVE}><Ball c={k.eye} s={[0.06, 0.072, 0.03]} shadow={false} /><Ball c="#2e2226" p={[0, 0, 0.012]} s={[0.044, 0.056, 0.026]} shadow={false} /><mesh geometry={SPHERE} position={[0.02, 0.026, 0.036]} scale={[0.018, 0.02, 0.008]}><meshBasicMaterial color="#fff" /></mesh><mesh geometry={SPHERE} position={[-0.018, -0.024, 0.037]} scale={0.0085}><meshBasicMaterial color="#fff" /></mesh></group>
           <mesh ref={(e) => { lids.current[i] = e }} userData={LIVE} geometry={LID} material={mat('#5b3d33')} position={[0, 0.02, 0.026]} visible={false} />
           <Ball c="#ff9fa6" p={[x * 0.085, -0.095, -0.03]} s={[0.05, 0.03, 0.014]} shadow={false} /></group>)}
-        {[-1, 1].map((x, i) => <group key={x} userData={LIVE} ref={(e) => { ears.current[i] = e }} position={k.ear === 'flop' ? [x * 0.3, 0.16, 0] : [x * 0.2, 0.25, 0.0]}>
-          {k.ear === 'flop' ? <mesh geometry={EAR_FLOP} material={mat(k.dark)} position={[x * 0.03, -0.13, 0.02]} scale={[1, 1.1, 0.55]} castShadow />
+        {[-1, 1].map((x, i) => <group key={x} userData={LIVE} ref={(e) => { ears.current[i] = e }} position={droop ? [x * 0.3, 0.16, 0] : bun ? [x * 0.13, 0.27, -0.02] : [x * 0.2, 0.25, 0.0]}>
+          {droop ? <mesh geometry={EAR_FLOP} material={mat(k.dark)} position={k.ear === 'lop' ? [x * 0.05, -0.25, 0.05] : [x * 0.03, -0.13, 0.02]} scale={k.ear === 'lop' ? [1.1, 2, 0.5] : [1, 1.1, 0.55]} castShadow />
+            : bun ? <><mesh geometry={EAR_FLOP} material={mat(k.patch && x > 0 ? k.patch : k.fur)} position-y={0.2} scale={[0.85, 1.5, 0.45]} castShadow /><mesh geometry={EAR_FLOP} material={mat('#ffb9c4')} position={[0, 0.2, 0.03]} scale={[0.5, 1.2, 0.2]} /></>
             : <><mesh geometry={CONE} material={mat(k.ear === 'cat' ? k.fur : k.fur)} position-y={0.06} scale={k.ear === 'cat' ? [1.05, 1, 0.5] : [0.85, 0.8, 0.6]} castShadow /><mesh geometry={CONE} material={mat('#ffb9c4')} position={[0, 0.045, 0.034]} scale={k.ear === 'cat' ? [0.66, 0.7, 0.32] : [0.5, 0.55, 0.36]} /></>}</group>)}
         {wear?.hat && <group position={[0, 0.29, 0.02]}><HatWear w={wear.hat} /></group>}</Still>
       </group>

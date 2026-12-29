@@ -5,6 +5,11 @@
 import { Capacitor } from '@capacitor/core'
 
 export const NATIVE = Capacitor.isNativePlatform()
+/** 스토어에 내는 빌드 (`npm run build:store`, `.env.store`). 남의 캐릭터 색칠 도안과 비영리 전용 토끼 모델을 싣지 않는다.
+ *  개발 때는 주소 끝에 ?store=1 을 붙여 같은 모습을 본다. 평소 빌드(아이가 노는 주소)는 그대로다 */
+export const STORE = import.meta.env.VITE_STORE === '1' || (import.meta.env.DEV && typeof location !== 'undefined' && /[?&]store=1/.test(location.search))
+/** 비영리로만 쓸 수 있는 모델(CC BY-NC)을 쓰는 친구들. 파일은 vite.config.ts 의 STORE_OUT 과 맞춘다 */
+export const NC_PETS = ['moka', 'bam', 'mong']
 export const ANDROID = NATIVE && Capacitor.getPlatform() === 'android'
 
 // 부품을 약속(promise)으로 그대로 돌려주면 안 된다: 부품에 then 이 있는지 물어보다가 "then() 은 없다"는 오류가 난다. 상자에 담아 준다

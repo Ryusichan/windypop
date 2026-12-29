@@ -7,7 +7,8 @@
     "dev": "vite --port 5190",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5191",
-    "app": "npm run build && cap sync",
+    "build:store": "tsc --noEmit && vite build --mode store",
+    "app": "npm run build:store && cap sync",
     "app:android": "npm run app && cd android && .\\gradlew.bat assembleDebug --no-daemon",
     "app:icons": "python tools/app-icons.py"
   },
