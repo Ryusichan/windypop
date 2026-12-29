@@ -24,7 +24,8 @@ for (const k of Object.keys(R)) {
 }
 // 그림을 눌러 바로 들어가기
 const into = async (k, label, room, test, name) => {
-  await openSpace(k); await p.sleep(500); await p.tap(`.spcard[aria-label="${label}"]`)
+  // 무거운 방에서 막 돌아오면 카드가 늦게 뜬다. 뜰 때까지 기다린다
+  await openSpace(k); await p.until(`!!document.querySelector('.spcard[aria-label="${label}"]')`, 8000); await p.sleep(500); await p.tap(`.spcard[aria-label="${label}"]`)
   ok(`${name}: ${room} 이 열린다`, await p.until(`game.getState().room==='${room}'`, 4000))
   if (test) ok(`${name}: 그 놀이가 바로 열린다`, await p.until(test, 15000))
   ok(`${name}: 다 읽은 뒤 entry 가 비었다`, !(await p.js('game.getState().entry')))
