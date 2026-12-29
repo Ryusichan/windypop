@@ -4,8 +4,8 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'no
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
-/** 스토어에 내는 빌드(--mode store)에서 싣지 않는 것: 남의 캐릭터 색칠 도안, 비영리 전용(CC BY-NC) 토끼 모델 셋. 출처는 docs/소스와라이선스.md */
-const STORE_OUT = ['dist/home/color', 'dist/pets/rabbit.glb', 'dist/pets/lop.glb', 'dist/pets/baby.glb']
+/** 스토어에 내는 빌드(--mode store)에서 싣지 않는 것: 남의 캐릭터 색칠 도안. 출처는 docs/소스와라이선스.md */
+const STORE_OUT = ['dist/home/color']
 const storeOnly = (on: boolean): Plugin => ({
   name: 'store-only', apply: 'build',
   closeBundle() {
@@ -14,7 +14,7 @@ const storeOnly = (on: boolean): Plugin => ({
     // 빠졌는지 한 번 더 본다. 남아 있으면 빌드를 멈춘다 (스토어에 올라가면 안 되는 것)
     const left = STORE_OUT.filter((f) => existsSync(f))
     if (left.length) throw new Error('스토어 빌드에 남으면 안 되는 파일: ' + left.join(', '))
-    console.log('\n스토어 빌드: 색칠 도안과 비영리 토끼 모델을 뺐다')
+    console.log('\n스토어 빌드: 색칠 도안을 뺐다')
   },
 })
 

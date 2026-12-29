@@ -25,6 +25,7 @@ export interface Model {
   /** 자세 → 움직임 이름(끝부분), 빠르기 */ clips: Partial<Record<Pose, [string, number]>>
   /** 움직임이 없는 자세를 뼈를 굽혀 만든다: 들어 올리기(동물 크기 기준), 뼈 이름 → 더할 회전 */
   bend?: Partial<Record<Pose, { lift?: number; b: Record<string, V3> }>>
+  /** 한 번만 하고 끝 자세로 머무는 자세 (앉기처럼. 되풀이하면 자꾸 다시 앉는다) */ hold?: Pose[]
   /** 먹을 때 고개를 까딱 (먹는 움직임이 없을 때) */ chew?: { bone: string; axis: 0 | 1 | 2; amp: number }
   /** 걷는 움직임이 없으면 깡총 뛰며 다닌다 */ hop?: boolean
   /** 얼굴: smooth = 표정 부품 바꿔 끼우기, squash = 눈 뼈를 눌러 감기 */ face: 'smooth' | 'squash'
@@ -38,20 +39,16 @@ const SMOOTH = (pick: number): Model => ({
   clips: { stand: ['idle', 1], walk: ['walk', 1], run: ['run', 1], sit: ['sit', 1], lie: ['lie', 1], sleep: ['lie', 0.35], eat: ['eat', 1], shake: ['emote-no', 2], happy: ['cheer', 1], beg: ['wave', 1], stretch: ['emote-yes', 1] },
   hat: { at: [0, 0.32, 0.03], s: 1 }, neck: { at: [0, 0.03, 0.04], s: 0.92, r: [0.35, 0, 0] }, coat: { at: [0, 0.03, -0.04], s: [0.87, 0.84, 0.79] },
 })
-const RABBIT = (url: string, o: Partial<Model> = {}): Model => ({
-  url, fit: 0.82, face: 'squash', eyes: ['eye_L', 'eye_R'], head: 'head_', body: 'chest_', tails: ['tail_01', 'tail02'], wag: 1, look: { yaw: 1, nod: 0 },
-  clips: { stand: ['Rabbit_idle', 1], walk: ['Rabbit_walk', 1], run: ['Rabbit_run', 1], sit: ['Rabbit_idle', 1], lie: ['Rabbit_sleep', 0.6], sleep: ['Rabbit_sleep', 0.5], eat: ['Rabbit_eat', 1], shake: ['Rabbit_wash', 1.4], happy: ['Rabbit_jump', 1], beg: ['Rabbit_wash', 1], stretch: ['Rabbit_lookaround', 1] },
-  hat: { at: [0, 0.2, 0], s: 0.8 }, neck: { at: [0, -0.06, 0.06], s: 0.7, r: [0.35, 0, 0] }, coat: { at: [0, 0, -0.08], s: [0.7, 0.68, 0.7] }, ...o,
+/** 윈디팝 토끼 셋 (보호자가 준 새 모델, 2026-12-29. 뼈 이름과 움직임 22가지가 셋 다 같다). 키는 귀까지 잰 것 */
+const BUNNY = (url: string, fit: number, o: Partial<Model> = {}): Model => ({
+  url, fit, face: 'squash', eyes: ['eye_L', 'eye_R'], head: 'head', body: 'body', tails: ['tail'], wag: 1, look: { yaw: 1, nod: 0 },
+  clips: { stand: ['idle', 1], walk: ['walk', 1], run: ['run', 1], sit: ['sit', 1], lie: ['down', 1], sleep: ['sleep', 1], eat: ['eat', 1], shake: ['shake', 1], happy: ['happy', 1], beg: ['stand', 1], stretch: ['look_around', 1] },
+  hold: ['sit', 'lie', 'beg'],
+  hat: { at: [0, 0.27, 0], s: 1 }, neck: { at: [0, -0.05, 0.08], s: 0.9, r: [0.35, 0, 0] }, coat: { at: [0, 0, -0.08], s: [0.9, 0.86, 0.9] }, ...o,
 })
 export const MODELS: Record<string, Model> = {
   cookie: SMOOTH(0), somi: SMOOTH(1), danpung: SMOOTH(2),
-  moka: RABBIT('pets/rabbit.glb'),
-  bam: RABBIT('pets/lop.glb', { chew: { bone: 'head_', axis: 0, amp: 0.12 }, bend: { eat: { b: { head_: [0.5, 0, 0] } } } }),
-  mong: RABBIT('pets/baby.glb', {
-    eyes: ['cc_eye_up_l', 'cc_eye_up_r', 'cc_eye_down_l', 'cc_eye_down_r'], head: 'headx_', body: 'spine_01x_', tails: ['c_tail_00x_'], hop: true, chew: { bone: 'headx_', axis: 0, amp: 0.12 },
-    clips: { stand: ['idle', 1], sit: ['idle', 1], lie: ['sleep', 0.6], sleep: ['sleep', 0.5], shake: ['wash', 1.4], beg: ['wash', 1], stretch: ['lookaround', 1], happy: ['lookaround', 1.5] },
-    bend: { eat: { b: { headx_: [0.5, 0, 0] } } },
-  }),
+  moka: BUNNY('pets/moka.glb', 1.25), bam: BUNNY('pets/bam.glb', 0.95), mong: BUNNY('pets/mong.glb', 0.84),
   byeol: {
     url: 'pets/unicorn.glb', fit: 1.25, face: 'squash', eyes: ['EyeL001_', 'EyeR001_', 'EyeL002_', 'EyeR002_', 'EyeL003_', 'EyeR003_'], head: 'HEADBONE_', body: 'Body001_', tails: ['Tail001_', 'Tail007_', 'Tail002_'], wag: 2, look: { yaw: 2, nod: 0 },
     clips: { stand: ['PoseLib', 1], walk: ['Walking_01', 1.6], run: ['RUNFIN', 1.4], happy: ['FinAction(Run&UP)', 1], sit: ['PoseLib', 1], lie: ['PoseLib', 1], sleep: ['PoseLib', 1], eat: ['PoseLib', 1], beg: ['PoseLib', 1], stretch: ['PoseLib', 1], shake: ['PoseLib', 1] },
@@ -133,7 +130,7 @@ function One({ kind, m: spec, act, wear, size = 1, foam = 0 }: { kind: string; m
     // 자세가 바뀌면 부드럽게 다음 움직임으로 (없으면 가만히 선 움직임)
     if (now.current.pose !== a.pose) {
       const [name, speed] = spec.clips[a.pose] ?? spec.clips.stand ?? ['idle', 1], clip = m.clips.find((c) => c.name === name || c.name.endsWith('|' + name))
-      if (clip) { const next = mix.clipAction(clip); next.timeScale = speed; if (next !== now.current.a) { next.reset().fadeIn(0.25).play(); now.current.a?.fadeOut(0.25) } now.current.a = next }
+      if (clip) { const next = mix.clipAction(clip), once = !!spec.hold?.includes(a.pose); next.timeScale = speed; next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = once; if (next !== now.current.a) { next.reset().fadeIn(0.25).play(); now.current.a?.fadeOut(0.25) } now.current.a = next }
       now.current.pose = a.pose
     }
     // 움직임이 건드리지 않는 뼈는 그대로 남으니, 덧붙이기 전에 처음 자리로 돌려 둔다

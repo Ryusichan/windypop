@@ -7,7 +7,6 @@ import { hex, shade } from '../core/colors'
 import { Blob, SPHERE, ease, mat } from '../core/three'
 import { sfx } from '../core/sfx'
 import { GlbPet } from './GlbPet'
-import { STORE, NC_PETS } from '../core/native'
 
 /**
  * 동물 친구. 폭신한 인형처럼 둥근 조각으로 짓고, 자세는 숫자로 부드럽게 오간다.
@@ -24,13 +23,11 @@ export const KINDS: Record<string, Kind> = {
   cookie: { glb: true, name: '쿠키', fur: '#eba55c', soft: '#fff4e4', dark: '#c98545', eye: '#3a2a26', ear: 'flop' },
   somi: { glb: true, voice: 'squeak', name: '솜이', fur: '#f8f3ef', soft: '#ffffff', dark: '#f4a9bd', eye: '#3a2a26', ear: 'bunny' },
   danpung: { glb: true, voice: 'yip', name: '단풍', fur: '#f28038', soft: '#fff5ea', dark: '#3b2c2c', eye: '#3a2a26', ear: 'fox' },
-  moka: { glb: true, voice: 'squeak', name: '모카', fur: '#fbf7f2', soft: '#ffffff', dark: '#d9a878', patch: '#d9a878', eye: '#2a2222', ear: 'bunny' },
+  moka: { glb: true, voice: 'squeak', name: '모카', fur: '#e9b98c', soft: '#fff1e0', dark: '#c98f62', eye: '#2a2222', ear: 'bunny' },
   bam: { glb: true, voice: 'squeak', name: '밤이', fur: '#c48a66', soft: '#fff4ec', dark: '#9c6a4c', eye: '#5a4038', ear: 'lop' },
-  mong: { glb: true, voice: 'squeak', name: '몽이', fur: '#fbf7f2', soft: '#ffffff', dark: '#9b9ba3', patch: '#9b9ba3', eye: '#2a2222', ear: 'bunny' },
+  mong: { glb: true, voice: 'squeak', name: '몽이', fur: '#fbf4ea', soft: '#ffffff', dark: '#e8cdb6', eye: '#2a2222', ear: 'bunny' },
   byeol: { glb: true, voice: 'twinkle', name: '별이', fur: '#f4c9d6', soft: '#f6dccb', dark: '#f28cb8', eye: '#2a2222', ear: 'unicorn' },
 }
-// 스토어에 내는 빌드: 비영리로만 쓸 수 있는 토끼 모델 셋은 싣지 않고, 같은 이름·같은 색의 둥근 조각 토끼로 그린다 (저장은 그대로)
-if (STORE) for (const id of NC_PETS) delete KINDS[id].glb
 /** 동물마다 우는 소리 */
 export const petVoice = (id: string) => { const k = KINDS[id]; sfx[k?.voice ?? (k?.cat ? 'meow' : 'bark')]() }
 
