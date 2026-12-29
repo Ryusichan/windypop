@@ -5,8 +5,8 @@
 //  - 빨리 감기는 진짜 시간이 아니라고 말해 준다 (시계 단추에도 빨리 감기 표시).
 //  - 노는 동안만 남는다 (만든 작품이 아니라 실험이라 저장하지 않는다).
 import { useEffect, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react'
-import { Btn, Confetti, RoomBar } from '../core/ui'
-import { say, sayEn } from '../core/voice'
+import { Btn, RoomBar } from '../core/ui'
+import { say, sayEnMore } from '../core/voice'
 import { sfx } from '../core/sfx'
 import bg from '../english/scene/l3-garden-bg.webp'
 import './pots.css'
@@ -28,7 +28,7 @@ const stemH = (p: Pot) => { const a = Math.floor(p.g), b = Math.min(4, a + 1), k
 
 export default function Pots({ back }: { back: () => void }) {
   const [pots, setPots] = useState(fresh), [tool, setTool] = useState<Tool | null>(null), [pred, setPred] = useState(-1), [round, setRound] = useState(0)
-  const [night, setNight] = useState(0), [party, setParty] = useState(0), [done, setDone] = useState(false), [pour, setPour] = useState(-1), [grew, setGrew] = useState<number[]>([])
+  const [night, setNight] = useState(0), [done, setDone] = useState(false), [pour, setPour] = useState(-1), [grew, setGrew] = useState<number[]>([])
   const [fly, setFly] = useState<{ t: Tool; x: number; y: number } | null>(null)
   const st = useRef({ pots, pred, round, done, busy: false, said: new Set<string>() }); Object.assign(st.current, { pots, pred, round, done }) // 같은 상자를 고쳐 쓴다 (새로 만들면 기다리는 일이 옛 상자를 고친다)
   const tapAt = useRef<[number, number] | null>(null), potEl = useRef<(HTMLDivElement | null)[]>([]), timers = useRef<number[]>([]), drag = useRef<{ t: Tool; x: number; y: number; moved: boolean; over: number; tick: number } | null>(null)
@@ -39,7 +39,7 @@ export default function Pots({ back }: { back: () => void }) {
   }, [])
   const planted = pots[0].seed && pots[1].seed
   /** 처음 한 번만 영어 한 줄 (한국어 말이 끝난 뒤) */
-  const once = (k: string, ko: string, koEn: string, en: string) => { if (st.current.said.has(k)) return say(ko, koEn); st.current.said.add(k); say(ko, koEn, () => sayEn(en)) }
+  const once = (k: string, ko: string, koEn: string, en: string) => { if (st.current.said.has(k)) return say(ko, koEn); st.current.said.add(k); say(ko, koEn, () => sayEnMore(en)) }
   const set = (i: number, f: (p: Pot) => Pot) => { const n = st.current.pots.map((p, j) => (j === i ? f(p) : p)); st.current.pots = n; setPots(n); return n }
 
   /** 도구를 화분 i 에 쓴다 */
@@ -51,7 +51,7 @@ export default function Pots({ back }: { back: () => void }) {
       sfx.put(); const n = set(i, (q) => ({ ...q, seed: true }))
       if (n[0].seed && n[1].seed) {
         setTool(null)
-        return say('씨앗을 다 심었어! 물을 주고 시계를 눌러 봐. 진짜 식물은 여러 날 걸리는데, 여기서는 빨리 보여 줄게.', 'All planted! Water them and tap the clock.', () => { sayEn('Plant a seed.'); later(() => say(...HINT[Math.min(st.current.round, HINT.length - 1)]), 2200) })
+        return say('씨앗을 다 심었어! 물을 주고 시계를 눌러 봐. 진짜 식물은 여러 날 걸리는데, 여기서는 빨리 보여 줄게.', 'All planted! Water them and tap the clock.', () => { sayEnMore('Plant a seed.'); later(() => say(...HINT[Math.min(st.current.round, HINT.length - 1)]), 2200) })
       }
       return once('seed', '콕! 씨앗을 심었어. 다른 화분에도 심어 줘.', 'We planted a seed!', 'Plant a seed.')
     }
@@ -96,8 +96,8 @@ export default function Pots({ back }: { back: () => void }) {
       if (c.pred >= 0 && Math.abs(d) >= 0.01) { ko = (c.pred === big ? '생각한 대로야! ' : '와, 생각과 달랐네! ') + ko; setPred(-1) }
       const bloom = n.findIndex((p, i) => p.g >= 4 && old[i].g < 4)
       if (n[0].g >= 4 && n[1].g >= 4) {
-        c.done = true; setDone(true); setParty((k) => k + 1); sfx.yay()
-        return once('flower' + c.round, '두 화분 모두 꽃이 피었어! 새로 심어서 다르게 해 볼까?', 'Both pots have flowers!', 'I see a flower.')
+        c.done = true; setDone(true); sfx.yay() // 색종이 대신 활짝 핀 두 꽃이 결과다
+        return once('flower' + c.round, '두 화분 모두 꽃이 피었어! 진짜 꽃은 종류마다 좋아하는 물과 햇빛이 달라. 새로 심어서 다르게 해 볼까?', 'Both pots have flowers! Real flowers each like different water and sun.', 'I see a flower.')
       }
       if (bloom >= 0) return once('flower' + c.round, `${ko} ${NAME[bloom]}에 꽃이 피었어!`, `${en} A flower!`, 'I see a flower.')
       say(ko, en)
@@ -137,7 +137,6 @@ export default function Pots({ back }: { back: () => void }) {
   return <div className="pots">
     <img className="pbg" src={bg} alt="" draggable={false} />
     <RoomBar back={back} />
-    <Confetti k={party} />
     <div className="pstand" aria-hidden><i /><b /><b /></div>
     {pots.map((p, i) => <div key={i} ref={(el) => { potEl.current[i] = el }} className={`ppot p${i} ${grew.includes(i) ? 'grew' : ''} ${pour === i ? 'wet' : ''}`}>
       <button type="button" className="ptap" aria-label={NAME[i] + (p.seed ? '' : ' (빈 화분)')} onPointerDown={(e) => { tapAt.current = [e.clientX, e.clientY] }}

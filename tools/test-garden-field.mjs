@@ -45,7 +45,7 @@ await ok('또 찍으면 "벌써 도감에 있어" (두 번 들어가지 않음)'
 await p.tap('.fcard [aria-label="닫기"]'); await p.sleep(300)
 // 4. 저녁
 await p.tap('[aria-label="저녁으로 바꾸기"]'); await p.sleep(900)
-await ok('저녁: 달팽이·토끼가 나오고 나비는 쉬러 간다', await p.js("!document.querySelector('.fthing[aria-label=\"달팽이 살펴보기\"]').classList.contains('gone') && document.querySelector('.fthing[aria-label=\"나비 살펴보기\"]').classList.contains('gone')") && await heard('저녁에 나오는 친구', 3000))
+await ok('저녁: 달팽이·토끼가 나오고 나비는 쉬러 간다', await p.js("!document.querySelector('.fthing[aria-label=\"달팽이 살펴보기\"]').classList.contains('gone') && document.querySelector('.fthing[aria-label=\"나비 살펴보기\"]').classList.contains('gone')") && await heard('오늘 저녁 이 정원에는', 3000))
 await ok('저녁의 물건도 화면 안', await inView('.fthing:not(.gone)')); await shot('eve')
 await lensTo('달팽이')
 await ok('달팽이: 더듬이 끝에 눈', await p.until("window.field.show==='snail'", 3000) && await heard('더듬이', 4000))
@@ -62,7 +62,7 @@ await ok('나무라는 말이 한 번도 없다', !(await p.js("caps.some(c=>/�
 // 6. 새로 열어도 남아 있다
 await p.sleep(1200); await p.js('location.reload()'); await p.sleep(1500)
 await p.until('!!window.game && game.getState().ready', 60000)
-await ok('다시 열어도 도감이 그대로 (저장 21판)', (await saved()) === '["butterfly","ladybug","leaf"]' && (await p.js('game.getState().s.v')) === 21)
+await ok('다시 열어도 도감이 그대로 (21판에서 생긴 칸)', (await saved()) === '["butterfly","ladybug","leaf"]' && (await p.js('game.getState().s.v')) >= 21)
 await p.js("game.setState({room:'garden',arg:undefined,entry:'field'})"); await p.until('!!window.field', 9000); await p.sleep(500)
 await ok('도감 단추의 수가 3', (await p.js("document.querySelector('.fbookb i').textContent")) === '3')
 await p.tap('.bar [aria-label="뒤로"]')

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode } from 'react'
 import { Btn, BackIcon, CameraIcon, Confetti, RoomBar } from '../core/ui'
 import { edit, useGame } from '../core/store'
-import { say, sayEn } from '../core/voice'
+import { say, sayEnMore } from '../core/voice'
 import { sfx } from '../core/sfx'
 import bg from '../english/scene/l3-garden-bg.webp'
 import butterflyPic from '../english/word/butterfly.webp'
@@ -67,7 +67,7 @@ export default function Field({ back }: { back: () => void }) {
   const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
   const here = THINGS.filter((t) => t.when === 'both' || t.when === (eve ? 'eve' : 'day'))
   useEffect(() => {
-    later(() => say('돋보기를 끌어서 정원을 살펴보자! 작은 친구들이 숨어 있어.', "Let's look around the garden with the magnifier!", () => sayEn('Look at the tree.')), 400)
+    later(() => say('돋보기를 끌어서 정원을 살펴보자! 작은 친구들이 숨어 있어.', "Let's look around the garden with the magnifier!", () => sayEnMore('Look at the tree.')), 400)
     return () => { timers.current.forEach(clearTimeout); clearTimeout(dwell.current.t); clearTimeout(idle.current) }
   }, [])
   // 한참 가만히 있으면 아직 안 본 것 하나가 살짝 반짝인다 (말 없이)
@@ -78,7 +78,7 @@ export default function Field({ back }: { back: () => void }) {
   const look = (id: string) => {
     const t = byId(id); setShow(id); setNear(null); sfx.twinkle(); poke()
     if (!seen.includes(id)) setSeen((s) => [...s, id])
-    say(`${t.ko}! ${t.fact}`, `A ${t.en}!`, () => sayEn(id === 'leaf' ? 'A leaf.' : `I see a ${t.en}.`))
+    say(`${t.ko}! ${t.fact}`, `A ${t.en}!`, () => sayEnMore(id === 'leaf' ? 'A leaf.' : `I see a ${t.en}.`))
   }
   const keep = () => {
     const t = byId(show!)
@@ -110,7 +110,8 @@ export default function Field({ back }: { back: () => void }) {
   const lensUp = () => { grab.current = null; clearTimeout(dwell.current.t); dwell.current = { id: null, t: 0 }; setNear(null) }
   /** 톡 눌러도: 돋보기가 날아가서 살펴본다 */
   const tapThing = (t: Thing) => { if (show || book) return; setLens({ x: t.x, y: t.y }); setNear(t.id); later(() => look(t.id), 450) }
-  const toggleTime = () => { const e = !eve; setEve(e); setShow(null); sfx[e ? 'pop' : 'twinkle'](); say(e ? '해가 졌어. 저녁에 나오는 친구가 있을까?' : '아침이야! 낮에 나오는 친구를 찾아보자.', e ? "It's evening. Who comes out?" : "It's daytime!") }
+  // 낮·저녁 말은 '오늘 이 정원에서 본 것'으로 한다 (그 동물이 늘 그렇다는 규칙처럼 들리지 않게)
+  const toggleTime = () => { const e = !eve; setEve(e); setShow(null); sfx[e ? 'pop' : 'twinkle'](); say(e ? '해가 졌어. 오늘 저녁 이 정원에는 누가 나와 있을까?' : '아침이야! 오늘 낮 이 정원에는 누가 있을까?', e ? "It's evening. Who is in this garden now?" : "It's daytime! Who is in this garden now?") }
   const shown = show ? byId(show) : null
 
   if (import.meta.env.DEV) (window as unknown as { field: unknown }).field = { eve, show, near, book, seen: seen.length, lens }
