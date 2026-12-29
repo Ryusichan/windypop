@@ -61,14 +61,15 @@ const WearArt = ({ id, c }: { id: string; c: string }) => {
 
 // ---------------------------------------------------------------- 놀이 목록
 /** 친해지면 저절로 생긴다 (뽑기 아님) */
-const TOYS: [Mode, string, string, number][] = [['ball', '공놀이! 던질 곳을 눌러 봐.', "Let's play ball!", 0], ['hide', '숨바꼭질! 눈 감고, 하나, 둘, 셋!', 'Hide and seek!', 0], ['wand', '깃털을 살랑살랑 움직여 봐.', 'Catch the feather!', 0], ['bubble', '비눗방울이야! 여기저기 눌러 봐.', 'Bubbles!', 8], ['dance', '같이 춤추자! 랄랄라!', "Let's dance!", 20], ['trick', '재주 부리기! 그림처럼 손가락을 움직여 봐.', 'Show me a trick!', 0]]
+const TOYS: [Mode, string, string, number][] = [['ball', '공놀이! 던질 곳을 눌러 봐.', "Let's play ball!", 0], ['hide', '숨바꼭질! 눈 감고, 하나, 둘, 셋!', 'Hide and seek!', 0], ['wand', '깃털을 살랑살랑 움직여 봐.', 'Catch the feather!', 0], ['bubble', '비눗방울이야! 여기저기 눌러 봐.', 'Bubbles!', 0], ['dance', '같이 춤추자! 랄랄라!', "Let's dance!", 0], ['trick', '재주 부리기! 그림처럼 손가락을 움직여 봐.', 'Show me a trick!', 0]]
 /** 재주: 손가락 모양, 생기는 때(친한 정도), 했을 때 말, 알려 주는 말. 친해지면 저절로 늘어난다 */
+// 장난감과 재주는 처음부터 모두 할 수 있다 (v3: 친해져야 열리는 잠금을 없앴다. love 칸은 0 으로 남겨 둔다)
 const TRICKS: { k: Trick; d: 'down' | 'circle' | 'tap' | 'up' | 'right'; love: number; ko: string; en: string; hint: string }[] = [
   { k: 'down', d: 'down', love: 0, ko: '엎드려! 착하다!', en: 'Down!', hint: '손가락을 위에서 아래로 쭉 내려 봐.' },
   { k: 'spin', d: 'circle', love: 0, ko: '빙글빙글! 한 바퀴 돌았어!', en: 'Spin!', hint: '손가락으로 동그라미를 그려 봐.' },
   { k: 'paw', d: 'tap', love: 0, ko: '손! 하이파이브!', en: 'High five!', hint: '친구를 톡 눌러 봐. 손을 내밀 거야.' },
-  { k: 'jump', d: 'up', love: 12, ko: '폴짝! 높이 뛰었어!', en: 'Jump!', hint: '손가락을 아래에서 위로 쭉 올려 봐.' },
-  { k: 'roll', d: 'right', love: 30, ko: '데굴데굴! 한 바퀴 굴렀어!', en: 'Roll over!', hint: '손가락을 옆으로 쭉 밀어 봐.' },
+  { k: 'jump', d: 'up', love: 0, ko: '폴짝! 높이 뛰었어!', en: 'Jump!', hint: '손가락을 아래에서 위로 쭉 올려 봐.' },
+  { k: 'roll', d: 'right', love: 0, ko: '데굴데굴! 한 바퀴 굴렀어!', en: 'Roll over!', hint: '손가락을 옆으로 쭉 밀어 봐.' },
 ]
 /** 영어 모험에서 '놀러 가기'로 오면 (arg 'en:L01D01') 그날 만난 낱말로 놀자고 단추를 반짝이게 한다.
  *  하면 영어로 한 번 칭찬하고 끝. 안 해도 그만이다 (저장은 바꾸지 않는다) */
@@ -77,7 +78,7 @@ const QUEST: Record<string, { toy: Mode; trick?: Trick; ko: string; en: string; 
   L01D12: { toy: 'trick', trick: 'jump', ko: '영어 모험에서 몸을 움직였지? 놀아 주기를 눌러서 재주 부리기를 해 보자!', en: "Let's move! Show me a trick!", done: ['멋지다! 몸을 움직였어!', 'Great moves!'] },
 }
 /** 4단계 돌보기 날: 낱말 셋을 방에서 하나씩 해 본다. 할 때마다 영어로 한 번 말하고, 다 하면 이어서 말한다.
- *  feed 밥 주기, milk 우유 주기, bath 목욕 끝, pet 쓰다듬기(빗질), sleep 잠들기, play 아무 놀이, dance 춤 (춤은 친해져야(20) 생겨서 없으면 뺀다), wake 깨우기, dress 꾸미기에서 하나 입히기 */
+ *  feed 밥 주기, milk 우유 주기, bath 목욕 끝, pet 쓰다듬기(빗질), sleep 잠들기, play 아무 놀이, dance 춤, wake 깨우기, dress 꾸미기에서 하나 입히기 */
 type Care = 'feed' | 'milk' | 'bath' | 'pet' | 'sleep' | 'play' | 'dance' | 'wake' | 'dress'
 const CARE: Record<string, { ko: string; en: string; do: [Care, string][]; all: string }> = {
   L04D09: { ko: '영어 모험에서 배운 돌보기야! 밥 주고, 목욕시키고, 쓰다듬어서 털을 빗겨 주자.', en: "Let's feed, wash, and brush!", do: [['feed', 'Feed! Yummy!'], ['bath', 'Wash! All clean!'], ['pet', 'Brush, brush! So soft!']], all: 'Feed, wash, and brush! Good job!' },
@@ -150,7 +151,7 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   const view = useRef<View>({ yaw: 0, pitch: 0.3, dist: 8.6 * NEAR, at: [0, 0.75, 0], min: 4, max: NEAR < 1 ? 14.5 : 12, lo: 0.12, hi: 0.9, roam: 1.5, swing: 0.6 }), eye = useRef<Eye | null>(null), name = pet.name, rubbed = useRef(0), last = useRef({ x: 0, y: 0 }), beat = useRef(0), seen = useRef(pet.seen), trail = useRef<{ x: number; y: number }[]>([]), done = useRef(new Set<Trick>()), miss = useRef(0)
   const me = () => useGame.getState().s.pets.find((p) => p.id === pet.id)!
   const [quest, setQuest] = useState(() => { const a = useGame.getState().arg; return a?.startsWith('en:') ? QUEST[a.slice(3)] ?? null : null })
-  const [care] = useState(() => { const a = useGame.getState().arg, c = a?.startsWith('en:') ? CARE[a.slice(3)] : undefined; if (!c) return null; const d = c.do.filter(([k]) => k !== 'dance' || me().love >= 20); return { ...c, do: d, all: d.length < c.do.length ? 'Sleep and play! Good job!' : c.all } })
+  const [care] = useState(() => { const a = useGame.getState().arg, c = a?.startsWith('en:') ? CARE[a.slice(3)] : undefined; if (!c) return null; const d = c.do; return { ...c, do: d, all: d.length < c.do.length ? 'Sleep and play! Good job!' : c.all } })
   const [cared, setCared] = useState<Care[]>([]), lastFood = useRef('')
   const meet = (() => { const a = useGame.getState().arg; return a?.startsWith('en:') ? MEET[a.slice(3)] : undefined })(), unmet = (id: string) => !!meet?.kinds[kindOf(id)] && !met.includes(kindOf(id))
   const want = (k: Care) => !!care && care.do.some((d) => d[0] === k) && !cared.includes(k)
@@ -267,8 +268,10 @@ function Room({ pet, met, setMet, told }: { pet: Pet; met: string[]; setMet: (m:
   useEffect(() => {
     const t = setInterval(() => {
       const quiet = Date.now() - lastIn.current
-      if (!wish && mode === 'idle' && !toys && !quest && !care && !meet && wishes.current < 3 && brain.mode === 'idle' && brain.step === 1 && !brain.m.moving && quiet > 10000 && !talking()) startWish()
+      if (!wish && mode === 'idle' && !toys && !quest && !care && !meet && wishes.current < 1 && brain.mode === 'idle' && brain.step === 1 && !brain.m.moving && quiet > 10000 && !talking()) startWish()
       else if (wish && !glow && mode === 'idle' && quiet > 10000 && Date.now() - wishAt.current > 10000) setGlow(true) // 작은 눈짓 한 번 (말은 하지 않는다)
+      // 바라는 것은 방에 들어와 한 번만, 살짝 뜬다. 모른 척해도 된다: 가만히 둔 채 45초쯤 지나면 말없이 사라지고 친구는 그대로 즐겁다
+      else if (wish && glow && mode === 'idle' && quiet > 30000 && Date.now() - wishAt.current > 45000) { setWish(null); setGlow(false); brain.wish = null; brain.act.yawn = 0 }
     }, 1000)
     return () => clearInterval(t)
   }, [wish, glow, mode, toys])
