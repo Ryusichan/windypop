@@ -4,9 +4,13 @@
 //  - 돗자리 무늬 셋과 손님 셋(토끼·강아지·새)을 고른다. 사과를 손님에게 끌어 주면 손님이 받는다 (사과는 고양이 먹이가 아니다: 고양이는 공놀이를 좋아한다).
 //  - 정해진 차례·정답·점수가 없다. 셋(사과 담기·고양이와 공놀이·손님에게 사과)을 다 하면 색종이가 한 번 날리고 계속 논다.
 //  - 물건은 놓은 자리에 그대로 있다 (자유 배치). 노는 동안만 남는다.
+//  - 부엌에서 만든 음식이 있으면 고르는 줄에 '내가 만든 음식'이 나온다. 누르면 그 음식이 만든 모습 그대로 돗자리에 놓인다 (v3.1 S3: 내 음식이 다른 놀이에 이어진다).
+//    한 번 더 누르면 그 앞에 만든 음식으로 바뀌고(가장 새것 셋), 끝까지 가면 치운다. 원래 음식은 그대로 남는다. 동물 손님에게 먹이지 않는다 (구경만 한다).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Confetti, RoomBar } from '../core/ui'
 import { say } from '../core/voice'
+import { useGame } from '../core/store'
+import { DishSvg } from '../cook/food'
 import { sfx } from '../core/sfx'
 import { PICNIC as P } from './look'
 import { Boom, Thing, art, blink, useLater } from './kit'
@@ -14,6 +18,8 @@ import { Boom, Thing, art, blink, useLater } from './kit'
 type Apple = { x: number; y: number; in?: boolean; to?: boolean }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ground = (y: number) => clamp(y, P.ground[0], P.ground[1])
 const BASKET: [number, number] = [P.basket.x, P.basket.y], SEAT: [number, number] = [67, 70]
+/** 내가 만든 음식이 놓이는 자리 (돗자리 위) */
+const FOOD_AT: [number, number] = [89, 80]
 const GUESTS = [{ k: 'rabbit', ko: '토끼', en: 'The rabbit', w: 13 }, { k: 'dog', ko: '강아지', en: 'The dog', w: 14 }, { k: 'bird', ko: '새', en: 'The bird', w: 9 }]
 const MATS = ['빨간 돗자리', '파란 돗자리', '초록 돗자리'], HUE = [0, 200, 100]
 const hue = (k: number): CSSProperties => (HUE[k] ? { filter: `hue-rotate(${HUE[k]}deg)` } : {})
@@ -27,6 +33,10 @@ export default function Picnic({ back }: { back: () => void }) {
   const [ball, setBall] = useState({ x: P.ball.out[0], y: P.ball.out[1], r: 0, g: false })
   const [mat, setMat] = useState(0), [guest, setGuest] = useState(-1), [ghop, setGhop] = useState(0), [played, setPlayed] = useState(false), [yay, setYay] = useState(0)
   const done = useRef(false), G = GUESTS[guest]
+  // 내가 만든 음식 (가장 새것 셋). food: 돗자리에 놓인 음식 번호, -1 이면 없음
+  const mine = useGame((g) => g.s.dishes), dishes = [...mine].sort((a, b) => b.at - a.at).slice(0, 3), [food, setFood] = useState(-1), [fpos, setFpos] = useState<[number, number]>(FOOD_AT), [fhop, setFhop] = useState(0)
+  const pickFood = () => { sfx.pop(); const k = food + 1 >= dishes.length ? -1 : food + 1; setFood(k); setFpos(FOOD_AT); setFhop((h) => h + 1); if (k < 0) say('음식을 치웠어. 또 놓고 싶으면 눌러 줘.', 'All tidy.'); else { if (G) later(() => setGhop((h) => h + 1), 500); say(k ? '이번엔 이 음식을 놓았어! 이것도 네가 만든 거야.' : '네가 만든 음식을 돗자리에 놓았어! 소풍이 더 근사해졌네.', 'You made this! It is on the mat.') } }
+  const foodTap = () => { sfx.tap(); setFhop((h) => h + 1); if (G) setGhop((h) => h + 1); say(G ? `${ga(G.ko)} 네가 만든 음식을 구경해. "와, 멋지다!"` : '네가 만든 음식이야! 맛있어 보인다.', 'You made this! It looks yummy.') }
   const packed = apples.some((a) => a.in), gave = apples.some((a) => a.to)
   useEffect(() => { later(() => say('소풍 왔어! 나무도 풀숲도 공도 눌러 봐. 마음대로 놀자!', "It's a picnic! Tap the tree, the bush and the ball."), 400) }, [])
   useEffect(() => {
@@ -95,7 +105,7 @@ export default function Picnic({ back }: { back: () => void }) {
   }
   const guestTap = () => { if (held >= 0) return give(held); setGhop((h) => h + 1); sfx.tap(); if (G) say(gave ? `${ga(G.ko)} 사과를 들고 좋아해.` : `${ga(G.ko)} 사과를 기다려.`, gave ? 'Yummy!' : 'An apple, please!') }
 
-  if (import.meta.env.DEV) (window as unknown as { picnic: unknown }).picnic = { apples, cat: !!cat, mat, guest, gave, packed, played, held, done: done.current, ball }
+  if (import.meta.env.DEV) (window as unknown as { picnic: unknown }).picnic = { apples, cat: !!cat, mat, guest, gave, packed, played, held, done: done.current, ball, food, dishes: dishes.length }
   const chip = (key: string, label: string, on: boolean, tap: () => void, pic: ReactNode) => <button key={key} type="button" className={`sword met ${on ? 'pon' : ''}`} aria-label={label} aria-pressed={on} onClick={tap}>{pic}</button>
   return <div className="room full english mission"><RoomBar back={back} />
     <div className="splay"><div className="sbox picnic pfree" style={{ ['--mat' as string]: `${HUE[mat]}deg` }}>
@@ -107,12 +117,14 @@ export default function Picnic({ back }: { back: () => void }) {
       {apples.map((a, k) => <Thing key={k} id={`apple${k}`} x={a.x} y={a.y} w={a.to ? 6 : P.apple.w} z={a.in ? 60 : a.to ? 64 : undefined} glide={!!a.to} label={a.to ? '손님이 받은 사과' : '사과'} cls={`drop ${a.in ? 'in' : ''} ${a.to ? 'pgiven' : ''} ${held === k ? 'pick' : ''}`} drag={!a.in && !a.to} onTap={() => { if (!a.in && !a.to) apple(k) }}
         onDrop={(x, y) => drop(k, x, y)}>{P.apple.pic}</Thing>)}
       <Thing id="ball" x={ball.x} y={ball.y} w={P.ball.w} label="공" glide={ball.g} drag onTap={() => roll(ball.x > 50 ? 24 : 58, ball.y, true)} onDrop={(x, y) => roll(clamp(x, 6, 94), ground(y), false)}><span className="sroll" style={{ transform: `rotate(${ball.r}deg)` }}>{P.ball.pic}</span></Thing>
+      {food >= 0 && dishes[food] && <Thing id="myfood" x={fpos[0]} y={fpos[1]} w={12} z={68} label="내가 만든 음식" drag glide onTap={foodTap} onDrop={(x, y) => { setFpos([clamp(x, 8, 92), ground(y)]); sfx.put() }}><span key={fhop} className="shop"><DishSvg d={dishes[food]} /></span></Thing>}
       {cat && <Thing id="cat" x={cat.x} y={cat.y} w={P.cat.w} label="고양이" glide onTap={kitty}><span key={cat.hop} className={cat.hop ? 'shop' : ''}><span className={cat.flip ? 'flip' : ''}>{P.cat.pic}</span></span></Thing>}
       {/* 고르는 줄: 돗자리 셋, 손님 셋 */}
       <div className="stray ptray">
         {MATS.map((m, k) => chip('m' + k, m, mat === k, () => pickMat(k), <img src={MAT} alt="" draggable={false} style={hue(k)} />))}
         <span className="pgap" aria-hidden />
         {GUESTS.map((g, k) => chip(g.k, `손님 ${g.ko} 부르기`, guest === k, () => pickGuest(k), blink(g.k)))}
+        {dishes.length > 0 && <><span className="pgap" aria-hidden />{chip('food', '내가 만든 음식 놓기', food >= 0, pickFood, <DishSvg d={dishes[Math.max(0, food + 1 >= dishes.length ? 0 : food + 1)]} />)}</>}
       </div>
     </div></div>
     <Confetti k={yay} /><Boom />

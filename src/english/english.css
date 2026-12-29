@@ -290,7 +290,7 @@ img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대
 /* 고양이의 작은 피크닉 (Picnic.tsx): 돗자리 색, 고르는 줄, 손님이 받은 사과 */
 .sbox.picnic.pfree .smat { filter: hue-rotate(var(--mat, 0deg)) drop-shadow(0 5px 5px #24402a55); }
 .ptray .sword > img { width: 70%; aspect-ratio: 1.6; object-fit: contain; margin: auto 0; } .ptray .sword { justify-content: center; width: clamp(60px, 11vmin, 100px); } .ptray .sword.pon { background: #fff6d6; box-shadow: inset 0 0 0 4px #ffd166; }
-.ptray .pgap { width: clamp(4px, 1.5vmin, 16px); }
+.ptray .pgap { width: clamp(4px, 1.5vmin, 16px); } .ptray .sword > svg { width: 78%; margin: auto 0; }
 /* 낮은 화면(휴대폰 가로): 고르는 줄이 풀밭·돗자리·고양이 발을 가리지 않게 자막 바로 아래 하늘로 올린다 (v3) */
 @media (max-height: 480px) { .stray.ptray { bottom: auto; top: 58px; left: 57%; } }
 .sthing.pgiven { pointer-events: none; }
