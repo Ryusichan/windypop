@@ -39,7 +39,9 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
   const all = useMemo(() => reach(cells, start), [cells, start])
   // 사는 자리: 지붕 밑 → 문 옆 → 아무 데나
   // 지붕 밑 첫 칸이 문간이면 친구가 문에 걸쳐 잔다. 두 칸 더 들어간 곳이 있으면 거기로
-  const nest = useMemo(() => { const c = all.filter((s) => s.n! > 1 && covered(cells, s)); return c.find((s) => s.n! >= c[0].n! + 2) ?? c[0] ?? all[Math.min(all.length - 1, 30)] }, [all, cells])
+  // 지붕 밑 자리가 있는데 걸어서는 닿지 못하면(문이 없거나 막혔다) 앞마당 쪽에서 가장 가까운 집 앞자리에서 기다린다. 벽을 뚫고 들어가지 않는다
+  const shut = useMemo(() => { if (all.some((s) => s.n! > 1 && covered(cells, s))) return null; let best: Spot | null = null, m = Infinity; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (const y of cells[j * N + i].floors) { const q = { i, j, y }, d = Math.hypot(i - start.i, j - start.j); if (d < m && covered(cells, q)) { m = d; best = q } } return best }, [all, cells, start])
+  const nest = useMemo(() => { if (shut) { const [x, y, z] = at3(shut); return nearest(all, x, y, z) } const c = all.filter((s) => s.n! > 1 && covered(cells, s)); return c.find((s) => s.n! >= c[0].n! + 2) ?? c[0] ?? all[Math.min(all.length - 1, 30)] }, [all, cells, shut])
   const sm = useRef<Mover>(), dm = (sm.current ??= new Mover(at3(start))), sp = useRef<Mover>(), pm = (sp.current ??= new Mover([at3(start)[0] + 1, 0, at3(start)[2]])), sh = useRef<Mover>(), hm = (sh.current ??= new Mover(gift ? [at3(start)[0] - 1, 0, at3(start)[2]] : at3(nest)))
   const watch = useRef(!!gift), spot = useRef(start), pspot = useRef(start), near = useRef({ x: 0, y: 0, z: 0, on: true }), then = useRef<(() => void) | null>(null), wait = useRef(0)
   const [mood, setMood] = useState<Mood>('open'), [puff, setPuff] = useState<{ k: number; at: V3; c: string; heart: boolean }>({ k: 0, at: [0, 0, 0], c: '#ff8fb0', heart: true }), [hid, setHid] = useState<Set<Block>>(new Set()), hk = useRef('')
@@ -48,6 +50,7 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
   const burst = (at: V3, c: string, heart = true) => setPuff((p) => ({ k: p.k + 1, at, c, heart }))
 
   useEffect(() => () => { riding.b = null }, [])
+  if (import.meta.env.DEV) (window as unknown as { explore: unknown }).explore = { shut: !!shut, nest, roofed: covered(cells, nest), pose: () => ha.current.pose, moving: () => hm.moving }
   useEffect(() => {
     if (!gift || !home) return
     ha.current.pose = 'happy'; burst([hm.p[0], 0.8, hm.p[2]], '#ff8fb0')
@@ -134,7 +137,8 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     if (!pm.moving) pm.yaw = Math.atan2(dm.p[0] - pm.p[0] || camera.position.x - pm.p[0], dm.p[2] - pm.p[2] || camera.position.z - pm.p[2]) * 0.4 + Math.atan2(camera.position.x - pm.p[0], camera.position.z - pm.p[2]) * 0.6
     if (pg.current) { pg.current.position.set(...pm.p); pg.current.rotation.y = pm.yaw }
     if (home && hg.current) {
-      if (hm.step(dt, 2.2)) { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); if (covered(cells, nest)) say(`${named(home.name)}가 새 집에서 코 자네.`, 'Sweet dreams!'); else say(`${named(home.name)}가 여기서 쉴래. 지붕이 있으면 더 포근하겠다!`, 'A roof would be cozy!') }
+      if (hm.step(dt, 2.2) && shut) { ha.current.pose = 'sit'; sfx.pop(); say(`${named(home.name)}가 여기서 멈췄어. 들어가는 문이 없나 봐. 문을 놓아 줄까?`, 'The path stops here. Let\'s add a door.') }
+      else if (!hm.moving && hm.path.length === 0 && ha.current.pose === 'walk') { ha.current.pose = 'sleep'; burst([hm.p[0], hm.p[1] + 0.6, hm.p[2]], '#ff8fb0'); sfx.twinkle(); if (covered(cells, nest)) say(`${named(home.name)}가 새 집에서 코 자네.`, 'Sweet dreams!'); else say(`${named(home.name)}가 여기서 쉴래. 지붕이 있으면 더 포근하겠다!`, 'A roof would be cozy!') }
       else if (hm.moving) ha.current.pose = 'walk'
       hg.current.position.set(...hm.p); hg.current.rotation.y = hm.moving ? hm.yaw : Math.atan2(camera.position.x - hm.p[0], camera.position.z - hm.p[2])
     }
@@ -142,7 +146,7 @@ export function Explore({ build, doll, pet, home, gift, view, guide }: { build: 
     // 방금 선물했으면 인형을 움직이기 전까지 인형과 집에 들어가는 친구 사이를 본다
     if (dm.moving) watch.current = false
     // 친구가 새 집에서 잠들면 그 친구를 보고, 가리는 벽·지붕을 비켜 준다 (안에서 자는 모습이 보이게)
-    const nap = watch.current && !!home && !hm.moving && ha.current.pose === 'sleep', tg = nap ? hm.p : dm.p
+    const nap = watch.current && !!home && !hm.moving && (ha.current.pose === 'sleep' || (!!shut && ha.current.pose === 'sit')), tg = nap ? hm.p : dm.p
     const v = view.current; v.at = nap ? [hm.p[0], hm.p[1] + 0.6, hm.p[2]] : watch.current && home ? [(p[0] + hm.p[0]) / 2, Math.max(p[1], hm.p[1]) + 0.6, (p[2] + hm.p[2]) / 2] : [p[0], p[1] + 0.6, p[2]]
     tick.current -= dt
     if (tick.current > 0) return
