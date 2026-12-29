@@ -191,6 +191,9 @@ export function sayEn(line: string, done?: () => void) {
   if (recPlay(line, done, speak)) return
   speak()
 }
+/** 자유 놀이에 곁들이는 영어 한마디 (v3): 안내하는 말이 영어이거나 '섞어서'일 때만 들려준다.
+ *  한국어로만 노는 아이의 자유 놀이에 영어를 억지로 붙이지 않는다. 영어 모험과 '놀러 가기'는 sayEn 을 그대로 쓴다 */
+export const sayEnMore = (line: string, done?: () => void) => { const s = save().set; if (s.english || s.mix) sayEn(line, done); else done?.() }
 export const again = () => (lastEn ? sayEn(lastEn) : say(...last))
 export const lastLine = () => last[0]
 export const hush = () => { recStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); nativeHush(); caption('') }

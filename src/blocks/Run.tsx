@@ -3,10 +3,12 @@
 //  - 고른 것이 움직임으로 보인다: 내리막은 공이 빨라지고, 직선은 조금씩 느려지고, 오르막은 힘이 있어야 넘는다.
 //  - 실패가 없다: 길이 끊기면 폭신한 방석 앞에서, 힘이 모자라면 길 위에서 공이 얌전히 멈춘다. 왜 멈췄는지 말해 주고 고쳐 보게 한다.
 //  - 빠르기 겨루기·시간·점수가 없다. 도착하는 길은 여러 가지다. 동물 친구가 옆에서 지켜본다.
-//  - 노는 동안만 남는다 (저장하지 않는다).
+//  - 정해진 판 넷은 노는 동안만 남는다. 다섯째 '내 코스'(여섯 자리, 마음대로)는 놓을 때마다 저절로 저장되어 다음에 그대로 열린다 (v3 P1-08).
+//  - 도착의 기쁨은 색종이가 아니라 장면으로 보인다: 별이 뜨고 지켜보던 친구가 폴짝 뛴다.
 import { useEffect, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react'
-import { Btn, Confetti, NextIcon, RoomBar } from '../core/ui'
-import { say, sayEn } from '../core/voice'
+import { Btn, NextIcon, RoomBar } from '../core/ui'
+import { say, sayEnMore } from '../core/voice'
+import { useGame } from '../core/store'
 import { sfx } from '../core/sfx'
 import catPic from '../english/word/cat.webp'
 import './run.css'
@@ -20,7 +22,12 @@ const COLOR: Record<Part, string> = { down: '#ff8fab', flat: '#ffc94d', curve: '
 const DY: Record<Part, number> = { down: -2, flat: 0, curve: -1, up: 1 }, LOSS: Record<Part, number> = { down: 0.2, flat: 0.5, curve: 0.2, up: 0.2 }
 const U = 100, R = 16
 /** 판마다: 빈 자리 수, 출발대 높이(칸). 낮은 출발은 처음 힘이 작다 */
-const ROUNDS = [{ n: 3, d0: 1 }, { n: 4, d0: 1 }, { n: 4, d0: 0.3 }, { n: 5, d0: 1 }]
+const ROUNDS = [{ n: 3, d0: 1 }, { n: 4, d0: 1 }, { n: 4, d0: 0.3 }, { n: 5, d0: 1 }, { n: 6, d0: 1 }]
+/** 다섯째는 '내 코스': 여섯 자리를 마음대로 채우고, 저절로 저장된다 */
+const MINE = 4
+const isPart = (x: unknown): x is Part => x === 'down' || x === 'flat' || x === 'curve' || x === 'up'
+/** 저장해 둔 내 코스 (없거나 꼴이 다르면 빈 여섯 자리) */
+const mine = (): (Part | null)[] => { const s = useGame.getState().s.run?.slots; return Array.from({ length: ROUNDS[MINE].n }, (_, i) => (s && isPart(s[i]) ? s[i] : null)) }
 /** 조각 안에서 t(0~1)만큼 갔을 때의 높이 변화 (굽은 길은 부드러운 S 모양) */
 const shape = (k: Part, t: number) => (k === 'curve' ? DY.curve * (3 * t * t - 2 * t * t * t) : DY[k] * t)
 const heights = (slots: (Part | null)[]) => { const h = [0]; slots.forEach((k, i) => h.push(h[i] + (k ? DY[k] : 0))); return h }
@@ -55,7 +62,7 @@ export default function Run({ back }: { back: () => void }) {
   const [round, setRound] = useState(0), cfg = ROUNDS[round % ROUNDS.length]
   const [slots, setSlots] = useState<(Part | null)[]>(() => Array(ROUNDS[0].n).fill(null))
   const [tool, setTool] = useState<Part | null>(null), [phase, setPhase] = useState<'idle' | 'roll' | 'stop' | 'goal'>('idle'), [why, setWhy] = useState<Why>('')
-  const [rest, setRest] = useState<[number, number] | null>(null), [mark, setMark] = useState(-1), [party, setParty] = useState(0), [fast, setFast] = useState(false)
+  const [rest, setRest] = useState<[number, number] | null>(null), [mark, setMark] = useState(-1), [fast, setFast] = useState(false)
   const [fly, setFly] = useState<{ t: Part; x: number; y: number } | null>(null)
   const st = useRef({ slots, round, hu: 50, busy: false, said: new Set<string>() }); Object.assign(st.current, { slots, round }) // 같은 상자를 고쳐 쓴다
   const ball = useRef<SVGGElement | null>(null), slotEl = useRef<(SVGRectElement | null)[]>([]), raf = useRef(0), timers = useRef<number[]>([]), tapAt = useRef<[number, number] | null>(null)
@@ -65,13 +72,14 @@ export default function Run({ back }: { back: () => void }) {
     timers.current.push(window.setTimeout(() => say('공 굴리기 길이 덜 됐어! 길 조각을 빈 자리에 끌어다 놓고, 공 단추를 눌러 굴려 봐.', "The ball run isn't finished! Drag the pieces in, then roll the ball."), 400))
     return () => { timers.current.forEach(clearTimeout); cancelAnimationFrame(raf.current) }
   }, [])
-  const once = (k: string, ko: string, koEn: string, en: string) => { if (st.current.said.has(k)) return say(ko, koEn); st.current.said.add(k); say(ko, koEn, () => sayEn(en)) }
+  const once = (k: string, ko: string, koEn: string, en: string) => { if (st.current.said.has(k)) return say(ko, koEn); st.current.said.add(k); say(ko, koEn, () => sayEnMore(en)) }
   const home = () => { setRest(null); setPhase('idle'); setWhy(''); setMark(-1) }
 
   /** 조각을 빈 자리 i 에 놓는다 (있던 조각은 바뀐다) */
   const put = (t: Part, i: number) => {
     const c = st.current; if (c.busy) return
     sfx.put(); const n = c.slots.map((p, j) => (j === i ? t : p)); c.slots = n; setSlots(n); home()
+    if (c.round % ROUNDS.length === MINE) useGame.getState().edit((g) => { g.run = { slots: n } }) // 내 코스는 묻지 않고 저장한다
     if (t === 'down') return once('down', '내리막이야! 공이 내려가면서 빨라져.', 'Down! The ball gets faster.', 'Down.')
     if (t === 'up') return once('up', '오르막이야! 힘이 있어야 넘어갈 수 있어.', 'Up! The ball needs a push.', 'Up.')
     if (t === 'curve') return say('굽은 길이야! 부드럽게 내려가.', 'A curvy road! Down it goes.')
@@ -99,7 +107,7 @@ export default function Run({ back }: { back: () => void }) {
       if (t < end) { raf.current = requestAnimationFrame(step); return }
       c.busy = false; setRest([x, y]); setWhy(r.why); setPhase(r.why === 'goal' ? 'goal' : 'stop')
       if (r.why === 'goal') {
-        const quick = r.E >= 3; setFast(quick); setParty((n) => n + 1); sfx.yay()
+        const quick = r.E >= 3; setFast(quick); sfx.yay()
         if (quick) return once('fast', '쌩! 공이 빠르게 도착했어! 친구가 깜짝 놀랐어.', 'Whoosh! The ball is fast!', 'The ball is fast.')
         return say('데굴데굴, 공이 천천히 도착했어! 친구가 손뼉을 쳐. 다른 길로도 만들어 볼까?', 'Roll, roll! The ball made it. Try another way?')
       }
@@ -110,9 +118,11 @@ export default function Run({ back }: { back: () => void }) {
     }
     raf.current = requestAnimationFrame(step)
   }
-  const again = () => {
-    const r = round + 1, c2 = ROUNDS[r % ROUNDS.length], n = Array<Part | null>(c2.n).fill(null)
+  /** 다음 판으로 (to 를 주면 그 판으로). 내 코스는 저장해 둔 길을 그대로 편다 */
+  const again = (to?: number) => {
+    const r = to ?? round + 1, c2 = ROUNDS[r % ROUNDS.length], n = r % ROUNDS.length === MINE ? mine() : Array<Part | null>(c2.n).fill(null)
     setRound(r); st.current.slots = n; setSlots(n); home(); setTool(null)
+    if (r % ROUNDS.length === MINE) return say(n.some(Boolean) ? '내 코스야! 지난번에 만든 길이 그대로 있어. 고쳐서 또 굴려 볼까?' : '내 코스야! 여섯 자리를 마음대로 채워 봐. 만든 길은 그대로 남아.', n.some(Boolean) ? 'Your own course! It is just as you left it.' : 'Your own course! Fill six spots any way you like.')
     if (c2.d0 < 1) say('새 코스야! 이번엔 출발하는 곳이 낮아서 처음 힘이 작아. 어떻게 하면 끝까지 갈까?', 'A new course! The start is low this time.')
     else say('새 코스야! 이번엔 길이 더 길어. 어떤 길을 만들까?', 'A new course! What will you build?')
   }
@@ -143,10 +153,9 @@ export default function Run({ back }: { back: () => void }) {
   const s0 = startAt(cfg.d0, HU), at = rest ?? s0, full = slots.every(Boolean)
   const rail = (i: number, p: Part) => 'M' + Array.from({ length: 13 }, (_, j) => `${(i * U + (j / 12) * U).toFixed(1)} ${(ys[i] - shape(p, j / 12) * HU).toFixed(1)}`).join('L')
 
-  if (import.meta.env.DEV) (window as unknown as { run: unknown }).run = { slots, round, phase, why, tool, fast }
+  if (import.meta.env.DEV) (window as unknown as { run: unknown }).run = { slots, round, phase, why, tool, fast, mine: round % ROUNDS.length === MINE }
   return <div className="run">
     <RoomBar back={back} />
-    <Confetti k={party} />
     <svg className="rstage" viewBox={`0 0 ${vw.toFixed(0)} 500`} aria-hidden={false}>
       <g className="rworld" style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(3)})` }}>
         <rect x="-4000" y={gy} width="9000" height="4000" fill="#9bd18a" /><rect x="-4000" y={gy} width="9000" height="10" fill="#b6e3a0" />
@@ -165,7 +174,7 @@ export default function Run({ back }: { back: () => void }) {
           {p ? <><path d={rail(i, p)} fill="none" stroke={COLOR[p]} strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" /><path d={rail(i, p)} fill="none" stroke="#ffffff66" strokeWidth="4" strokeLinecap="round" transform="translate(0 -3)" /></>
             : <><rect className={`rhole ${mark === i ? 'call' : ''}`} x={i * U + 8} y={ys[i] - 26} width={U - 16} height="52" rx="18" /><path d={`M${i * U + 50} ${ys[i] - 12}v24M${i * U + 38} ${ys[i]}h24`} stroke="#fff" strokeWidth="6" strokeLinecap="round" />
               {(i === 0 || slots[i - 1]) && <ellipse cx={i * U + 26} cy={ys[i] - 30} rx="12" ry="18" fill="#ffc2d1" />}</>}
-          <rect ref={(el) => { slotEl.current[i] = el }} className={`rslot ${p && mark === i ? 'call' : ''}`} role="button" tabIndex={0} aria-label={`길 자리 ${i + 1}` + (p ? ` (${NAME[p]})` : ' (빈 자리)')} x={i * U} y={Math.min(ys[i], ys[i + 1]) - 45} width={U} height={Math.abs(ys[i + 1] - ys[i]) + 90} rx="20"
+          <rect ref={(el) => { slotEl.current[i] = el }} className={`rslot ${p && mark === i ? 'call' : ''}`} role="button" tabIndex={0} aria-label={`길 자리 ${i + 1}` + (p ? ` (${NAME[p]})` : ' (빈 자리)')} x={i * U} y={Math.min(ys[i], ys[i + 1]) - 50} width={U} height={Math.abs(ys[i + 1] - ys[i]) + 100} rx="20"
             onPointerDown={(e) => { tapAt.current = [e.clientX, e.clientY] }} onPointerUp={(e) => { const a = tapAt.current; tapAt.current = null; if (a && Math.hypot(e.clientX - a[0], e.clientY - a[1]) < 14) tapSlot(i) }} onKeyDown={(e) => { if (e.key === 'Enter') tapSlot(i) }} />
         </g>)}
         {/* 지켜보는 동물 친구 (땅 위에 서 있다) */}
@@ -177,7 +186,8 @@ export default function Run({ back }: { back: () => void }) {
       {PARTS.map((t) => <button key={t} type="button" aria-label={NAME[t]} aria-pressed={tool === t} className={`btn rpart ${tool === t ? 'on' : ''}`}
         onPointerDown={down(t)} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setFly(null); setMark(-1) }}>{ICON[t]}</button>)}
       <Btn label="공 굴리기" className={`rgo ${full && phase === 'idle' && !tool ? 'call' : ''}`} onTap={roll}>{GO}</Btn>
-      {phase === 'goal' && <Btn label="새 코스" className="rnext call" onTap={again}><NextIcon /></Btn>}
+      {phase === 'goal' && <Btn label="새 코스" className="rnext call" onTap={() => again()}><NextIcon /></Btn>}
+      {round % ROUNDS.length !== MINE && phase !== 'roll' && <Btn label="내 코스" className="rmine" onTap={() => again(MINE)}>{MINE_ICON}</Btn>}
     </div>
     {fly && <div className="rfly" style={{ left: fly.x, top: fly.y }} aria-hidden>{ICON[fly.t]}</div>}
   </div>
@@ -187,5 +197,6 @@ const V = (d: ReactNode) => <svg viewBox="0 0 64 64">{d}</svg>
 const line = (t: Part, d: string) => V(<><path d={d} fill="none" stroke={COLOR[t]} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 58h48" stroke="#d8b089" strokeWidth="5" strokeLinecap="round" /></>)
 const ICON: Record<Part, ReactNode> = { down: line('down', 'M9 12 55 46'), flat: line('flat', 'M9 32H55'), curve: line('curve', 'M9 16C30 16 34 44 55 44'), up: line('up', 'M9 46 55 22') }
 const GO = V(<><circle cx="26" cy="34" r="20" fill="#f4576b" /><path d="M11 34a15 15 0 0 1 30 0" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /><path d="M46 20l14 12-14 12z" fill="#69c48a" stroke="#69c48a" strokeWidth="4" strokeLinejoin="round" /></>)
+const MINE_ICON = V(<><path d="M8 52C20 52 22 36 34 36s14 12 24 12" fill="none" stroke="#c9a2f0" strokeWidth="9" strokeLinecap="round" /><path d="M32 28c-9-7-13-10-13-16a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 6-4 9-13 16z" fill="#ff8fab" /></>)
 /** 집의 놀이 묶음 카드 그림 */
 export const RunIcon = () => V(<><path d="M6 60h52" stroke="#9bd18a" strokeWidth="6" strokeLinecap="round" /><path d="M10 14v44M34 38v20M56 44v14" stroke="#d8b089" strokeWidth="5" strokeLinecap="round" /><path d="M8 14 34 38" stroke="#ff8fab" strokeWidth="8" strokeLinecap="round" /><path d="M34 38C44 38 46 46 58 46" fill="none" stroke="#7fc4ee" strokeWidth="8" strokeLinecap="round" /><circle cx="20" cy="15" r="8" fill="#f4576b" /><path d="M15 15a5 5 0 0 1 10 0" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" /></>)

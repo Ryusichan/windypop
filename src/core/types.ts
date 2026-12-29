@@ -107,6 +107,8 @@ export interface Save {
   glass?: number[]
   /** 정원 관찰 도감에 넣은 것 (넣은 차례, Field.tsx 의 THINGS id) */
   field?: string[]
+  /** 공 굴리기의 '내 코스' 여섯 자리 (Run.tsx 의 길 조각 이름, 빈 자리는 null) */
+  run?: { slots: (string | null)[] }
   /** 3D 아이의 색 (부위 → 색). 보호자 방에서 고친다 */
   kid: Record<string, string>
   set: { voice: boolean; sound: boolean; music: boolean; english: boolean; /** 한국어로 말하고 영어 낱말을 한마디 덧붙인다 (english 가 꺼져 있을 때) */ mix: boolean; /** 안내하는 말이 기기 언어를 따른다 (한국어 기기면 한국어, 아니면 영어). 켜져 있으면 열 때마다 english·mix 를 기기에 맞춘다. 보호자가 말을 직접 고르면 꺼진다 */ auto?: boolean; /** 목소리 이름표 녹음 */ mic: boolean }
