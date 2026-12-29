@@ -35,6 +35,11 @@ export default function Home() {
   const base = useMemo<View>(() => ({ yaw: 0, pitch: 0.1, dist: land ? 16.4 * Math.max(1, 1.78 / (innerWidth / innerHeight)) : tallDist(), at: [0, land ? 3.25 : 3.7, 0.6], min: 7, max: 23, lo: 0.03, hi: 0.45, roam: 2.2, swing: 0.38 }), [land])
   const view = useRef(base), eye = useRef<Eye | null>(null), busy = useRef(false)
   useEffect(() => { view.current = { ...base, at: [...base.at] } }, [base])
+  // 방으로 떠났다가 그 방이 다 열리기 전에 집으로 돌아오면(방 파일을 못 받았을 때·앱의 뒤로 단추), 리액트가 숨겨 둔 이 집을 그대로 다시 쓴다.
+  // 그러면 '카드를 고르고 다가간' 채로 굳어 아무 방도 눌리지 않는다. 집으로 돌아온 순간 처음 모습으로 되돌린다
+  // (숨겨졌다가 다시 보일 때 리액트는 useLayoutEffect 를 다시 부른다. 그때가 '돌아온 순간'이다)
+  const shownOnce = useRef(false)
+  useLayoutEffect(() => { if (shownOnce.current) { setSpace(null); setInto(false); busy.current = false; view.current = { ...base, at: [...base.at] } } shownOnce.current = true }, [])
   useEffect(() => {
     const f = () => setLand(innerWidth > innerHeight); addEventListener('resize', f)
     const t = setTimeout(() => say('어서 와! 어디에서 놀까? 방을 눌러 봐!', 'Welcome! Where shall we play?'), 500), h = setTimeout(() => setHint(true), 7000)

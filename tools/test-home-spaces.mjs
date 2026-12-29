@@ -25,7 +25,9 @@ for (const k of Object.keys(R)) {
 // 그림을 눌러 바로 들어가기
 const into = async (k, label, room, test, name) => {
   // 무거운 방에서 막 돌아오면 카드가 늦게 뜬다. 뜰 때까지 기다린다
-  await openSpace(k); await p.until(`!!document.querySelector('.spcard[aria-label="${label}"]')`, 8000); await p.sleep(500); await p.tap(`.spcard[aria-label="${label}"]`)
+  // (놀이 마을처럼 무거운 방 뒤에는 집이 준비되기 전에 누른 것이 안 먹을 때가 있다. 그러면 아이처럼 한 번 더 누른다)
+  for (let i = 0; i < 3; i++) { await openSpace(k); if (await p.until(`!!document.querySelector('.spcard[aria-label="${label}"]')`, 6000)) break; console.log('   카드가 안 떠서 다시 누름:', label); await p.sleep(2500) }
+  await p.sleep(500); await p.tap(`.spcard[aria-label="${label}"]`)
   ok(`${name}: ${room} 이 열린다`, await p.until(`game.getState().room==='${room}'`, 4000))
   if (test) ok(`${name}: 그 놀이가 바로 열린다`, await p.until(test, 15000))
   ok(`${name}: 다 읽은 뒤 entry 가 비었다`, !(await p.js('game.getState().entry')))
@@ -40,6 +42,12 @@ await into('pets', '발자국 따라가기', 'pets', "!!document.querySelector('
 await into('pets', '정원', 'garden', null, '정원')
 await into('party', '놀이 마을', 'lab', null, '놀이마을')
 await into('fashion', '그림 그리기', 'art', null, '그림')
+// 방이 아직 열리는 중(구름 화면)에 집으로 돌아와도 집이 굳지 않는다 (리액트가 숨겨 둔 예전 집을 다시 쓰는 경우. 2026-12-29 고침)
+await openSpace('party'); await p.until("!!document.querySelector('.spcard[aria-label=\"우리 마을\"]')", 8000); await p.sleep(500)
+p.js("new Promise(r=>{const t=setInterval(()=>{if(game.getState().room==='village'){clearInterval(t);game.getState().go('home');r(1)}},4)})")
+await p.tap('.spcard[aria-label="우리 마을"]'); await p.sleep(5000)
+ok('방이 열리기 전에 집으로 돌아오면 카드가 닫혀 있고 집은 처음 모습', (await p.js("game.getState().room")) === 'home' && !(await p.js("!!document.querySelector('.spaces')")))
+await openSpace('fashion'); ok('그 뒤에도 방을 누르면 그 방의 카드가 뜬다', await p.until("!!document.querySelector('.spcard[aria-label=\"그림 그리기\"]')", 6000)); await p.tap('[aria-label="집으로"]'); await p.sleep(2500)
 // 뒤로 나왔다가 다시 열면 메뉴부터 (entry 를 한 번만 읽는다)
 await openSpace('blocks'); await p.until("!!document.querySelector('.spcard[aria-label=\"그림 보고 짓기\"]')", 8000); await p.sleep(600); await p.tap('.spcard[aria-label="그림 보고 짓기"]'); await p.until("!!document.querySelector('.lookcard')", 15000)
 await home(); await p.js("game.getState().go('blocks')"); await p.sleep(2500)
