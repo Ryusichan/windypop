@@ -124,11 +124,14 @@ function utter(line: string, lang: 'ko' | 'en') {
 // public/voice/en 에 미리 만들어 둔 영어 녹음이 있으면 기기 목소리 대신 그것을 튼다 (만드는 법: tools/voice-pack.mjs, 출처: docs/소스와라이선스.md).
 // 목록(index.json: 영어 문장 → 파일)에 없는 말, 아직 소리를 낼 수 없는 때(첫 손길 전), 파일을 못 받은 때는 기기 목소리로 말한다.
 const VOICE = import.meta.env.BASE_URL + 'voice/en/'
+/** 녹음이 없는 안내 말 → 뜻이 비슷한, 녹음이 있는 말 (tools/voice-alias.py 가 쓴다) */
+let ALIAS: Record<string, string> = {}
 let REC: Record<string, string> | null = null, vctx: AudioContext | null = null, recTurn = 0, recNow: AudioBufferSourceNode | null = null
 const recBuf = new Map<string, Promise<AudioBuffer>>()
 const recKey = (t: string) => t.trim().toLowerCase().replace(/\s+/g, ' ')
 if (typeof window !== 'undefined') {
   void fetch(VOICE + 'index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && typeof j === 'object') REC = j }).catch(() => {})
+  void fetch(VOICE + 'alias.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && typeof j === 'object') ALIAS = j }).catch(() => {})
   // 소리는 손이 닿은 뒤에야 낼 수 있다 (효과음과 따로: 효과음을 꺼도 안내 음성은 나온다)
   const wake = () => { try { vctx ??= new (window.AudioContext || (window as any).webkitAudioContext)(); if (vctx.state !== 'running') void vctx.resume() } catch { /* 소리 없는 기기 */ } }
   for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, wake, { capture: true, passive: true })
@@ -146,6 +149,13 @@ function recParts(line: string): [string, string, number] | null {
   const m = /^([A-Za-z]+)([,!]?) (.+)$/.exec(line.trim()); if (!m || !REC) return null
   const a = REC[m[1].toLowerCase()], b = REC[recKey('{n} ' + m[3])]
   return a && b ? [a, b, m[2] ? 0.22 : 0.06] : null
+}
+/** 안내하는 말에 녹음이 없으면, 뜻이 비슷한 녹음된 말로 바꿔 말한다 (자막도 그 말로). 녹음이 있거나 이름 + 뒷말로 되면 그대로 둔다.
+ *  배울 영어(sayEn)에는 쓰지 않는다: 들려주는 말이 달라지면 배우는 말이 달라진다 */
+function swap(line: string) {
+  if (!REC) return line
+  const k = recKey(line), to = ALIAS[k]
+  return to && !REC[k] && !REC[k.replace(/[!?.~]+$/, '')] && !recParts(line) && REC[recKey(to)] ? to : line
 }
 /** 녹음이 있으면 틀고 true. 못 틀게 되면 miss 를 부른다 */
 function recPlay(line: string, done: (() => void) | undefined, miss: () => void) {
@@ -173,7 +183,7 @@ export function say(ko: string, en?: string, done?: () => void) {
   const same = last[0] === ko
   last = [ko, en]; lastEn = null; turn++
   const set = save().set, lang = set.english ? 'en' : 'ko'
-  const line = lang === 'en' ? toEnglish(ko, en) : ko
+  const en0 = lang === 'en' ? toEnglish(ko, en) : null, line = lang === 'en' ? (en0 && set.voice ? swap(en0) : en0) : ko
   // 개발 중에는 한국어로 놀 때도 영어가 있는지 본다 (시험은 한국어로 돌아서, 영어가 빠진 말을 여기서 잡는다)
   if (import.meta.env.DEV && lang === 'ko') toEnglish(ko, en)
   // 같은 말을 또 할 때는 영어를 다시 붙이지 않는다 (말이 길어지지 않게)

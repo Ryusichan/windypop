@@ -1925,3 +1925,8 @@ P2는 윈디팝2와 나눴다: 윈디팝1은 B06·D06·E06, 윈디팝2는 A06·C
 - 확인: 목록과 파일 수가 맞다. `npm run build`, `test-save` 6 ✓.
 - 확인하지 못한 것: **소리를 귀로 듣지 못했다.** 이름 + 뒷말을 이어 튼 것이 자연스러운지도 듣지 못했다 (코드와 목록만 맞췄다).
 - 덧붙임 (같은 날): 보호자가 못 만든 371줄 가운데 35줄을 이미 있는 D 녹음에서 찾아 주었다 (`WINDYPOP_D_Voice_Reuse_35_Candidates.zip`: 같은 말 26개는 파일 그대로, 9개는 긴 문장에서 조용한 곳으로 잘라 낸 것). 모두 넣었다. 목록 4,031개, 파일 4,020개. 잘라 낸 9개(Draw anything! / It's full! / Night night. / Not here! / Pick a shape! / Round and round! / Shake, shake! / Splash! / Tap a room!)는 문장 경계를 귀로 확인하지 못했다. 남은 것 385줄은 `windypop_녹음할말_남은것_1229_v3.txt`.
+- 덧붙임 (같은 날, 대신 할 말): 보호자가 준 대응표 `WINDYPOP_D_Voice_336_Existing_Mapping.zip` (녹음이 없는 336줄마다 뜻이 비슷한 '이미 있는 D 녹음'을 짝지은 것. 새 녹음은 없다)를 넣었다.
+  - `tools/voice-alias.py <mapping.json>` → `public/voice/en/alias.json` (없는 말 → 대신 할 말). `core/voice.ts`의 `swap`이 **안내하는 말(say)에서만** 쓰고 자막도 실제로 나오는 말로 바꾼다. 배울 영어(sayEn)는 바꾸지 않는다 (들려주는 말이 달라지면 배우는 말이 달라진다). 녹음이 있거나 이름 + 뒷말로 되는 말은 그대로다.
+  - 넣은 것 264줄. 뺀 것 72줄: 맞는 녹음이 없다고 적힌 26, 질문이 빠지고 "Tap the right one."만 남는 8, 영어 모험 교재에 있는 낱말·문장 25, 뜻이 달라지는 5 (숨바꼭질 세기, 수건으로 말리기, 뽑고 새로 심기, 치우기, "Me too!"), 이미 되는 8.
+  - 확인: 앱에서 자막과 녹음을 재 봤다 ("Let's water it!" → "Water the plant." 녹음으로, "Apple!"·"Mimi wants some too!"는 그대로 녹음으로, sayEn "It is rainy."와 대응표에 없는 "Shop!"은 그대로 기기 목소리). `npm run build`, `test-save` 6 ✓. 녹음 저장소 이름 `wp-voice-7`.
+  - 확인하지 못한 것: 소리를 귀로 듣지 못했다. 264줄이 화면마다 어울리는지 하나하나 보지 못했다 (대응표가 '화면에서 확인하라'고 한 것들이다). 어색한 것이 있으면 `alias.json`에서 그 줄만 빼면 된다.
