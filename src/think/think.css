@@ -1,38 +1,51 @@
 /* 생각 놀이터: 반짝이 길 (think/Think.tsx). 정원 배경 위 가운데에 징검다리 길, 아래에 고를 조각, 오른쪽 아래에 수레 단추 */
-.think { overflow: hidden; background: #dff3d8; --s: min(11.5vw, 17vh); --g: min(1.6vw, 2.4vh); }
-.think .tbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
-.think .trow { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; gap: var(--g); padding: calc(var(--s) * .55) calc(var(--s) * .3) calc(var(--s) * .2); border-radius: 999px; background: #fff7e3cc; box-shadow: 0 0 0 4px #f6e2b5, 0 10px 24px #6a8a4a33; }
-.think .tslot { position: relative; display: grid; width: var(--s); height: var(--s); min-width: 56px; min-height: 56px; padding: calc(var(--s) * .1); border-radius: 28%; background: #fffdf6; box-shadow: inset 0 -5px 0 #efdcb8, 0 3px 8px #a8604022; }
+.think { overflow: hidden; background: #dff3d8; --s: min(12.6vw, 19vh); --g: min(1.3vw, 2vh); --wood: linear-gradient(#ecc898, #d8ad7c); --wood-side: #b98a58; }
+.think .tbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; filter: saturate(.62) contrast(.86) brightness(1.09); }
+/* 진행 점: 위 가운데에 두면 자막 띠에 가려 겹쳐 보인다. 뒤로 단추 아래에 세로로 둔다 */
+.think .prog { position: absolute; left: calc(var(--b) / 2); top: calc(var(--b) + 12px); transform: translateX(-50%); flex-direction: column; height: auto; width: 34px; padding: 10px 0; margin: 0; background: #fff4e2d9; box-shadow: 0 3px 0 #e6cfa6; }
+.think .prog i { width: 12px; height: 12px; } .think .prog i.now { width: 18px; height: 18px; }
+.think .trow { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; gap: var(--g); padding: calc(var(--s) * .55) calc(var(--s) * .3) calc(var(--s) * .26); border-radius: calc(var(--s) * .42); background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, inset 0 -3px 0 #c99b68, 0 calc(var(--s) * .09) 0 var(--wood-side), 0 calc(var(--s) * .2) calc(var(--s) * .22) #5a3a2040; }
+/* 칸: 판에 파인 자리. 조각이 놓인 칸은 크림색 조각이 도톰하게 올라와 있다 */
+.think .tslot { position: relative; display: grid; width: var(--s); height: var(--s); min-width: 56px; min-height: 56px; padding: calc(var(--s) * .11); border-radius: 26%; background: #c4955f; box-shadow: inset 0 5px 8px #7a522a66, inset 0 -2px 0 #f0d3a6; }
+.think .tslot.full { background: linear-gradient(#fffaf0, #fff1dc); box-shadow: inset 0 2px 0 #fff, 0 calc(var(--s) * .055) 0 #e3c79b, 0 calc(var(--s) * .1) 8px #5a3a2033; transform: translateY(calc(var(--s) * -.035)); }
 .think .tslot svg { width: 100%; height: 100%; display: block; pointer-events: none; filter: drop-shadow(0 3px 3px #a8604033); }
-.think .tslot.hole { background: #fff6; box-shadow: inset 0 0 0 4px #ffd166; animation: thole 1.4s ease-in-out infinite; }
-.think .tslot.mine { animation: tpop .35s cubic-bezier(.3, 1.5, .5, 1) both; }
-.think .tslot.glow { box-shadow: 0 0 0 5px #fff, 0 0 0 10px #ffd166, 0 0 26px 10px #ffe9a0; transform: scale(1.08); transition: transform .2s; }
-@keyframes thole { 50% { box-shadow: inset 0 0 0 4px #ffd166, 0 0 18px 4px #fff3b8; } }
+.think .tslot.hole { box-shadow: inset 0 5px 8px #7a522a66, inset 0 0 0 5px #ffd36a, 0 0 0 3px #fff6d6; animation: thole 1.4s ease-in-out infinite; }
+.think .tslot.mine { animation: tsnap .38s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tsnap { from { transform: translateY(calc(var(--s) * -.3)) scale(1.12); } }
+.think .tslot.glow { box-shadow: 0 0 0 5px #fff, 0 0 0 10px #ffd36a, 0 0 26px 10px #ffe9a0; transform: scale(1.08); transition: transform .2s; }
+@keyframes thole { 50% { box-shadow: inset 0 5px 8px #7a522a66, inset 0 0 0 5px #ffd36a, 0 0 0 3px #fff6d6, 0 0 22px 8px #fff3b8; } }
 @keyframes tpop { from { transform: scale(.4); } }
 /* 수레: 길 위로 한 칸씩 (조각 위쪽) */
 .think .tcart { position: absolute; top: 0; left: calc(var(--s) * .3 + (var(--at) + .5) * (var(--s) + var(--g)) - var(--s) * .45); width: calc(var(--s) * .9); transition: left .45s ease-in-out; pointer-events: none; }
 .think .tcart svg { width: 100%; display: block; filter: drop-shadow(0 4px 4px #6a4a3033); }
 /* 고를 조각: 아래 가운데 */
-.think .ttray { position: absolute; left: 50%; bottom: calc(5% + var(--sb)); transform: translateX(-50%); display: flex; grid-template-columns: none; gap: clamp(12px, 2.4vw, 28px); padding: clamp(8px, 1.4vmin, 14px) clamp(14px, 2.6vmin, 24px); border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae, 0 6px 16px #a8604026; }
-.think .ttray .card { width: clamp(72px, 14vmin, 120px); height: clamp(72px, 14vmin, 120px); padding: 10px; }
+.think .ttray { position: absolute; left: 50%; bottom: calc(5% + var(--sb)); transform: translateX(-50%); display: flex; grid-template-columns: none; gap: clamp(12px, 2.4vw, 28px); padding: clamp(10px, 1.8vmin, 18px) clamp(16px, 3vmin, 28px) clamp(14px, 2.4vmin, 22px); border-radius: 36px; background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, 0 7px 0 var(--wood-side), 0 16px 20px #5a3a2038; }
+.think .ttray .card { width: clamp(76px, 15vmin, 132px); height: clamp(76px, 15vmin, 132px); padding: 10px; border-radius: 26%; background: linear-gradient(#fffaf0, #fff1dc); box-shadow: inset 0 2px 0 #fff, 0 6px 0 #e3c79b, 0 10px 10px #5a3a2030; }
 .think .ttray .card svg { width: 100%; height: 100%; }
 .think .tgo { position: absolute; right: calc(4% + var(--sr)); bottom: calc(5% + var(--sb)); }
 .think .tgo svg { width: 78%; height: 78%; }
 @media (orientation: landscape) and (max-height: 480px) {
-  .think { --s: min(10vw, 15vh); }
+  .think { --s: min(11vw, 21vh); }
   .think .trow { top: 42%; }
 }
 @media (prefers-reduced-motion: reduce) { .think .tslot.hole, .think .tslot.mine { animation: none; } .think .tcart { transition: none; } }
 
 /* 놀이 고르기: 가운데 큰 그림 카드 다섯 */
-.think .tmenu { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, auto); gap: clamp(12px, 2.2vw, 28px); }
-.think .tcard { width: clamp(110px, 15vw, 190px); height: auto; aspect-ratio: 1.1; padding: 12px; border-radius: 34px; background: #fffaf3; box-shadow: 0 0 0 4px #f6e2b5, 0 8px 18px #6a8a4a33; }
-.think .tcard svg { width: 100%; height: 100%; }
+.think .tmenu { position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, auto); gap: clamp(18px, 2.8vw, 36px) clamp(14px, 2.4vw, 32px); }
+.think .tcard { width: clamp(118px, min(19vw, 30vh), 236px); height: auto; aspect-ratio: 1.08; padding: 7%; border-radius: 24%; background: linear-gradient(var(--c1), var(--c2)); box-shadow: inset 0 3px 0 #ffffffb0, 0 9px 0 var(--c3), 0 20px 22px #5a3a2038; --c1: #fff8ea; --c2: #ffefd2; --c3: #e3c79b; }
+.think .tcard:nth-child(1) { --c1: #fff3c9; --c2: #ffe39a; --c3: #e6bd5c; }
+.think .tcard:nth-child(2) { --c1: #ffe3e9; --c2: #f9c3cf; --c3: #e295a6; }
+.think .tcard:nth-child(3) { --c1: #e2f1fc; --c2: #bbdcf2; --c3: #8db9d8; }
+.think .tcard:nth-child(4) { --c1: #e6f0d6; --c2: #c7dab0; --c3: #9db583; }
+.think .tcard:nth-child(5) { --c1: #fff4e2; --c2: #f6dcb6; --c3: #d8ad7c; }
+.think .tcard:nth-child(6) { --c1: #ece6fb; --c2: #cfc3f0; --c3: #a595d2; }
+.think .tcard:active { transform: translateY(5px); box-shadow: inset 0 3px 0 #ffffffb0, 0 4px 0 var(--c3), 0 8px 10px #5a3a2030; }
+.think .tcard svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 0 #5a3a2026) drop-shadow(0 7px 5px #5a3a2022); }
 
 /* F02 바구니 하나씩: 선반 위 바구니 */
-.think .bshelf { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; align-items: flex-end; gap: clamp(8px, 1.6vw, 22px); padding: 0 clamp(14px, 2.6vw, 30px); --k: min(19vw, 28vh); }
+.think .bshelf { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); display: flex; align-items: flex-end; gap: clamp(8px, 1.6vw, 22px); padding: 0 clamp(14px, 2.6vw, 30px); --k: min(21vw, 31vh); }
 .think .bshelf.sort { --k: min(26vw, 36vh); gap: clamp(30px, 8vw, 110px); }
-.think .bshelf .board { position: absolute; left: 0; right: 0; bottom: calc(var(--k) * -.12); height: calc(var(--k) * .16); border-radius: 14px; background: linear-gradient(#e2b07a, #c48a52); box-shadow: 0 8px 14px #6a4a3033; z-index: -1; }
+.think .bshelf .board { position: absolute; left: 0; right: 0; bottom: calc(var(--k) * -.12); height: calc(var(--k) * .15); border-radius: 16px; background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, 0 7px 0 var(--wood-side), 0 16px 18px #5a3a2038; z-index: -1; }
 .think .bk { position: relative; width: var(--k); height: calc(var(--k) * .95); }
 .think .bk .bpic { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 72%; object-fit: contain; pointer-events: none; }
 .think .bk .bin { position: absolute; left: 14%; right: 14%; bottom: 42%; height: 46%; display: flex; justify-content: center; align-items: flex-end; }
@@ -40,6 +53,14 @@
 .think .bshelf.sort .bk .bin img { width: 44%; margin: 0 -6%; }
 .think .bshelf.sort.bmany .bk .bin img { width: 40%; margin: 0 -7%; }
 .think .bk.shake { animation: bshake .5s; }
+/* 물건이 들어오면 바구니가 살짝 출렁인다. 들어 있는 수가 바뀔 때마다 이름이 다른 같은 움직임으로 바꿔 다시 튼다 (끌기 도중에 화면을 다시 그리면 끌기가 끊겨서 상태로 하지 않는다) */
+.think .bk.got0 { animation: bgot0 .5s ease-out; transform-origin: 50% 100%; }
+.think .bk.got1 { animation: bgot1 .5s ease-out; transform-origin: 50% 100%; }
+.think .bk.shake { animation: bshake .5s; }
+@keyframes bgot0 { 30% { transform: scale(1.06, .94); } 60% { transform: scale(.97, 1.04) rotate(-2deg); } 80% { transform: rotate(1.5deg); } }
+@keyframes bgot1 { 30% { transform: scale(1.06, .94); } 60% { transform: scale(.97, 1.04) rotate(2deg); } 80% { transform: rotate(-1.5deg); } }
+.think .bk .bin img { animation: bdrop .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes bdrop { from { transform: translateY(-60%) scale(.8); } 60% { transform: translateY(8%); } }
 .think .bk.lit .bpic { filter: drop-shadow(0 0 12px #ffe27a) drop-shadow(0 0 4px #fff); }
 .think .bk .btag { position: absolute; left: 50%; bottom: 6%; width: 32%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 3px #f3dcae; padding: 4%; z-index: 1; }
 .think .bk .btag svg { width: 100%; height: 100%; display: block; }
@@ -47,6 +68,11 @@
 .think .bplate { position: absolute; left: calc(4% + var(--sl)); bottom: calc(6% + var(--sb)); display: flex; padding: 10px 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px #f3e2d6, 0 6px 12px #6a4a3022; }
 .think .bplate img { width: clamp(44px, 8vmin, 70px); height: clamp(44px, 8vmin, 70px); object-fit: contain; }
 .think .btray .card { padding: 6px; }
+/* 하나씩 넣는 판: 쟁반 없이 조리대 위에 낱개로 크게 (그림자가 바닥에 닿는다) */
+.think .btray.loose { background: none; box-shadow: none; padding: 0; gap: clamp(10px, 3vw, 40px); bottom: calc(7% + var(--sb)); }
+.think .btray.loose .card { width: clamp(88px, 19vmin, 160px); height: clamp(88px, 19vmin, 160px); padding: 0; background: none; box-shadow: none; }
+.think .btray.loose .bcard::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 1%; height: 12%; border-radius: 50%; background: #7a4a2a40; filter: blur(4px); }
+.think .btray.loose .bcard img { position: relative; filter: drop-shadow(0 3px 2px #5a3a2030); }
 .think .btray.bmany { gap: clamp(8px, 1.4vw, 16px); }
 .think .btray.bmany .card { width: clamp(64px, 11vmin, 96px); height: clamp(64px, 11vmin, 96px); }
 .think .bcard { position: relative; display: block; width: 100%; height: 100%; }
@@ -101,10 +127,12 @@
 .think .pmail.go { opacity: 1; }
 .think .pmail svg { width: 100%; display: block; filter: drop-shadow(0 4px 4px #6a4a3044); }
 @media (orientation: landscape) and (max-height: 480px) {
-  .think .tcard { width: clamp(96px, 17vh, 130px); padding: 8px; }
-  .think .tmenu { gap: 10px 18px; top: 56%; }
+  .think .tcard { width: clamp(100px, 33vh, 150px); }
+  .think .tmenu { gap: 18px 22px; top: 55%; }
   .think .sboard { top: 43%; max-height: 58vh; }
   .think .bshelf { top: 40%; }
+  .think .btray.loose .card { width: 84px; height: 84px; }
+  .think .prog { top: calc(var(--b) + 6px); padding: 6px 0; gap: 5px; }
   .think .pmap { top: 52%; --cell: min(calc(62vh / var(--n)), calc(44vw / var(--n))); }
 }
 @media (prefers-reduced-motion: reduce) { .think .stoy, .think .stoy .spin { animation: none !important; } }

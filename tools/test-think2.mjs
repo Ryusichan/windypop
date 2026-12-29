@@ -14,6 +14,8 @@ const enter = async (name) => { if (await p.js('!document.querySelector(".tmenu"
 if (want.includes('basket')) {
   await enter('바구니 하나씩')
   const b = () => p.js('window.basket')
+  await p.shot(w + '_b0')
+  ok((await p.js(`document.querySelectorAll('.btray .card').length`)) === 3, '바구니: 사과 셋이 조리대 위에 낱개로 놓여 있다')
   await p.tap('.btray .card'); await p.sleep(300)
   ok((await b()).inB[0].length === 1, '바구니: 사과를 톡 누르면 빈 바구니에 들어간다')
   await drag('.btray .card', '.bk:nth-child(1)')

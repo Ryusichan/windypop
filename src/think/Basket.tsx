@@ -118,8 +118,7 @@ function Play({ lv, setLv, back }: { lv: number; setLv: (f: (x: number) => numbe
     const els = [...(shelf.current?.querySelectorAll('.bk') ?? [])] as HTMLElement[]
     return els.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 60 && e.clientY < r.bottom + 20 })
   }
-  // 쟁반: 같은 물건이 여럿이면 카드 하나에 몇 개인지 점으로 (하나씩 판), 나누기 판은 하나씩
-  const cards = sorting ? left.map((it, k) => ({ it, k, n: 1 })) : left.length ? [{ it: left[0], k: 0, n: left.length }] : []
+  const cards = done && !sorting ? [] : left.map((it, k) => ({ it, k, n: 1 })) // 물건은 낱개로 조리대 위에 놓인다 (하나씩 집어 옮긴다). 남은 것은 끝나면 접시로 간다
   if (import.meta.env.DEV) (window as unknown as { basket: unknown }).basket = { lv, ph, inB, left, done }
 
   return <>
@@ -127,7 +126,7 @@ function Play({ lv, setLv, back }: { lv: number; setLv: (f: (x: number) => numbe
     <Confetti k={party} />
     <RoomBar back={back}><div className="prog" aria-label={`바구니 ${lv + 1}`}>{LEVELS.map((_, i) => <i key={i} className={i < lv ? 'ok' : i === lv ? 'now' : ''} />)}</div></RoomBar>
     <div className={`bshelf ${sorting ? 'sort' : ''} ${L.items.length > 6 ? 'bmany' : ''}`} ref={shelf} style={{ ['--n' as string]: L.baskets }}>
-      {inB.map((b, i) => <div key={lv + '.' + i} className={`bk ${shake === i ? 'shake' : ''} ${count >= i && b.length ? 'lit' : ''}`} aria-label={tags ? TAG[tags[i]].ko + ' 바구니' : `바구니 ${i + 1}`}>
+      {inB.map((b, i) => <div key={lv + '.' + i} className={`bk ${shake === i ? 'shake' : ''} ${b.length ? 'got' + (b.length % 2) : ''} ${count >= i && b.length ? 'lit' : ''}`} aria-label={tags ? TAG[tags[i]].ko + ' 바구니' : `바구니 ${i + 1}`}>
         {tags && <span key={tags[i]} className={`btag ${tags[i]}`} aria-hidden><TagArt t={tags[i]} /></span>}
         <div className="bin">{b.map((it, j) => <img key={j} src={PIC[it]} alt="" draggable={false} style={{ ['--j' as string]: j }} />)}</div>
         <img className="bpic" src={basketPic} alt="" draggable={false} />
@@ -136,7 +135,7 @@ function Play({ lv, setLv, back }: { lv: number; setLv: (f: (x: number) => numbe
       <div className="board" aria-hidden />
     </div>
     {done && !sorting && left.length > 0 && <div className="bplate" aria-hidden>{left.map((it, j) => <img key={j} src={PIC[it]} alt="" />)}</div>}
-    <div className={`tray ttray btray ${cards.length > 6 ? 'bmany' : ''}`}>{cards.map(({ it, k, n }) => <DragCard key={it + k + '.' + lv} label={NAME[it][0]} art={<span className="bcard"><img src={PIC[it]} alt="" draggable={false} />{n > 1 && <span className="bdots">{Array.from({ length: n }, (_, j) => <i key={j} />)}</span>}</span>} onTap={() => tap(k)} onDrop={(e) => { const b = basketAt(e); if (b >= 0) putIn(k, b); else tap(k) }} />)}</div>
+    <div className={`tray ttray btray ${sorting ? '' : 'loose'} ${cards.length > 6 ? 'bmany' : ''}`}>{cards.map(({ it, k, n }) => <DragCard key={it + k + '.' + lv} label={NAME[it][0]} art={<span className="bcard"><img src={PIC[it]} alt="" draggable={false} />{n > 1 && <span className="bdots">{Array.from({ length: n }, (_, j) => <i key={j} />)}</span>}</span>} onTap={() => tap(k)} onDrop={(e) => { const b = basketAt(e); if (b >= 0) putIn(k, b); else tap(k) }} />)}</div>
     {done && <Btn label="다음" className="go big tgo" onTap={() => { sfx.pop(); setLv((x) => (x + 1) % LEVELS.length) }}><NextIcon /></Btn>}
   </>
 }

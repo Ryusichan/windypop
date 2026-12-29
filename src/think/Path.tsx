@@ -1,6 +1,6 @@
 // 생각 놀이터 F03: 반짝이 길의 다음 조각 (패턴 놀이).
 // 풀밭 위 징검다리 길에 반짝이 조각이 규칙대로 놓여 있고 한 칸이 비어 있다. 아래 조각 가운데 하나를 끌거나 톡 눌러 빈칸에 놓고,
-// 수레 단추를 누르면 수레가 길을 지나간다. 규칙과 다른 조각이면 꾸중 없이 수레가 그 앞에서 멈추고, 처음 조각부터 하나씩 반짝이며
+// 빈칸이 차면 수레가 저절로 길을 지나간다 (내 마음대로 길에서만 수레 단추를 누른다). 규칙과 다른 조각이면 꾸중 없이 수레가 그 앞에서 멈추고, 처음 조각부터 하나씩 반짝이며
 // 규칙을 다시 들려준 뒤 그 조각은 아래로 돌아간다. 차례(무작위 없음): AB 끝 빈칸 → AB 가운데 빈칸 → AAB → ABC → 내 마음대로 길.
 // 내 마음대로 길에서는 어떤 조각을 어디에 놓아도 수레가 끝까지 간다 (틀렸다는 표시가 없다).
 import { useEffect, useRef, useState } from 'react'
@@ -32,6 +32,7 @@ export default function Path({ back }: { back: () => void }) {
   const [lv, setLv] = useState(0), free = lv >= PATHS.length
   const base = free ? Array<Tile | null>(FREE).fill(null) : PATHS[lv].path
   const [put, setPut] = useState<(Tile | null)[]>(base), [cart, setCart] = useState<{ at: number; go: boolean } | null>(null)
+  const [auto, setAuto] = useState(0)
   const [glow, setGlow] = useState(-1), [done, setDone] = useState(false), [party, setParty] = useState(0), timers = useRef<number[]>([]), row = useRef<HTMLDivElement>(null)
   const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -45,6 +46,7 @@ export default function Path({ back }: { back: () => void }) {
   const place = (t: Tile, i = holes[0]) => {
     if (busy || done || i === undefined || put[i] !== null) return
     setPut((p) => p.map((x, j) => (j === i ? t : x))); sfx.put(); say(NAME[t][0] + '!', NAME[t][1] + '!')
+    if (!free && holes.length === 1) setAuto((n) => n + 1) // 마지막 빈칸이 찼다: 조각이 착 들어간 뒤 수레가 저절로 간다
   }
   const slotAt = (e: { clientX: number; clientY: number }) => {
     const els = [...(row.current?.querySelectorAll('.tslot') ?? [])] as HTMLElement[]
@@ -72,6 +74,8 @@ export default function Path({ back }: { back: () => void }) {
     }
     later(() => { setCart({ at: put.length, go: false }); setDone(true); setParty((p) => p + 1); sfx.yay(); say(free ? '멋진 길이야! 수레가 신났어!' : '길이 이어졌어! 반짝반짝!', free ? 'What a great path!' : 'The path is fixed! Sparkle, sparkle!') }, t + 200)
   }
+  const go = useRef(start); go.current = start
+  useEffect(() => { if (!auto) return; const id = window.setTimeout(() => go.current(), 900); return () => clearTimeout(id) }, [auto])
   const next = () => { sfx.pop(); setLv((x) => (x >= PATHS.length ? 0 : x + 1)) }
   const picks: Tile[] = free ? ['star', 'flower', 'heart', 'moon'] : PATHS[lv].pick
   if (import.meta.env.DEV) (window as unknown as { think: unknown }).think = { lv, put, done, busy, free }
@@ -86,7 +90,7 @@ export default function Path({ back }: { back: () => void }) {
     </div>
     <div className="tray ttray">{picks.map((t) => <DragCard key={t} label={NAME[t][0]} art={<Pic t={t} />} onTap={() => place(t)} onDrop={(e) => { const i = slotAt(e); if (i >= 0 && put[i] === null) place(t, i); else place(t) }} />)}</div>
     {done ? <Btn label="다음 길" className="go big tgo" onTap={next}><NextIcon /></Btn>
-      : <Btn label="수레 출발" className={`big tgo ${!holes.length || (free && holes.length < put.length) ? 'call' : ''}`} onTap={start}><Cart /></Btn>}
+      : free && <Btn label="수레 출발" className={`big tgo ${holes.length < put.length ? 'call' : ''}`} onTap={start}><Cart /></Btn>}
   </>
 }
 
