@@ -91,6 +91,9 @@ export function toEnglish(ko: string, en?: string, quiet = false): string | null
   return null
 }
 
+// tools/audit-en.mjs 가 코드의 안내 말을 한꺼번에 물어본다 (개발 때만)
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { toEnglish: unknown }).toEnglish = (ko: string) => toEnglish(ko, undefined, true)
+
 // ---------------------------------------------------------------- 자막
 type Cap = { t: string; n: number; ms: number }
 let cap: Cap = { t: '', n: 0, ms: 0 }
