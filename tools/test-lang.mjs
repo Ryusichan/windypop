@@ -29,7 +29,7 @@ ok('"기기 언어"를 다시 고르면 기기(영어)를 따른다', (await S(p
 await p.sleep(1200)
 await p.js(`new Promise((ok)=>{const q=indexedDB.open('lwh');q.onsuccess=()=>{const st=q.result.transaction('save','readwrite').objectStore('save'),g=st.get('now');g.onsuccess=()=>{const s=g.result;s.v=21;delete s.set.auto;s.set.english=false;s.set.mix=true;st.put(s,'now').onsuccess=()=>ok(1)}}})`)
 await p.js('location.reload()'); await ready(p)
-ok('판 21 저장을 열면 "기기 언어"로 옮겨진다 (영어 기기 → 영어, 섞어서 꺼짐). 만든 것은 그대로', (await S(p, 's.set.auto')) === true && (await S(p, 's.set.english')) === true && (await S(p, 's.set.mix')) === false && (await S(p, 's.v')) === 22)
+ok('판 21 저장을 열면 "기기 언어"로 옮겨진다 (영어 기기 → 영어, 섞어서 꺼짐). 만든 것은 그대로', (await S(p, 's.set.auto')) === true && (await S(p, 's.set.english')) === true && (await S(p, 's.set.mix')) === false && (await S(p, 's.v')) >= 22)
 await p.close()
 // ---- 한국어 기기
 p = await open('http://localhost:5190/', { w: W, h: H, out, args: ['--lang=ko-KR'] })

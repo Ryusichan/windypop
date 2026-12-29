@@ -28,6 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev       # http://localhost:5190 (tools/test-*.mjs 는 이 주소를 연다)
 npm run build     # tsc --noEmit + vite build → dist/ (린트·단위 시험은 따로 없다. 타입 검사가 곧 검사)
 npm run preview   # 5191
+npm run build:store  # 스토어·앱에 낼 빌드: 권리가 분명하지 않은 색칠 도안과 비상업 토끼 모델 셋을 뺀다 (core/native.ts 의 STORE). dev 에서는 주소에 ?store=1
 ```
 화면 시험은 dev 서버를 켠 채 하나씩 돌린다. 창 없는 Edge(`EDGE` 환경 변수로 경로 바꿈)를 띄워 진짜 터치로 놀고 ✓/✗를 찍는다.
 
@@ -80,8 +81,10 @@ node tools/test-blocks-look.mjs <사진 폴더> [폭 높이]     # 블록 따라
 node tools/test-english-author.mjs <사진 폴더> [폭 높이]  # 영어 놀이터 '그림책 작가': 주인공·세 장·배경·물건·문장 고르기·장 더하기·끌어 차례 바꾸기·읽기·책꽂이·치우기
 node tools/test-english-shop.mjs <사진 폴더> [폭 높이]    # 영어 놀이터 '영어로 주문하기': 세어 담고 종·손님 되어 주문·Thank you·마음대로
 node tools/test-english-story.mjs <사진 폴더> [폭 높이]   # 영어 놀이터 '이야기 속 영어 문': 문·공 찾기·표지판·끝 두 가지·내 말 카드
+node tools/test-pet-house.mjs <사진 폴더> [폭 높이]       # 동물 방 '내가 지어 준 집' 단추로 그 집에 들어가기, 문 없는 집은 친구가 집 앞에서 기다림
 node tools/test-lang.mjs <사진 폴더> [폭 높이]            # 안내하는 말이 기기 언어를 따르는지 (영어 기기·한국어 기기, 보호자 방에서 고른 말은 그대로, 판 21 저장 옮기기)
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
+node tools/audit-en.mjs [폴더 이름…]                # 영어를 함께 주지 않은 say('…') 가운데 영어가 안 되는 말 (dev 서버를 켠 채)
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
 node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #gallery 화면 사진
@@ -106,9 +109,9 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 - `tools/hair.html`(dev 서버에서 열기): 보호자가 머리를 끌고 키우고 붓으로 고친다. dev 전용 `/__hairfix`·`/__haircut`(vite.config.ts)이 `src/salon/hairfix.json`과 `public/salon/xNN·kNN.png`를 바로 고쳐 쓴다. 옷·장신구는 `tools/wear.html` + `/__wearfix`(`src/salon/wearfix.json`), 신발 구멍 가리개는 `/__shoecut`(python PIL 필요).
 
 ## 앱 (iOS · 안드로이드)
-- Capacitor 8 이 웹 빌드(`dist`)를 그대로 싼다. `npm run app` = 빌드 + `cap sync`(android·ios 에 새 파일 넣기). 안드로이드 빌드는 자바 21 로: `JAVA_HOME=D:/Tools/jdk-21`, `cd android && node ../tools/calm.mjs '.\gradlew.bat' assembleDebug --no-daemon`. iOS 는 맥에서만. 순서와 남은 일은 `docs/앱출시.md`.
+- Capacitor 8 이 웹 빌드(`dist`)를 그대로 싼다. `npm run app` = 스토어 빌드(`build:store`) + `cap sync`(android·ios 에 새 파일 넣기). 안드로이드 빌드는 자바 21 로: `JAVA_HOME=D:/Tools/jdk-21`, `cd android && node ../tools/calm.mjs '.\gradlew.bat' assembleDebug --no-daemon`. iOS 는 맥에서만. 순서와 남은 일은 `docs/앱출시.md`.
 - 앱에서만 다른 것은 `core/native.ts`에 모은다 (안드로이드 읽기 목소리, 저장 파일 공유, 뒤로 단추). 방 코드에서 `Capacitor`를 직접 부르지 않는다. 부품(plugin)을 약속으로 그대로 돌려주면 `then()` 오류가 나니 상자(`{ t }`)에 담는다.
 - 안내하는 말은 기기 언어를 따른다 (`store.ts`의 `deviceKorean`, `set.auto`). 시험 틀은 영어 기기로 띄우고, 한국어 시험은 설정 줄에 `auto:false`를 넣는다.
 
 ## 문서
-`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것), `docs/앱출시.md`(앱으로 내는 순서, 보호자가 정할 것, 스토어 글 초안).
+`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것), `docs/앱출시.md`(앱으로 내는 순서, 보호자가 정할 것, 스토어 글 초안), `docs/v3_대조.md`(기획서 v3.0·v3.1 일거리마다 지금 상태와 맡은 곳).
