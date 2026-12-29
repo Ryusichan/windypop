@@ -6,6 +6,8 @@
 # 바꿔 넣기 (2026-12-29, 보호자: 목소리를 새 묶음 것으로 맞춘다): REPLACE=1 python tools/voice-add.py <묶음 폴더> 1 1
 #   묶음에 있는 말은 있던 녹음도 새 것으로 바꾼다 (예전 파일은 지운다). 높이·빠르기를 1 로 주면 목소리를 건드리지 않는다. audio/*.wav 가 있으면 그것을 쓴다.
 #   SKIP="Add things|…" 으로 넣지 않을 말을 줄 수 있다.
+# 이름 뒤에 붙는 말 (TAILS=<파일>, 한 줄에 하나: "wants some too!"): 그 말의 녹음을 "{n} wants some too!" 로도 적어 둔다.
+#   앱(core/voice.ts 의 recParts)이 이름 녹음 + 이 녹음을 이어 틀어서, 이름마다 문장을 따로 녹음하지 않아도 된다.
 # 2026-12-24 에 잰 값: 있던 녹음 높이 216Hz·빠르기 14.5, 새 묶음 291Hz·11.6 → 높이 0.76, 빠르기 1.28 로 225Hz·14.7 이 되었다.
 import sys, os, json, re, hashlib, subprocess
 
@@ -56,6 +58,12 @@ def main():
             if old and old != fid and old not in index.values() and os.path.exists(os.path.join(OUT, old + '.mp3')): os.remove(os.path.join(OUT, old + '.mp3'))
         else: bad += 1; print('✗', a['text'])
         if made % 100 == 0 and made: json.dump(index, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print(made, '개')
+    tails = 0
+    if os.environ.get('TAILS'):
+        for t in open(os.environ['TAILS'], encoding='utf-8-sig'):
+            k = key(t)
+            if k and k in index and index.get('{n} ' + k) != index[k]: index['{n} ' + k] = index[k]; tails += 1
+        print('이름 뒤에 붙는 말로 적은 것', tails, '개')
     json.dump(index, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'새로 더한 것 {made}개, 이미 있어 건너뛴 것 {skip}개, 못 한 것 {bad}개, 목록 모두 {len(index)}개')
 

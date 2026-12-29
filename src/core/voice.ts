@@ -139,13 +139,30 @@ function recLoad(f: string) {
   return b
 }
 const recStop = () => { recTurn++; const s = recNow; recNow = null; try { s?.stop() } catch { /* 이미 끝남 */ } }
+/** 이름으로 시작하는 말("Mimi wants some too!", "Mimi, come here!")은 문장마다 따로 녹음하지 않는다 (보호자 요청, 2026-12-29).
+ *  이름 녹음("mimi")과 뒷말 녹음("{n} wants some too!")을 사람이 말하듯 숨 한 번 두고 이어 튼다. 쉼표·느낌표 뒤는 조금 더 쉰다.
+ *  돌려주는 것: [이름 파일, 뒷말 파일, 사이에 쉴 초] */
+function recParts(line: string): [string, string, number] | null {
+  const m = /^([A-Za-z]+)([,!]?) (.+)$/.exec(line.trim()); if (!m || !REC) return null
+  const a = REC[m[1].toLowerCase()], b = REC[recKey('{n} ' + m[3])]
+  return a && b ? [a, b, m[2] ? 0.22 : 0.06] : null
+}
 /** 녹음이 있으면 틀고 true. 못 틀게 되면 miss 를 부른다 */
 function recPlay(line: string, done: (() => void) | undefined, miss: () => void) {
   // 낱말에 느낌표만 붙인 말("Strawberry!")은 낱말 녹음을 쓴다
   const k = recKey(line), f = REC?.[k] ?? REC?.[k.replace(/[!?.~]+$/, '')], c = vctx
-  if (!f || !c || c.state !== 'running') return false
+  const two = f ? null : recParts(line)
+  if ((!f && !two) || !c || c.state !== 'running') return false
   const n = ++recTurn
-  recLoad(f).then((buf) => { if (n !== recTurn) return; const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.onended = () => { if (recNow === s) { recNow = null; done?.() } }; recNow = s; s.start() }).catch(() => { if (n === recTurn) miss() })
+  Promise.all(f ? [recLoad(f)] : [recLoad(two![0]), recLoad(two![1])]).then((bufs) => {
+    if (n !== recTurn) return
+    // 이어 틀 때는 앞 소리가 끝나는 때에 맞춰 뒷소리를 미리 걸어 둔다 (끊김 없이)
+    let at = c.currentTime, last: AudioBufferSourceNode | null = null
+    const all = bufs.map((buf) => { const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(at); at += buf.duration + (two?.[2] ?? 0); last = s; return s })
+    const stopAll = { stop: () => all.forEach((s) => { try { s.stop() } catch { /* 이미 끝남 */ } }) } as unknown as AudioBufferSourceNode
+    last!.onended = () => { if (recNow === stopAll) { recNow = null; done?.() } }
+    recNow = stopAll
+  }).catch(() => { if (n === recTurn) miss() })
   return true
 }
 /** 지금 영어 녹음으로 말하는 중인가 (시험용) */
