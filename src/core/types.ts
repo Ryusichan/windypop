@@ -59,7 +59,8 @@ export interface Mark { c: string; p: number[]; w?: number } // w: 붓 크기 �
 export interface Makeup { l?: string; b?: string; y?: string; s?: string; p?: Mark[] }
 export interface Look { g: number; h?: string; d?: string; c?: string; n?: string; e?: string; f?: string; mk?: Makeup }
 /** 드레스 살롱: 초대장마다 마지막 차림, 다녀온 곳 */
-export interface Salon { looks: Record<string, Look>; stars: string[] }
+/** show: '나만의 무대'에서 마지막으로 꾸민 공연 (판 24). k 무대에 선 손님(looks 의 이름표), moves 동작 세 칸(빈 칸은 null), flower 0 없음·1~3 꽃 색, art 액자의 그림(사진 이름표·'rainbow'·'' 없음) */
+export interface Salon { looks: Record<string, Look>; stars: string[]; show?: { k: string; bg: string; light: string; moves: (string | null)[]; flower: number; art: string } }
 /** 실에 꿴 구슬. list 는 "모양:색" */
 export interface Beads { id: string; list: string[]; at: number }
 

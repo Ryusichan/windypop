@@ -7,7 +7,7 @@ await p.until('!!window.game && game.getState().ready'); await p.sleep(1500)
 const enter = async (room, entry) => { await p.js("game.getState().go('home')"); await p.sleep(700); await p.js(`game.setState({ room: '${room}', arg: undefined, entry: ${JSON.stringify(entry)} })`); await p.sleep(2200) }
 const has = (sel) => p.js(`!!document.querySelector('${sel}')`)
 const CASES = [
-  ['salon', 'stage', '.stg-outfit', '살롱 stage: 무대 감독 옷 고르기부터'],
+  ['salon', 'stage', '.stg-bar .stg-slot', '살롱 stage: 나만의 무대가 바로 (동작 칸이 보인다)'],
   ['salon', 'loom', '.loom', '살롱 loom: 무늬 직조기부터'],
   ['salon', 'dress', '.salon .stage .guest, .salon .tray, .salon .slots', '살롱 dress: 마음대로 꾸미기부터'],
   ['salon', 'zzz', '.invites', '살롱 모르는 값: 초대장부터'],
@@ -19,7 +19,7 @@ const CASES = [
   ['lab', 'letter', '.lab:not(:has(.lcard))', '놀이 마을 letter: 편지 우체국부터'],
 ]
 for (const [room, entry, sel, msg] of CASES) {
-  await enter(room, entry)
+  await enter(room, entry); await p.until(`!!document.querySelector('${sel}')`, 15000); await p.sleep(300) // 방을 처음 열 때는 오래 걸린다. 뜰 때까지 기다린다
   const extra = room === 'think' ? await p.js('window.thinkGame') : room === 'lab' ? JSON.stringify(await p.js('window.lab')) : ''
   ok(await has(sel) && !(await p.js('game.getState().entry')), msg + (extra ? ' ' + extra : ''))
   await p.shot(`${w}_${room}_${entry}`)
