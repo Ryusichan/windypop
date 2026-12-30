@@ -38,9 +38,8 @@ export const RICH: Record<string, ReactNode> = {
     <path d="M50 27c-7 14-7 38 0 60" fill="none" stroke="#e0605f" strokeWidth="2.4" strokeLinecap="round" opacity=".55" />
     <ellipse cx="68" cy="62" rx="12" ry="14" fill="#ff7f8e" opacity=".28" />
     {glint(29, 46, 5.5, 10, 22, 0.6)}{glint(25, 39, 2, 3.5, 22, 0.95)}</>),
-  basket: S(<>{floor(40)}<defs>{lg('p2bask', [[0, '#f7d7a4'], [1, '#d59d5c']])}{lg('p2baskh', [[0, '#d9a469'], [1, '#a86f3c']])}</defs>
-    <path d="M24 46c0-34 52-34 52 0" fill="none" stroke="url(#p2baskh)" strokeWidth="7" strokeLinecap="round" />
-    <path d="M27 44c2-26 42-28 46-2" fill="none" stroke="#f3cf9f" strokeWidth="2" strokeLinecap="round" opacity=".8" />
+  // 손잡이는 그리지 않는다: 과일을 담았을 때 과일 위를 가로질러 어색했다 (보호자, 2026-12-30)
+  basket: S(<>{floor(40)}<defs>{lg('p2bask', [[0, '#f7d7a4'], [1, '#d59d5c']])}</defs>
     <path d="M10 46h80l-9 36c-1 5-5 8-10 8H29c-5 0-9-3-10-8z" fill="url(#p2bask)" />
     <g fill="none" stroke="#c08a4c" strokeWidth="3" strokeLinecap="round"><path d="M15 58c12 5 24-5 35 0s23-5 35 0" /><path d="M18 70c11 5 21-5 32 0s21-5 32 0" /><path d="M21 81c10 4 19-4 29 0s19-4 29 0" /></g>
     <g stroke="#e9c48e" strokeWidth="2.4" strokeLinecap="round" opacity=".9"><path d="M30 54l3 34M50 54v35M70 54l-3 34" /></g>

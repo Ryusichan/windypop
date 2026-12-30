@@ -183,7 +183,8 @@ export const PICS: Record<string, ReactNode> = { ...DRAWN, ...TEMP, ...RICH, ...
 
 /** 화면 단추 그림 */
 export const Sound = () => S(<><path d="M18 40h14l20-16v52L32 60H18z" fill="#fff" /><path d="M62 38c6 6 6 18 0 24M72 28c12 12 12 32 0 44" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" /></>)
-export const Basket = () => S(<><path d="M24 42c0-30 52-30 52 0" fill="none" stroke="#c98a5c" strokeWidth="6" strokeLinecap="round" /><path d="M10 42h80l-9 38c-1 5-5 8-10 8H29c-5 0-9-3-10-8z" fill="#f0c48f" /><path d="M10 42h80" stroke="#c98a5c" strokeWidth="7" strokeLinecap="round" /><path d="M30 52l4 30M50 52v30M70 52l-4 30M16 64h68" stroke="#d9a66e" strokeWidth="4" strokeLinecap="round" /></>)
+/** 바구니 (낱말 카드를 담는 자리·놀이터 입구). 손잡이는 없다: 담긴 것 위를 가로질러 어색했다 */
+export const Basket = () => <>{RICH.basket}</>
 export const BookIcon = ({ star }: { star?: boolean }) => S(<><path d="M12 24c12-6 26-6 38 2v54c-12-8-26-8-38-2z" fill={star ? '#ffe08a' : '#bfe3f8'} /><path d="M88 24c-12-6-26-6-38 2v54c12-8 26-8 38-2z" fill="#fff" />{star ? <path d="M69 36l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill="#ffd166" /> : <path d="M58 40c7-3 14-3 21-1M58 52c7-3 14-3 21-1M58 64c7-3 14-3 21-1" stroke="#c9b8ae" strokeWidth="3.500" strokeLinecap="round" />}</>)
 /** 집 화면의 입구 그림: 책과 알파벳 풍선 */
 export const AbcIcon = () => <svg viewBox="0 0 64 64"><path d="M8 34c8-4 16-4 24 1v22c-8-5-16-5-24-1z" fill="#bfe3f8" /><path d="M56 34c-8-4-16-4-24 1v22c8-5 16-5 24-1z" fill="#fff" stroke="#bfe3f8" strokeWidth="2" /><circle cx="20" cy="16" r="10" fill="#ff9db5" /><circle cx="44" cy="14" r="10" fill="#ffd166" /><path d="M20 26v8M44 24v10" stroke="#c9b8ae" strokeWidth="2" /><text x="20" y="21" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff" fontFamily="system-ui">A</text><text x="44" y="19" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff" fontFamily="system-ui">B</text></svg>
