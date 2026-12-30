@@ -1,0 +1,17 @@
+/* 생각 놀이터: 꼬마 기차역 (Train.tsx) */
+.think .trboard { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(92vw, 58vh * 2.35); touch-action: none; overflow: visible; }
+.think .trboard [role="button"] { cursor: pointer; }
+/* 기차가 왼쪽에서 들어오고, 모두 타면 오른쪽으로 떠난다 */
+.think .trgo.in { animation: trin 1s cubic-bezier(.2, .8, .3, 1) both; }
+.think .trgo.gone { animation: trout 1.8s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes trin { from { transform: translateX(-110%); } }
+@keyframes trout { to { transform: translateX(130%); } }
+.think .trpuff { animation: trpuff 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes trpuff { 50% { transform: translateY(-5px) scale(1.12); opacity: .7; } }
+.think .trshake { animation: trshake .5s ease-in-out; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes trshake { 25% { transform: rotate(-3deg); } 60% { transform: rotate(3deg); } }
+.think .trsit { animation: trsit .35s cubic-bezier(.3, 1.6, .5, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes trsit { from { transform: scale(.1); } }
+.think .trtray .card { width: clamp(70px, 14vmin, 120px); height: clamp(70px, 14vmin, 120px); padding: 6px; }
+@media (max-height: 480px) { .think .trboard { top: 38%; width: min(80vw, 50vh * 2.35); } .think .trtray { bottom: calc(2% + var(--sb)); gap: 8px; padding: 6px 12px 8px; } .think .trtray .card { width: 60px; height: 60px; padding: 4px; } }
+@media (prefers-reduced-motion: reduce) { .think .trgo.in, .think .trpuff, .think .trsit { animation: none; } .think .trgo.gone { animation: none; opacity: 0; } }

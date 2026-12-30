@@ -156,7 +156,7 @@ if (want.includes('clue')) {
   // 앞 놀이가 열려 있으면 뒤로 가서 놀이 고르기 카드를 센다
   if (await p.js('!document.querySelector(".tmenu")')) { await p.tap('[aria-label="뒤로"]'); await p.until('!!document.querySelector(".tmenu")', 5000) }
   await p.shot(w + '_menu6')
-  ok(await p.js('document.querySelectorAll(".tmenu .tcard").length') === 7, '생각 놀이터: 카드 일곱 (네 칸 두 줄)')
+  ok(await p.js('document.querySelectorAll(".tmenu .tcard").length') === 8, '생각 놀이터: 카드 여덟 (네 칸 두 줄)')
   await enter('별이 사라진 방'); await p.sleep(400)
   const c = () => p.js('window.clue')
   await p.tap('[aria-label="상자"]'); await p.sleep(400)
