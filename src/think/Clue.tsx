@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Btn, Confetti, NextIcon, RoomBar } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { jo } from './art'
+import { jo, ToyDefs } from './art'
 import bg from '../english/scene/l7-room-bg.webp'
 
 type Size = 'small' | 'big'
@@ -85,13 +85,20 @@ export default function Clue({ back }: { back: () => void }) {
     <Confetti k={party} />
     <RoomBar back={back}><div className="prog" aria-label={`${Math.min(r, ROUNDS.length - 1) + 1}번째`}>{ROUNDS.map((_, i) => <i key={i} className={i < lit ? 'ok' : i === r ? 'now' : ''} />)}</div></RoomBar>
     <svg className="troom" viewBox="0 0 400 260" aria-label="별님의 방">
+      <ToyDefs dy={3} />
       <rect width="400" height="260" rx="24" fill="#f6ead8" />
+      <rect y="224" width="400" height="36" fill="#e8cfa8" /><rect x="0" y="0" width="400" height="260" rx="24" fill="none" stroke="#dcb07c" strokeWidth="10" />
       {[0, 1, 2, 3, 4].map((i) => <g key={i} transform={`translate(${60 + i * 70} 22)`}><path d="M0 -22v10" stroke="#c9a27a" strokeWidth="2" /><path d="M-10 0h20l-4-12h-12z" fill={i < lit ? '#ffd166' : '#b8a898'} />{i < lit && <circle cy="6" r="10" fill="#ffe98a" opacity=".5" />}</g>)}
-      <rect x="20" y="96" width="360" height="12" rx="6" fill="#c9915a" /><rect x="30" y="108" width="10" height="20" fill="#b07a46" /><rect x="360" y="108" width="10" height="20" fill="#b07a46" />
-      <rect x="40" y="196" width="330" height="14" rx="7" fill="#d9a46a" /><rect x="60" y="210" width="12" height="44" fill="#b07a46" /><rect x="338" y="210" width="12" height="44" fill="#b07a46" />
+      {/* 선반과 탁자: 윗면은 밝은 원목, 앞면은 짙게 (두께가 보이게) */}
+      <rect x="30" y="108" width="10" height="20" rx="3" fill="#b07a46" /><rect x="360" y="108" width="10" height="20" rx="3" fill="#b07a46" />
+      <rect x="20" y="100" width="360" height="12" rx="6" fill="#b98a58" /><rect x="20" y="96" width="360" height="9" rx="4.5" fill="url(#toyk-wood)" />
+      <rect x="60" y="210" width="12" height="44" rx="4" fill="#b07a46" /><rect x="338" y="210" width="12" height="44" rx="4" fill="#b07a46" />
+      <rect x="40" y="200" width="330" height="14" rx="7" fill="#b98a58" /><rect x="40" y="196" width="330" height="10" rx="5" fill="url(#toyk-wood)" />
       {OBJS.map((o) => <g key={o.id} transform={`translate(${o.x} ${o.y})`} className={`tobj ${hop === o.id ? 'hop' : ''} ${got === o.id ? 'got' : ''} ${glow(o) ? 'help' : ''}`} role="button" aria-label={o.ko} onClick={() => tap(o)} onAnimationEnd={() => setHop(null)}>
         {glow(o) && <circle cy="-18" r="34" fill="#fff3b0" opacity=".7" />}
-        {o.art}
+        <ellipse cy="1" rx={o.size === 'big' ? 26 : 12} ry="3" fill="#7a4a2a" opacity=".22" />
+        <g filter="url(#toyk)">{o.art}</g>
+        {o.id !== 'plate' && o.id !== 'flag' && <ellipse cx={o.size === 'big' ? -10 : -4} cy={o.size === 'big' ? -40 : -15} rx={o.size === 'big' ? 7 : 3} ry={o.size === 'big' ? 3.5 : 1.6} fill="#fff" opacity=".5" transform={`rotate(-30 ${o.size === 'big' ? -10 : -4} ${o.size === 'big' ? -40 : -15})`} />}
         <rect x="-36" y="-66" width="72" height="70" fill="transparent" />
         {got === o.id && <g transform="translate(0 -84)"><rect x="-50" y="-20" width="100" height="40" rx="20" fill="#fff" stroke="#ffd166" strokeWidth="3" /><ClueArt w={R.want} s={0.7} /></g>}
       </g>)}

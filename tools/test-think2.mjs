@@ -74,12 +74,12 @@ if (want.includes('shape')) {
   await enter('모양 바람 친구')
   const s = () => p.js('window.shape')
   await p.shot(w + '_s0')
-  await drag('.ttray [aria-label="세모"]', '.sslot:nth-of-type(5)')
+  await drag('.ttray [aria-label="세모"]', '.sslot[data-i="4"]')
   ok((await s()).fill[4] === null, '바람개비: 세모를 동그라미 자리에 놓으면 들어가지 않는다')
   await p.tap('.ttray [aria-label="세모"]'); await p.sleep(300)
   ok(!!(await s()).fill[0], '바람개비: 세모를 톡 누르면 세모 자리로 간다')
   for (let i = 0; i < 3; i++) { await p.tap('.ttray [aria-label="세모"]'); await p.sleep(250) }
-  await drag('.ttray [aria-label="동그라미"]', '.sslot:nth-of-type(5)')
+  await drag('.ttray [aria-label="동그라미"]', '.sslot[data-i="4"]')
   ok((await s()).full, '바람개비: 끌어서 동그라미를 가운데에 놓아 다 채웠다')
   await p.sleep(1200); await p.tap('[aria-label="바람 불기"]'); await p.sleep(900)
   ok((await s()).wind === 1, '바람개비: 바람 단추로 돌린다')
@@ -136,6 +136,8 @@ if (want.includes('post')) {
   await p.shot(w + '_m3')
 }
 if (want.includes('clue')) {
+  // 앞 놀이가 열려 있으면 뒤로 가서 놀이 고르기 카드를 센다
+  if (await p.js('!document.querySelector(".tmenu")')) { await p.tap('[aria-label="뒤로"]'); await p.until('!!document.querySelector(".tmenu")', 5000) }
   await p.shot(w + '_menu6')
   ok(await p.js('document.querySelectorAll(".tmenu .tcard").length') === 6, '생각 놀이터: 카드 여섯')
   await enter('별이 사라진 방'); await p.sleep(400)

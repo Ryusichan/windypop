@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Btn, Confetti, DragCard, NextIcon, RoomBar, svgPoint } from '../core/ui'
 import { say } from '../core/voice'
 import { sfx } from '../core/sfx'
-import { jo } from './art'
+import { jo, shade, ToyDefs } from './art'
 import bg from '../english/scene/l3-garden-bg.webp'
 
 type Kind = 'tri' | 'sq' | 'circle' | 'semi'
@@ -33,7 +33,9 @@ function shape(k: Kind, s: number) {
   if (k === 'circle') return `M${-s} 0A${s} ${s} 0 1 0 ${s} 0A${s} ${s} 0 1 0 ${-s} 0Z`
   return `M${-s} 0A${s} ${s * 0.75} 0 0 0 ${s} 0Z`
 }
-const Piece = ({ k, c }: { k: Kind; c: string }) => <svg viewBox="-50 -50 100 100"><path d={shape(k, k === 'semi' ? 44 : k === 'circle' ? 38 : 36)} transform={k === 'semi' ? 'translate(0 -12)' : k === 'tri' ? 'translate(0 6)' : ''} fill={c} /></svg>
+/** 아래 고를 조각: 두께가 있는 장난감 조각 (아래 짙은 면 + 위 밝은 면 + 빛) */
+const Piece = ({ k, c }: { k: Kind; c: string }) => { const d = shape(k, k === 'semi' ? 42 : k === 'circle' ? 36 : 34), t = k === 'semi' ? 'translate(0 -14)' : k === 'tri' ? 'translate(0 2)' : 'translate(0 -3)'
+  return <svg viewBox="-50 -50 100 100"><g transform={t}><path d={d} transform="translate(0 7)" fill={shade(c, .72)} stroke={shade(c, .72)} strokeWidth="6" strokeLinejoin="round" /><path d={d} fill={c} stroke={c} strokeWidth="6" strokeLinejoin="round" /><ellipse cx={k === 'semi' ? -16 : -10} cy={k === 'semi' ? 8 : -12} rx="10" ry="5" fill="#fff" opacity=".5" transform="rotate(-30)" /></g></svg> }
 
 export default function Shape({ back }: { back: () => void }) {
   const [lv, setLv] = useState(0)
@@ -75,14 +77,28 @@ function Play({ lv, setLv, back }: { lv: number; setLv: (f: (x: number) => numbe
     <Confetti k={party} />
     <RoomBar back={back}><div className="prog" aria-label={`바람 친구 ${lv + 1}`}>{TOYS.map((_, i) => <i key={i} className={i < lv ? 'ok' : i === lv ? 'now' : ''} />)}</div></RoomBar>
     <svg className="sboard" ref={svg} viewBox="0 0 400 300" aria-label={T.ko}>
-      <rect x="10" y="4" width="380" height="296" rx="40" fill="#f6ead2" opacity=".9" />
+      <ToyDefs />
+      {/* 원목 퍼즐판: 아래 두께 + 윗면 + 위쪽 빛 */}
+      <rect x="10" y="14" width="380" height="290" rx="40" fill="#b98a58" />
+      <rect x="10" y="4" width="380" height="290" rx="40" fill="url(#toyk-wood)" />
       <g className={`stoy ${T.id} ${wind ? 'go' : ''}`} key={wind} style={{ transformOrigin: `${T.pivot[0]}px ${T.pivot[1]}px` }}>
         {T.id !== 'pinwheel' && T.under}
         <g className="spin" style={{ transformOrigin: `${T.pivot[0]}px ${T.pivot[1]}px` }}>
           {T.id === 'pinwheel' && T.under}
-          {T.slots.map((s, i) => <g key={lv + '.' + i} transform={`translate(${s.x} ${s.y}) rotate(${s.r ?? 0})`} className={`sslot ${shake === i ? 'shake' : ''} ${fill[i] ? 'on' : ''}`} onClick={() => recolor(i)} role={fill[i] ? 'button' : undefined} aria-label={fill[i] ? KNAME[s.k][0] + ' 색 바꾸기' : undefined}>
-            <path d={shape(s.k, s.s)} fill={fill[i] ?? '#ffffffd0'} stroke={fill[i] ? 'none' : '#b9875a'} strokeWidth="4.5" strokeDasharray="9 7" strokeLinejoin="round" />
-          </g>)}
+          {/* 빈자리는 판에 파인 홈 (아래 가장자리에 빛, 안쪽은 짙게), 놓은 조각은 두께가 있게 올라와 있다 */}
+          {T.slots.map((s, i) => !fill[i] && <g key={'r' + i} transform={`translate(${s.x} ${s.y + 2.5}) rotate(${s.r ?? 0})`} aria-hidden><path d={shape(s.k, s.s)} fill="#f6dcb2" stroke="#f6dcb2" strokeWidth="5" strokeLinejoin="round" /></g>)}
+          {T.slots.map((s, i) => !fill[i] && <g key={'h' + i} transform={`translate(${s.x} ${s.y}) rotate(${s.r ?? 0})`} aria-hidden><path d={shape(s.k, s.s)} fill="#a87640" stroke="#a87640" strokeWidth="4" strokeLinejoin="round" /></g>)}
+          {T.slots.map((s, i) => { const d = shape(s.k, s.s), rot = `rotate(${s.r ?? 0})`, c = fill[i]
+            return <g key={lv + '.' + i} transform={`translate(${s.x} ${s.y})`} data-i={i} className={`sslot ${shake === i ? 'shake' : ''} ${c ? 'on' : ''}`} onClick={() => recolor(i)} role={c ? 'button' : undefined} aria-label={c ? KNAME[s.k][0] + ' 색 바꾸기' : undefined}><g className="sk">
+              {c ? <>
+                <g transform="translate(0 5)"><path d={d} transform={rot} fill={shade(c, .72)} stroke={shade(c, .72)} strokeWidth="4" strokeLinejoin="round" /></g>
+                <path d={d} transform={rot} fill={c} stroke={c} strokeWidth="4" strokeLinejoin="round" />
+                <ellipse cx={-s.s * .3} cy={-s.s * .35} rx={Math.max(4, s.s * .22)} ry={Math.max(2, s.s * .1)} fill="#fff" opacity=".45" transform="rotate(-30)" />
+              </> : <>
+                <g transform="translate(0 2.5)"><path d={d} transform={`${rot} scale(.9)`} fill="#b7854d" /></g>
+                <path d={d} transform={`${rot} scale(.78)`} fill="none" stroke="#fff3dc" strokeWidth="3" strokeDasharray="7 7" strokeLinejoin="round" opacity=".85" />
+              </>}
+            </g></g> })}
           {T.over}
         </g>
       </g>

@@ -83,10 +83,10 @@
 @keyframes bshake { 20%, 60% { transform: rotate(-5deg); } 40%, 80% { transform: rotate(5deg); } }
 
 /* F01 모양 바람 친구: 점선 그림자 판 */
-.think .sboard { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(60vw, 68vh * 1.333); height: auto; aspect-ratio: 4 / 3; max-height: 64vh; overflow: visible; }
+.think .sboard { position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%); width: min(60vw, 68vh * 1.333); height: auto; aspect-ratio: 4 / 3; max-height: 58vh; overflow: visible; }
 .think .sslot { transition: transform .2s; }
-.think .sslot.on path { animation: tpop .35s cubic-bezier(.3, 1.5, .5, 1) both; transform-box: fill-box; transform-origin: center; }
-.think .sslot.shake path { animation: bshake .5s; transform-box: fill-box; transform-origin: center; }
+.think .sslot.on .sk { animation: tpop .35s cubic-bezier(.3, 1.5, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+.think .sslot.shake .sk { animation: bshake .5s; transform-box: fill-box; transform-origin: center; }
 .think .stoy.go.pinwheel .spin { animation: sspin 2.6s cubic-bezier(.2, .6, .3, 1); }
 .think .stoy.go.kite { animation: skite 2.6s ease-in-out; }
 .think .stoy.go.boat { animation: sboat 2.8s ease-in-out; }
@@ -99,29 +99,35 @@
 @keyframes sbird { 25% { transform: translate(14px, -24px); } 50% { transform: translate(28px, -10px); } 75% { transform: translate(10px, -28px); } }
 
 /* F04 무엇이 달라졌을까: 선반과 커튼 */
-.think .sshelf { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); --k: min(15vw, 22vh); padding: calc(var(--k) * .25) calc(var(--k) * .35) 0; border-radius: 30px; background: #fff8eccc; box-shadow: 0 0 0 4px #f3dcae; overflow: hidden; }
+.think .sshelf { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); --k: min(15vw, 22vh); padding: calc(var(--k) * .25) calc(var(--k) * .35) 0; border-radius: 30px; background: linear-gradient(#fff8ec, #f6e6cc); box-shadow: inset 0 8px 14px #7a522a2e, inset 0 -2px 0 #fff, 0 0 0 calc(var(--k) * .1) #dcb07c, 0 calc(var(--k) * .06) 0 calc(var(--k) * .1) #b98a58, 0 calc(var(--k) * .2) calc(var(--k) * .24) calc(var(--k) * .08) #5a3a2038; overflow: hidden; }
 .think .sshelf .things { display: flex; gap: calc(var(--k) * .22); position: relative; z-index: 1; }
-.think .sshelf .thing { width: var(--k); height: var(--k); border-radius: 26px; padding: 6%; background: transparent; transition: transform .2s; }
-.think .sshelf .thing img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 3px #6a4a3033); }
+.think .sshelf .thing { position: relative; width: var(--k); height: var(--k); border-radius: 26px; padding: 6%; background: transparent; transition: transform .2s; }
+/* 물건이 선반에 놓여 있다: 바닥에 닿는 그림자 */
+.think .sshelf .thing::before { content: ''; position: absolute; left: 18%; right: 18%; bottom: 2%; height: 10%; border-radius: 50%; background: #7a4a2a45; filter: blur(3px); }
+.think .sshelf .thing img { position: relative; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 3px #6a4a3033); }
 .think .sshelf .thing.found { background: #fff3b8; box-shadow: 0 0 0 5px #ffd166, 0 0 24px 6px #ffe9a0; animation: tpop .35s cubic-bezier(.3, 1.5, .5, 1) both; }
 .think .sshelf .thing.nope { animation: bshake .5s; }
-.think .sshelf .plank { position: relative; height: calc(var(--k) * .16); margin: 0 calc(var(--k) * -.2) calc(var(--k) * .2); border-radius: 12px; background: linear-gradient(#e2b07a, #c48a52); box-shadow: 0 6px 10px #6a4a3033; }
-.think .sshelf .curtain { position: absolute; inset: 0; z-index: 2; background: repeating-linear-gradient(90deg, #ff9db5 0 26px, #ff8aa8 26px 52px); transform: translateY(-101%); transition: transform .55s ease-in-out; pointer-events: none; }
+.think .sshelf .plank { position: relative; height: calc(var(--k) * .16); margin: 0 calc(var(--k) * -.2) calc(var(--k) * .28); border-radius: 10px; background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, 0 calc(var(--k) * .07) 0 var(--wood-side), 0 calc(var(--k) * .12) 12px #6a4a3033; }
+/* 커튼: 주름진 천, 아래 끝은 도톰하게 */
+.think .sshelf .curtain { position: absolute; inset: 0; z-index: 2; background: linear-gradient(#0000 calc(100% - 18px), #e9708f calc(100% - 18px)), repeating-linear-gradient(90deg, #ffa9bf 0, #ff8fab 22px, #ffb3c6 30px, #ffa9bf 44px); box-shadow: inset 0 -6px 0 #ffd0dc; transform: translateY(-101%); transition: transform .55s ease-in-out; pointer-events: none; }
 .think .sshelf.hide .curtain { transform: none; }
 .think .sshelf.peek { box-shadow: 0 0 0 6px #8fb9e0; }
 
 /* F05 우체부의 지도 */
 .think .pmap { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); --cell: min(calc(56vh / var(--n)), calc(48vw / var(--n))); width: calc(var(--cell) * var(--n)); height: calc(var(--cell) * var(--n)); }
-.think .pgrid { display: grid; grid-template-columns: repeat(var(--n), var(--cell)); grid-auto-rows: var(--cell); border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 6px #fff8ec, 0 10px 22px #4a6a3a33; background: #a9dc8e; }
-.think .pcell { width: var(--cell); height: var(--cell); min-width: 56px; min-height: 56px; padding: 0; border-radius: 0; background: #b6e39c; box-shadow: inset 0 0 0 1.5px #9bd07f; }
-.think .pcell.road { background: #c4eaa9; }
-.think .pcell svg { width: 100%; height: 100%; display: block; pointer-events: none; transition: transform .25s ease-out; }
-.think .pcell.road.lit { background: #fff6c4; }
-.think .pcell.tree svg { width: 100%; height: 100%; }
+.think .pgrid { display: grid; grid-template-columns: repeat(var(--n), var(--cell)); grid-auto-rows: var(--cell); border-radius: 26px; background: #c4955f; box-shadow: inset 0 5px 10px #7a522a66, 0 0 0 calc(var(--cell) * .12) #dcb07c, 0 calc(var(--cell) * .08) 0 calc(var(--cell) * .12) #b98a58, 0 calc(var(--cell) * .2) calc(var(--cell) * .24) calc(var(--cell) * .1) #4a3a2038; }
+/* 칸마다 판에 끼운 조각 하나: 풀밭 조각은 낮게, 돌릴 수 있는 길 조각은 도톰하게 올라와 있다 */
+.think .pcell { position: relative; width: var(--cell); height: var(--cell); min-width: 56px; min-height: 56px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.think .pcell::before { content: ''; position: absolute; inset: 5%; border-radius: 20%; background: linear-gradient(#bfe8a4, #a6d98b); box-shadow: inset 0 2px 0 #d8f4c4, inset 0 -3px 0 #8fc673; }
+.think .pcell.road::before { inset: 4% 4% 7%; background: linear-gradient(#fffaf0, #fff0d8); box-shadow: inset 0 2px 0 #fff, 0 calc(var(--cell) * .045) 0 #dcbf94, 0 calc(var(--cell) * .08) 8px #5a3a2030; }
+.think .pcell.road.lit::before { background: linear-gradient(#fff9d6, #ffeaa0); box-shadow: inset 0 2px 0 #fff, 0 calc(var(--cell) * .045) 0 #e6c56a, 0 0 18px 4px #ffe9a0; }
+.think .pcell svg { position: absolute; inset: 4% 4% 7%; width: 92%; height: 89%; display: block; pointer-events: none; transition: transform .25s ease-out; }
+.think .pcell.road:active::before { transform: translateY(3px); }
+.think .pcell.tree svg { inset: 2%; width: 96%; height: 96%; filter: drop-shadow(0 4px 2px #3a5a2a40); }
 .think .pbox, .think .phouse { position: absolute; top: calc(var(--r) * var(--cell)); width: var(--cell); height: var(--cell); }
 .think .pbox { right: 100%; margin-right: 8px; }
 .think .phouse { left: 100%; margin-left: 8px; }
-.think .pbox svg, .think .phouse svg { width: 100%; height: 100%; }
+.think .pbox svg, .think .phouse svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 0 #5a3a2026) drop-shadow(0 8px 6px #5a3a2022); }
 .think .pfriend { position: absolute; left: 60%; bottom: 0; width: 110%; animation: tpop .5s cubic-bezier(.3, 1.5, .5, 1) both; pointer-events: none; }
 .think .pmail { position: absolute; left: calc((var(--c) + .5) * var(--cell)); top: calc((var(--r) + .5) * var(--cell)); width: calc(var(--cell) * .5); transform: translate(-50%, -50%); opacity: 0; pointer-events: none; transition: left .45s ease-in-out, top .45s ease-in-out; z-index: 2; }
 .think .pmail.go { opacity: 1; }
@@ -129,7 +135,7 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .think .tcard { width: clamp(100px, 33vh, 150px); }
   .think .tmenu { gap: 18px 22px; top: 55%; }
-  .think .sboard { top: 43%; max-height: 58vh; }
+  .think .sboard { top: 40%; max-height: 53vh; }
   .think .bshelf { top: 40%; }
   .think .btray.loose .card { width: 84px; height: 84px; }
   .think .prog { top: calc(var(--b) + 6px); padding: 6px 0; gap: 5px; }
@@ -143,7 +149,7 @@
 .think .tobj.hop { animation: tobjhop .45s ease-out; }
 @keyframes tobjhop { 40% { transform: translateY(-8px); } }
 .think .tobj > * { transition: transform .3s; }
-.think .tobj.got > :nth-child(1) { transform: scale(1.1); }
+.think .tobj.got > g[filter] { transform: scale(1.1); }
 .think .tobj.help > circle:first-child { animation: thelp 1s ease-in-out infinite; }
 @keyframes thelp { 50% { opacity: .3; } }
 .think .tstar { animation: tstar 1.4s cubic-bezier(.3, 1.4, .5, 1) both; transform-box: fill-box; transform-origin: center; }

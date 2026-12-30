@@ -21,3 +21,14 @@ export const ThinkIcon = () => <svg viewBox="0 0 64 64"><path d="M4 46q28-14 56 
 
 /** 낱말 뒤에 받침에 맞는 조사를 붙인다: jo('연', '을', '를') → '연을', jo('사과', '이', '가') → '사과가' */
 export const jo = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 > 0 ? a : b) }
+
+/** 색을 어둡게(f<1) 또는 밝게(f>1) 한다: 장난감 조각의 두께·빛에 쓴다 (#rrggbb 만) */
+export const shade = (hex: string, f: number) => {
+  const n = parseInt(hex.slice(1, 7), 16), ch = (s: number) => { const v = (n >> s) & 255; return Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)) }
+  return '#' + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')
+}
+/** 장난감 조각 두께: 아래로 그림자를 겹쳐 도톰하게 (SVG 안에 한 번 넣고 filter="url(#toyk)"로 쓴다) */
+export const ToyDefs = ({ id = 'toyk', dy = 4 }: { id?: string; dy?: number }) => <defs>
+  <filter id={id} x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy={dy} stdDeviation="0" floodColor="#5a3a20" floodOpacity=".28" /><feDropShadow dx="0" dy={dy * 1.6} stdDeviation={dy * .7} floodColor="#5a3a20" floodOpacity=".18" /></filter>
+  <linearGradient id={id + '-wood'} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ecc898" /><stop offset="1" stopColor="#d8ad7c" /></linearGradient>
+</defs>
