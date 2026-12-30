@@ -114,4 +114,4 @@ node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #galler
 - 안내하는 말은 기기 언어를 따른다 (`store.ts`의 `deviceKorean`, `set.auto`). 시험 틀은 영어 기기로 띄우고, 한국어 시험은 설정 줄에 `auto:false`를 넣는다.
 
 ## 문서
-`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것), `docs/앱출시.md`(앱으로 내는 순서, 보호자가 정할 것, 스토어 글 초안), `docs/v3_대조.md`(기획서 v3.0·v3.1 일거리마다 지금 상태와 맡은 곳).
+`docs/기획.md`(무엇을 왜), `docs/개발계획.md`(구조·저장·순서), `docs/소스와라이선스.md`, `docs/progress.md`(작업 기록, 확인한 것·못 한 것), `docs/앱출시.md`(앱으로 내는 순서, 보호자가 정할 것, 스토어 글 초안), `docs/비미부_대조.md`(비미부 세 앱과 맞춰 본 것, 할 일과 맡은 곳), `docs/유료전략.md`(나중에 쓸 유료 전략. 지금 하는 일이 아니다), `docs/v3_대조.md`(기획서 v3.0·v3.1 일거리마다 지금 상태와 맡은 곳).
