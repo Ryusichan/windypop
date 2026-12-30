@@ -8,3 +8,4 @@ assets-src/salon-face/
 assets-src/icon/
 assets-src/salon-tools/
 
+__pycache__/
