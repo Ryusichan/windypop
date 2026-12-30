@@ -12,6 +12,7 @@ import { Necklace } from '../doll/beads'
 import { DishSvg } from '../cook/food'
 import { BuildPic } from '../blocks/Blocks'
 import { buildKey } from '../blocks/pic'
+import { tipsFor } from './tips'
 
 /** 안내하는 말: 기기 언어(한국어 기기면 한국어, 아니면 영어), 한국어, 섞어서(한국어 + 짧은 영어 한마디), 영어 */
 const LANG: [string, string, boolean, boolean][] = [['auto', '기기 언어', !deviceKorean(), false], ['ko', '한국어', false, false], ['mix', '섞어서', false, true], ['en', '영어', true, false]]
@@ -30,7 +31,7 @@ function Gate({ onOpen }: { onOpen: () => void }) {
   return <div className="gate panel"><h1>보호자 방</h1><p>어른인지 확인할게요. {q.a} × {q.b} = ?</p><div className="answers">{q.list.map((v) => <button key={v} aria-label={String(v)} onClick={() => (v === q.v ? onOpen() : setN(n + 1))}>{v}</button>)}</div></div>
 }
 function Inside() {
-  const s = useGame((g) => g.s), file = useRef<HTMLInputElement>(null), [note, setNote] = useState(''), [pick, setPick] = useState<File | null>(null), [busy, setBusy] = useState(false), [voice, setVoice] = useState(false), [came, setCame] = useState(false), kidPose = useRef<KidPose>('idle')
+  const s = useGame((g) => g.s), file = useRef<HTMLInputElement>(null), [note, setNote] = useState(''), [pick, setPick] = useState<File | null>(null), [busy, setBusy] = useState(false), [voice, setVoice] = useState(false), [came, setCame] = useState(false), [turn, setTurn] = useState(0), kidPose = useRef<KidPose>('idle')
   const save = async () => {
     setBusy(true)
     try {
@@ -54,6 +55,9 @@ function Inside() {
         <p>단계마다 해 본 날: {LEVELS.map((l, i) => `${i + 1}단계 ${l.days.filter((d) => e.done[d.id]).length}/${l.days.length}`).join(' · ')}</p>
         <p>해 본 날 {Object.keys(e.done).length}일 (지금 열린 것 {LEVELS.reduce((n, l) => n + l.days.length, 0)}일) · 들어 본 낱말 {ws.length}개 (전체 계획 {TOTAL}개) · 도움 없이 고른 적이 있는 낱말 {solo.length}개 · 장면 놀이에서 영어를 듣고 혼자 찾아 쓴 낱말 {ws.filter((w) => (e.words[w].use ?? 0) > 0).length}개</p>
         {more.length > 0 && <p>다시 만나면 좋은 낱말: {more.join(', ')}</p>}<p><small>해 본 것의 기록일 뿐, 다 익혔다는 뜻은 아니에요. 아이 화면에는 보이지 않습니다.</small></p></> })()}</section>
+    <section className="tipbox"><h2>함께 놀이</h2><p>화면을 끄고 집에서 해 볼 수 있는 짧은 놀이예요. 하나만 골라도 충분합니다.</p>
+      <ul className="tips">{tipsFor(Math.floor(Date.now() / 864e5), turn).map((t) => <li key={t}>{t}</li>)}</ul>
+      <div className="row"><button className="pill light" data-tips="more" onClick={() => setTurn(turn + 1)}>다른 놀이 보기</button></div></section>
     <section><h2>마을의 3D 아이</h2><p>마을을 걸어 다니는 아이의 색을 고칩니다. 색을 누르면 바로 바뀝니다.</p>
       <div className="kidbox"><div className="kidview"><Canvas camera={{ fov: 30, position: [0, 0.95, 3.6] }} dpr={[1, 1.6]} onCreated={({ camera }) => camera.lookAt(0, 0.72, 0)}><hemisphereLight args={['#ffffff', '#ffd9c9', 2.2]} /><directionalLight position={[2, 4, 5]} intensity={1.6} /><group rotation-y={0.35}><Kid pose={kidPose} h={1.45} /></group></Canvas></div>
         <div className="kidparts">{KID_PARTS.map(([k, n]) => <label key={k}><input type="color" aria-label={n} value={s.kid[k] ?? KID[k]} onChange={(e) => { const v = e.target.value; edit((g) => { g.kid = { ...g.kid, [k]: v } }) }} /><span>{n}</span></label>)}</div></div>
