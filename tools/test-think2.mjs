@@ -113,6 +113,23 @@ if (want.includes('spot')) {
     for (const t of taps) { await p.tap(`.thing:nth-child(${t})`); await p.sleep(400) }
     ok((await s()).phase === 'done' && (await s()).lv === lv, `달라진 것 ${lv + 1}: 다 찾았다`)
   }
+  // 다시 만들기 (공·컵·책): 커튼이 걷히면 선반이 비고 물건은 쟁반에
+  await p.tap('[aria-label="다음"]'); await p.sleep(900); await p.tap('[aria-label="준비"]'); await p.until('window.spot.phase==="find"', 4000)
+  ok((await s()).build && (await p.js('document.querySelectorAll(".sshelf .thing.empty").length')) === 3 && (await p.js('document.querySelectorAll(".stray .card").length')) === 3, '다시 만들기: 선반이 비고 쟁반에 셋')
+  await p.sleep(900); await p.shot(w + '_p3')
+  await drag('.stray [aria-label="컵"]', '.sshelf .thing:nth-child(1)')
+  ok((await s()).placed[0] === 'cup', '다시 만들기: 끌어서 빈자리에 놓는다')
+  await p.tap('.stray [aria-label="공"]'); await p.sleep(300); await p.tap('.stray [aria-label="책"]'); await p.sleep(600)
+  await p.until('window.spot.phase==="peek"', 3000)
+  ok((await s()).phase === 'peek', '다시 만들기: 다르게 놓으면 처음 모습을 다시 보여 준다')
+  await p.until('window.spot.phase==="find"', 5000); await p.sleep(300)
+  const r = await s()
+  ok(r.placed[2] === 'book' && r.placed[0] === null && r.placed[1] === null, '다시 만들기: 맞은 책은 그대로, 다른 자리의 컵·공만 쟁반으로')
+  await drag('.stray [aria-label="공"]', '.sshelf .thing:nth-child(1)')
+  await drag('.stray [aria-label="컵"]', '.sshelf .thing:nth-child(2)')
+  await p.until('window.spot.phase==="done"', 3000)
+  ok((await s()).phase === 'done', '다시 만들기: 아까처럼 다 놓았다')
+  await p.sleep(500); await p.shot(w + '_p4')
 }
 
 if (want.includes('post')) {

@@ -110,6 +110,10 @@
 .think .sshelf .thing img { position: relative; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 3px #6a4a3033); }
 .think .sshelf .thing.found { background: #fff3b8; box-shadow: 0 0 0 5px #ffd166, 0 0 24px 6px #ffe9a0; animation: tpop .35s cubic-bezier(.3, 1.5, .5, 1) both; }
 .think .sshelf .thing.nope { animation: bshake .5s; }
+/* 다시 만들기: 빈자리는 선반 위 점선 칸 */
+.think .sshelf .thing.empty { box-shadow: inset 0 0 0 4px #e8cfa6; background: #f3e3c8aa; outline: 3px dashed #c9a274; outline-offset: -12px; }
+.think .sshelf .thing.empty::before { display: none; }
+.think .stray .card img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .think .sshelf .plank { position: relative; height: calc(var(--k) * .16); margin: 0 calc(var(--k) * -.2) calc(var(--k) * .28); border-radius: 10px; background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, 0 calc(var(--k) * .07) 0 var(--wood-side), 0 calc(var(--k) * .12) 12px #6a4a3033; }
 /* 커튼: 주름진 천, 아래 끝은 도톰하게 */
 .think .sshelf .curtain { position: absolute; inset: 0; z-index: 2; background: linear-gradient(#0000 calc(100% - 18px), #e9708f calc(100% - 18px)), repeating-linear-gradient(90deg, #ffa9bf 0, #ff8fab 22px, #ffb3c6 30px, #ffa9bf 44px); box-shadow: inset 0 -6px 0 #ffd0dc; transform: translateY(-101%); transition: transform .55s ease-in-out; pointer-events: none; }
