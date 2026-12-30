@@ -1,0 +1,16 @@
+/* 자연 탐험: 뜰까 가라앉을까 (Float.tsx) */
+.lab .lfloatboard { position: absolute; left: calc(46% - var(--sr) * .5); top: 46%; transform: translate(-50%, -50%); width: min(68vw, 62vh * 1.54); touch-action: none; border-radius: 26px; box-shadow: 0 10px 24px #3a5a7a33; }
+.lab .lfloatboard [role="button"] { cursor: pointer; }
+/* 물건이 물에 들어가는 모습: 뜨는 것은 퐁당 뒤 둥실둥실, 가라앉는 것은 천천히 바닥까지 */
+.lab .ffloat { animation: ffall .5s cubic-bezier(.4, 0, .6, 1.5) both, fbob 2.6s ease-in-out .5s infinite; }
+.lab .fsink { animation: fdown 1.5s cubic-bezier(.3, 0, .5, 1) both; }
+.lab .fdunk { animation: fdunk 1s cubic-bezier(.3, 0, .4, 1.4) both, fbob 2.6s ease-in-out 1s infinite; }
+@keyframes ffall { from { transform: translateY(-70px); } }
+@keyframes fbob { 50% { transform: translateY(-3px); } }
+@keyframes fdown { from { transform: translateY(-150px); } 35% { transform: translateY(-84px); } }
+@keyframes fdunk { 35% { transform: translateY(64px); } }
+.lab .fsplash { animation: fsplash .7s ease-out both; transform-box: fill-box; transform-origin: 50% 100%; pointer-events: none; }
+@keyframes fsplash { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5) translateY(-12px); opacity: 0; } }
+/* 생각 고르기: 뜬다 · 가라앉는다 그림 둘 */
+.lab .lguess { position: absolute; left: calc(46% - var(--sr) * .5); bottom: calc(10px + var(--sb, 0px)); transform: translateX(-50%); display: flex; gap: clamp(14px, 3vw, 34px); padding: 8px 14px; border-radius: 99px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; animation: lpopin .35s cubic-bezier(.3, 1.4, .5, 1) both; }
+@media (prefers-reduced-motion: reduce) { .lab .ffloat, .lab .fdunk { animation: none; } }
