@@ -14,12 +14,14 @@ import { svgImage } from '../doll/paper'
 import { PAGES, PageArt, homeUrl, isHome } from './pages'
 
 const W = 1000, H = 750
-type Tool = 'crayon' | 'brush' | 'rainbow' | 'glitter' | 'bucket' | 'stamp' | 'eraser'
+type Tool = 'crayon' | 'brush' | 'mirror' | 'rainbow' | 'glitter' | 'bucket' | 'stamp' | 'eraser'
 const I = (c: ReactNode) => <svg viewBox="0 0 64 64">{c}</svg>
 const TOOLS: [Tool, string, string, (c: string) => ReactNode][] = [
   ['crayon', '크레용! 쓱쓱 그려 봐.', 'Crayon!', (c) => I(<g transform="rotate(35 32 32)"><path d="M22 18 32 2 42 18V58Q42 62 38 62H26Q22 62 22 58Z" fill={c} /><path d="M22 24H42V48H22Z" fill="#fff" opacity=".75" /><path d="M22 30q10 6 20 0M22 40q10 6 20 0" fill="none" stroke={c} strokeWidth="4" /></g>)],
   ['bucket', '물감 통! 채우고 싶은 칸을 톡 눌러 봐.', 'Paint bucket!', (c) => I(<><path d="M14 26 38 12 54 36 30 52Q26 54 23 50L13 32Q12 28 14 26Z" fill="#dfe7ee" /><path d="M14 27Q32 30 46 24L54 36 30 52Q26 54 23 50Z" fill={c} /><path d="M20 22Q18 4 34 8" fill="none" stroke="#b8c6d3" strokeWidth="4" strokeLinecap="round" /><path d="M54 38q-9 13 0 18 9-5 0-18z" fill={c} /></>)],
   ['brush', '붓! 부드럽게 칠해 봐.', 'A brush!', (c) => I(<g transform="rotate(40 32 32)"><path d="M32 2Q20 14 24 26H40Q44 14 32 2Z" fill={c} /><rect x="23" y="25" width="18" height="9" rx="3" fill="#ffd166" /><path d="M26 34H38L35 62H29Z" fill="#c99468" /></g>)],
+  // 거울 붓: 한쪽에 그리면 가운데 선 건너편에도 똑같이 그려진다 (나비 날개처럼)
+  ['mirror', '거울 붓! 한쪽에 그리면 반대쪽에도 똑같이 그려져.', 'Mirror brush!', (c) => I(<><path d="M32 4V60" stroke="#b8c6d3" strokeWidth="3" strokeDasharray="5 5" strokeLinecap="round" /><path d="M26 14Q8 18 10 34 12 48 26 50" fill="none" stroke={c} strokeWidth="7" strokeLinecap="round" /><path d="M38 14Q56 18 54 34 52 48 38 50" fill="none" stroke={c} strokeWidth="7" strokeLinecap="round" opacity=".7" /><circle cx="20" cy="32" r="5" fill={c} /><circle cx="44" cy="32" r="5" fill={c} opacity=".7" /></>)],
   ['rainbow', '무지개 크레용! 쭉 그어 봐.', 'Rainbow!', () => I(<>{['#ff8fa3', '#ffbe8a', '#ffe58a', '#9fe0c4', '#9fd6f7', '#c9b3f2'].map((c, i) => <path key={c} d={`M${6 + i * 4.5} 50A${26 - i * 4.5} ${26 - i * 4.5} 0 0 1 ${58 - i * 4.5} 50`} fill="none" stroke={c} strokeWidth="5" />)}</>)],
   ['glitter', '반짝이 풀! 반짝반짝!', 'Glitter!', (c) => I(<><rect x="20" y="24" width="24" height="36" rx="8" fill={c} /><path d="M24 24 30 8H34L40 24Z" fill="#fff3b8" /><g transform="translate(32 42)"><Deco k="star" c="#fff6c9" s={0.9} /></g><g transform="translate(52 14)"><Deco k="sparkle" c="#ffd166" s={0.8} /></g><g transform="translate(12 16)"><Deco k="sparkle" c={c} s={0.6} /></g></>)],
   ['stamp', '도장! 콕콕 찍어 봐.', 'Stamps!', () => null],
@@ -151,6 +153,10 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
       g.strokeStyle = g.fillStyle = ink; g.lineWidth = w * 0.86; seg(0, 1)
       for (let i = 0; i < Math.max(2, (d * w) / 40); i++) { const u = Math.random(), t = Math.random() * 6.3, r = w * (0.38 + Math.random() * 0.18); g.globalAlpha = 0.35 + Math.random() * 0.5; g.fillRect(a.x + dx * u + Math.cos(t) * r, a.y + dy * u + Math.sin(t) * r, 2.4, 2.4) }
       g.globalAlpha = 1
+    } else if (tool === 'mirror') {
+      // 붓처럼 칠하고, 가운데 세로선 건너편(x 를 뒤집은 자리)에도 똑같이
+      g.strokeStyle = ink; g.lineWidth = w; seg(0, 1)
+      g.beginPath(); g.moveTo(W - a.x, a.y); g.lineTo(W - b.x + 0.01, b.y); g.stroke()
     } else {
       if (tool === 'eraser') g.globalCompositeOperation = 'destination-out'
       g.strokeStyle = ink; g.lineWidth = tool === 'eraser' ? w * 1.5 : w; seg(0, 1); g.globalCompositeOperation = 'source-over'
@@ -193,7 +199,7 @@ export function Paper({ page, pic, back }: { /** 밑그림 이름 ('' 이면 빈
   return <div className="room art">
     <RoomBar back={back}>{undos > 0 && <Btn label="되돌리기" onTap={undo}><UndoIcon /></Btn>}{touched && !yay && <Btn label="다 그렸어요" className="go" onTap={finish}><CheckIcon /></Btn>}</RoomBar>
     <div className="stage desk">
-      <div className="easel"><canvas ref={view} width={W} height={H} aria-label="그림 종이" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />{alive && <Alive src={alive} page={page} />}
+      <div className="easel"><canvas ref={view} width={W} height={H} aria-label="그림 종이" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />{tool === 'mirror' && !alive && <div className="mirrorline" aria-hidden />}{alive && <Alive src={alive} page={page} />}
         {!touched && ready && <svg className="deskhand" viewBox="-60 -60 180 190"><Hand x={20} y={0} d={tool === 'bucket' || tool === 'stamp' ? 'tap' : 'rub'} /></svg>}</div>
     </div>
     <div className="tray plain"><div className="cards">

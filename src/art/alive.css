@@ -19,3 +19,7 @@
 .alayer.asway.s2 { animation-duration: 1.6s; animation-delay: -1.1s; }
 @keyframes asway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 @media (prefers-reduced-motion: reduce) { .afly, .aswim, .alayer.wl, .alayer.wr, .alayer.atail, .alayer.asway { animation: none; } }
+/* 거울 붓을 고르면 종이 가운데에 접는 선이 보인다 (Paper.tsx) */
+.mirrorline { position: absolute; left: 50%; top: 4%; bottom: 4%; width: 0; border-left: 4px dashed #b8c6d3aa; transform: translateX(-2px); pointer-events: none; }
+/* 도구가 여덟이 되어 셋씩 놓으면 굵기 단추가 색 칸 밑으로 밀려 잘린다: 태블릿에서는 넷씩 놓는다 (휴대폰은 원래대로 밀어 본다) */
+@media (min-height: 481px) { .art .tray.plain .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

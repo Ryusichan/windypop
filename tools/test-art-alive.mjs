@@ -32,4 +32,14 @@ for (const [name, label, anim, spots] of [['물고기', '헤엄치는 물고기'
   await p.sleep(300); await p.shot(w + '_' + anim + '1'); await p.sleep(450); await p.shot(w + '_' + anim + '2')
   await p.until("!!document.querySelector('.artmenu')", 12000); await p.sleep(800)
 }
+// 거울 붓: 왼쪽에 그으면 오른쪽 같은 자리에도 그려진다
+await p.js(`document.querySelector('[aria-label="고양이 색칠하기"]').scrollIntoView({block:'center'})`); await p.sleep(300)
+await p.tap('[aria-label="고양이 색칠하기"]'); await p.until("!!document.querySelector('.deskhand')", 10000); await p.sleep(600)
+await p.tap('[data-tool="mirror"]'); await p.sleep(300); await p.tap('[aria-label="빨강"]').catch(() => {}); await p.sleep(200)
+ok(await p.js("!!document.querySelector('.mirrorline')"), '거울 붓: 고르면 종이 가운데에 접는 선이 보인다')
+await p.path([await at(0.06, 0.2), await at(0.12, 0.25), await at(0.18, 0.3)], 400); await p.sleep(500)
+const px = (fx, fy) => p.js(`(()=>{const c=document.querySelector('.easel canvas'),d=c.getContext('2d').getImageData(Math.round(c.width*${fx}),Math.round(c.height*${fy}),1,1).data;return d[0]+d[1]+d[2]})()`)
+const L = await px(0.12, 0.25), R = await px(0.88, 0.25)
+ok(L < 700 && R < 700, `거울 붓: 왼쪽에 그은 선이 오른쪽에도 (왼 ${L}, 오른 ${R})`)
+await p.shot(w + '_mirror')
 await p.close()
