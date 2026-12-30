@@ -2011,3 +2011,5 @@ P2는 윈디팝2와 나눴다: 윈디팝1은 B06·D06·E06, 윈디팝2는 A06·C
 - `test-english-shop` 의 "놀이 다섯" 확인이 ✗ 였다: 놀이가 여섯으로 늘었는데 시험이 그대로였다 (내 변경 전부터). 여섯으로 고쳤다.
 - 확인: `tsc` 통과, `test-english-shop` 1180×820 과 844×390 ✗ 0, `test-english-theater` 1180×820 ✗ 0, 입구 사진을 두 크기에서 봤다.
 - 못 한 것: 1024×768, 진짜 기기. 극장·가게 놀이 안의 카드는 그대로다.
+
+- 이어서 (같은 날): 놓쳤던 납작한 그림 18개도 다시 그렸다 — 색 물감 여섯(purple black brown gray gold silver), 하루 때·날씨 카드 여섯(morning afternoon night sunny cloudy rainy), 온도 셋(hot warm cold), 차례 셋(first next last). 이제 받은 그림이 없는 낱말 87개가 모두 도톰한 모양이다. 확인: `tsc` 통과, 모아 찍어 봤다, `test-english-l7` 2·9일과 `test-english-l9` 9일 1180×820 ✗ 0, `test-english-l9` 2·9일 844×390 ✗ 0 (장면 안의 바닷가·바다·섬 그림을 봤다). 못 한 것: 받은 색 그림(red 등)과 새 물감 방울의 그림체가 맞는지는 나란히 보지 못했다.

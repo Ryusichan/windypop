@@ -381,3 +381,45 @@ export const YARD: Record<'brush' | 'theater' | 'shop' | 'door' | 'author', Reac
     <path d={star5(8, 3.600, 70, 60)} fill="#ffd166" stroke="#ffd166" strokeWidth="2" strokeLinejoin="round" /><circle cx="60" cy="42" r="4" fill="#ff9db5" /><circle cx="78" cy="44" r="3" fill="#8fd6a2" />
     <g transform="rotate(42 70 30)"><rect x="64" y="2" width="12" height="34" rx="3" fill="url(#p2yap)" /><rect x="64" y="2" width="12" height="7" rx="3" fill="#ff9db5" /><rect x="64" y="9" width="12" height="3" fill="#e6edf3" /><path d="M64 36h12l-6 11z" fill="#f3d2a4" /><path d="M68 42.500h4l-2 4.500z" fill="#5a3a2a" /><rect x="66.500" y="13" width="2.400" height="20" rx="1.200" fill="#fff" opacity=".55" /></g></>),
 }
+
+/* ───────── 셋째 묶음: 색 물감·하루 때·날씨 카드·온도·차례 ───────── */
+/** 색을 밝게(k>0)·어둡게(k<0) */
+const tone = (hex: string, k: number) => '#' + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16), n = Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); return Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0') }).join('')
+const SPLAT = 'M50 12c14-3 30 6 34 22 3 12-1 20 2 30 3 11-9 22-24 22-10 0-14-6-24-6-13 0-24-8-25-22-1-12 7-16 8-26 2-13 15-18 29-20z'
+/** 물감 방울 (색 낱말) */
+const blob2 = (id: string, c: string) => S(<>{floor(30, 93)}<defs>{rg(id, [[0, tone(c, 0.55)], [0.5, c], [1, tone(c, -0.3)]], 34, 28, 82)}</defs>
+  <path d={SPLAT} fill={tone(c, -0.38)} transform="translate(0 3)" /><path d={SPLAT} fill={`url(#${id})`} />
+  <path d="M26 66c8 12 26 16 40 10" fill="none" stroke="#fff" strokeWidth="2.600" strokeLinecap="round" opacity=".3" />{glint(37, 32, 10, 5.500, -28, 0.7)}{glint(27, 44, 2.600, 4, 10, 0.85)}</>)
+/** 그림 카드: 하늘과 언덕이 든 도톰한 카드 */
+const card2 = (id: string, top: string, bot: string, kids: ReactNode, hill: string | null = '#9fd58c') => S(<><defs>{lg(id, [[0, top], [1, bot]])}<clipPath id={id + 'c'}><rect x="10" y="14" width="80" height="68" rx="11" /></clipPath></defs>
+  <rect x="6" y="14" width="88" height="78" rx="15" fill="#e3d0c0" /><rect x="6" y="10" width="88" height="76" rx="15" fill="#fff" /><rect x="10" y="14" width="80" height="68" rx="11" fill={`url(#${id})`} />
+  <g clipPath={`url(#${id}c)`}>{hill && <><path d="M6 74q44-16 88 0v14H6z" fill={tone(hill, -0.18)} /><path d="M6 77q44-16 88 0v14H6z" fill={hill} /></>}{kids}</g>
+  <rect x="14" y="17" width="36" height="3" rx="1.500" fill="#fff" opacity=".5" /></>)
+const sunOf = (x: number, y: number, r: number) => <g transform={`translate(${x} ${y})`}>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d={`M0 ${-r - 4}V${-r - 9}`} transform={`rotate(${a})`} stroke="#ffb347" strokeWidth="3.600" strokeLinecap="round" />)}<circle r={r} fill="#f2a52c" cy="1" /><circle r={r} fill="url(#p2sunc)" /><ellipse cx={-r * 0.35} cy={-r * 0.4} rx={r * 0.32} ry={r * 0.2} fill="#fff" opacity=".7" transform={`rotate(-30 ${-r * 0.35} ${-r * 0.4})`} /></g>
+const sunDef = <defs>{rg('p2sunc', [[0, '#fff6b0'], [0.55, '#ffd84d'], [1, '#f6a623']], 40, 34, 75)}{lg('p2cloud', [[0, '#ffffff'], [0.6, '#f3f9ff'], [1, '#c9e2f5']])}{lg('p2rain', [[0, '#eef3f8'], [1, '#a9bdd2']])}{lg('p2drop', [[0, '#a9dcf7'], [1, '#3f8fd0']])}</defs>
+const cloudOf = (x: number, y: number, k = 1, id = 'p2cloud') => <g transform={`translate(${x} ${y}) scale(${k})`} fill={`url(#${id})`}><circle cx="-13" cy="2" r="10" /><circle cx="1" cy="-5" r="14" /><circle cx="15" cy="2" r="9" /><rect x="-20" y="0" width="40" height="12" rx="6" /><ellipse cx="-3" cy="-11" rx="6" ry="2.600" fill="#fff" opacity=".9" /></g>
+/** 온도계 */
+const thermo2 = (id: string, c: string, h: number, more: ReactNode) => S(<>{floor(18, 95)}<defs>{lg(id, [[0, tone(c, 0.45)], [0.5, c], [1, tone(c, -0.25)]], 1, 0)}{rg(id + 'b', [[0, tone(c, 0.55)], [0.5, c], [1, tone(c, -0.3)]])}{lg('p2tube', [[0, '#dfe7ee'], [0.35, '#ffffff'], [1, '#d3dde6']], 1, 0)}</defs>
+  <rect x="29" y="8" width="20" height="68" rx="10" fill="#c9d3dc" /><rect x="30.500" y="9.500" width="17" height="65" rx="8.500" fill="url(#p2tube)" />
+  <rect x="35" y={70 - h} width="8" height={h + 4} rx="4" fill={`url(#${id})`} /><circle cx="39" cy="79" r="14.500" fill="#c9d3dc" /><circle cx="39" cy="79" r="12.500" fill={`url(#${id}b)`} />{glint(35, 74, 4, 2.400, -30, 0.8)}
+  <g stroke="#b7c3ce" strokeWidth="2" strokeLinecap="round"><path d="M52 22h6M52 34h4M52 46h6M52 58h4" /></g>{more}</>)
+/** 차례 카드: 나무 판 위 구슬 셋 가운데 하나만 크고 진하다 */
+const turn2 = (k: number) => S(<>{floor(40, 80)}<defs>{lg('p2tn', [[0, '#f6dab0'], [1, '#dba968']])}{rg('p2tnb', [[0, '#ffc2cc'], [0.5, '#ff7d93'], [1, '#dc4a6b']])}</defs>
+  <rect x="6" y="32" width="88" height="44" rx="14" fill="#b98352" /><rect x="6" y="28" width="88" height="44" rx="14" fill="url(#p2tn)" /><rect x="12" y="32" width="44" height="3" rx="1.500" fill="#fff" opacity=".5" />
+  {[0, 1, 2].map((i) => i === k ? <g key={i}><circle cx={26 + i * 24} cy="51.500" r="12" fill="#b93a5c" /><circle cx={26 + i * 24} cy="49.500" r="12" fill="url(#p2tnb)" /><circle cx={22.500 + i * 24} cy="45.500" r="3" fill="#fff" opacity=".8" /></g> : <g key={i}><circle cx={26 + i * 24} cy="50" r="7.500" fill="#c08a4c" /><circle cx={26 + i * 24} cy="51" r="6.500" fill="#e7c28e" /></g>)}
+  <path d="M20 84h56M70 79l7 5-7 5" fill="none" stroke="#c9a57a" strokeWidth="3.400" strokeLinecap="round" strokeLinejoin="round" /></>)
+
+Object.assign(RICH, {
+  purple: blob2('p2cpu', '#a779e0'), black: blob2('p2cbk', '#4a4047'), brown: blob2('p2cbr', '#a8744f'), gray: blob2('p2cgy', '#a9a7ad'), gold: blob2('p2cgd', '#f2c230'), silver: blob2('p2csv', '#cfd7e0'),
+  morning: card2('p2dm', '#ffd9b0', '#fff1d6', <>{sunDef}{sunOf(50, 70, 15)}<path d="M6 70h88v22H6z" fill="#86c276" /><path d="M6 72h88v20H6z" fill="#9fd58c" /><g fill="#ffe08a"><circle cx="24" cy="78" r="1.600" /><circle cx="76" cy="77" r="1.600" /></g></>, null),
+  afternoon: card2('p2da', '#8fcdf4', '#d9f0fd', <>{sunDef}{sunOf(50, 38, 12)}{cloudOf(76, 30, 0.500)}</>),
+  night: card2('p2dn', '#3f4a8a', '#7a86c4', <><defs>{rg('p2moon', [[0, '#fffbd0'], [0.55, '#ffe27a'], [1, '#f2b63c']], 30, 30, 85)}</defs><path d="M58 26a18 18 0 1 0 12 28A15 15 0 0 1 58 26z" fill="url(#p2moon)" />
+    <g fill="#fff"><path d={star5(4, 1.600, 26, 30)} /><path d={star5(3, 1.200, 34, 56)} /><path d={star5(3.400, 1.400, 78, 30)} /><circle cx="72" cy="66" r="1.600" /><circle cx="22" cy="48" r="1.400" /></g></>, '#4f6aa0'),
+  sunny: card2('p2ws', '#8fd3f7', '#dff3fd', <>{sunDef}{sunOf(50, 44, 14)}</>),
+  cloudy: card2('p2wc', '#b9cbda', '#e6eef5', <>{sunDef}{cloudOf(40, 40, 0.850)}{cloudOf(62, 58, 0.850, 'p2rain')}</>, '#a9c79a'),
+  rainy: card2('p2wr', '#9fb4c9', '#d6e1ec', <>{sunDef}{cloudOf(50, 36, 1, 'p2rain')}{[34, 46, 58, 70].map((x, k) => <path key={x} d={`M${x} ${54 + (k % 2) * 4}c3 5 3.600 7 3.600 9a3.600 3.600 0 0 1-7.200 0c0-2 .600-4 3.600-9z`} fill="url(#p2drop)" />)}</>, '#93b98a'),
+  hot: thermo2('p2th', '#ff7a6b', 50, <>{sunDef}{sunOf(76, 34, 10)}</>),
+  warm: thermo2('p2tw4', '#ffb86b', 32, <><defs>{rg('p2heart', [[0, '#ffc2cc'], [0.5, '#ff7d93'], [1, '#dc4a6b']], 32, 26, 85)}</defs><path d="M74 48c-12-9-16-16-11-22 4-4 9-2 11 2 2-4 7-6 11-2 5 6 1 13-11 22z" fill="url(#p2heart)" /><ellipse cx="68" cy="31" rx="2.600" ry="1.600" fill="#fff" opacity=".8" transform="rotate(-30 68 31)" /></>),
+  cold: thermo2('p2tc', '#7fbde6', 14, <g transform="translate(76 36)" stroke="#5aa9e6" strokeLinecap="round">{[0, 60, 120].map((a) => <g key={a} transform={`rotate(${a})`}><path d="M0-13V13" strokeWidth="3.400" /><path d="M-3.600-9.400 0-6.200l3.600-3.200M-3.600 9.400 0 6.200l3.600 3.200" fill="none" strokeWidth="2.200" /></g>)}<circle r="2.200" fill="#fff" stroke="none" /></g>),
+  first: turn2(0), next: turn2(1), last: turn2(2),
+})
