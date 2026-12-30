@@ -11,7 +11,7 @@ const yOf = (name) => p.js(`(()=>{const r=document.querySelector('[aria-label="�
 await p.until('!!window.game && game.getState().ready'); await p.sleep(1500)
 await p.js("game.getState().go('lab')"); await p.until('!!document.querySelector(".lmenu")', 20000); await p.sleep(800)
 await p.tap('[aria-label="자연 탐험"]'); await p.sleep(600)
-ok(await p.js('document.querySelectorAll(".lmenu.games .lcard").length') === 7, '자연 탐험: 놀이 카드 일곱')
+ok(await p.js('document.querySelectorAll(".lmenu.games .lcard").length') === 8, '자연 탐험: 놀이 카드 여덟')
 await p.shot(w + '_naturemenu')
 await p.tap('[aria-label="뜰까 가라앉을까"]'); await p.until('!!window.float', 8000); await p.sleep(900)
 ok((await g()).phase === 'try' && await p.js('document.querySelectorAll(".lthings .card").length') === 3, '첫 차례: 물건 셋만 나온다')

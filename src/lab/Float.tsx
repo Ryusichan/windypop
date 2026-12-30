@@ -25,7 +25,7 @@ const THINGS: T[] = [
   { id: 'block', ko: '나무 블록', en: 'wood block', up: true, art: <g><rect x="10" y="18" width="44" height="34" rx="6" fill="#e3b77e" /><rect x="10" y="44" width="44" height="8" rx="4" fill="#c9965a" /><path d="M18 28h22M18 36h14" stroke="#f3d4a8" strokeWidth="4" strokeLinecap="round" /></g> },
   { id: 'marble', ko: '구슬', en: 'marble', up: false, art: <g><circle cx="32" cy="36" r="18" fill="#7cb6ff" /><path d="M20 40c6 8 18 8 24-2" fill="none" stroke="#b78cf0" strokeWidth="6" strokeLinecap="round" /><circle cx="25" cy="29" r="5" fill="#fff" opacity=".8" /></g> },
 ]
-const BY = Object.fromEntries(THINGS.map((t) => [t.id, t]))
+export const BY = Object.fromEntries(THINGS.map((t) => [t.id, t]))
 const SET = { try: ['ball', 'rock', 'leaf'], guess: ['duck', 'key', 'apple'], free: THINGS.map((t) => t.id) }
 type Phase = keyof typeof SET
 // 물건은 물통의 주인공이라 크게 그린다 (판 400×260 에서 51). 뜨는 것 다섯은 물 위 한 줄, 가라앉는 것 넷은 바닥 한 줄

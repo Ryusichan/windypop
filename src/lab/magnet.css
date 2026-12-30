@@ -1,0 +1,11 @@
+/* 자연 탐험: 자석 놀이 (Magnet.tsx) */
+.lab .lmagnetboard { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(80vw, 72vh * 1.54); touch-action: none; border-radius: 26px; box-shadow: 0 10px 24px #3a5a7a33; cursor: grab; }
+/* 톡 눌렀을 때는 자석이 미끄러져 가고, 끄는 동안에는 손가락에 바로 붙는다 */
+.lab .mgo { transition: transform .28s cubic-bezier(.3, 1.2, .5, 1); }
+.lab .mgo.held { transition: transform .06s linear; }
+.lab .mstuck { cursor: pointer; }
+.lab .msnap { animation: msnap .3s cubic-bezier(.3, 1.6, .5, 1) both; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes msnap { from { transform: translateY(26px) scale(1.3); } }
+.lab .mwob { animation: mwob .5s ease-in-out both; transform-box: fill-box; transform-origin: 50% 90%; }
+@keyframes mwob { 25% { transform: rotate(-9deg); } 60% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .lab .mgo, .lab .mgo.held { transition: none; } .lab .msnap, .lab .mwob { animation: none; } }
