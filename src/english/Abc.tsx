@@ -33,9 +33,12 @@ const LineIcon = () => S(<><Card x={4} w={26} c="#ff9db5" /><Card x={34} w={18} 
 export const AbcBlocks = () => S(<><Block x={10} y={56} t="a" c="#ff9db5" /><Block x={42} y={56} t="b" c="#8fcdf4" /><Block x={26} y={24} t="c" c="#8fe0b0" /><circle cx="78" cy="30" r="10" fill="#ffd166" /></>)
 
 /** 글자 조각·낱말 카드 그림 */
-const Tile = ({ t, c, on }: { t: string; c: string; on?: boolean }) => S(<><rect x="4" y="8" width="92" height="88" rx="20" fill="#00000014" /><rect x="4" y="4" width="92" height="88" rx="20" fill={on ? c : '#fff'} /><text x="50" y="48" textAnchor="middle" dominantBaseline="central" fontSize="64" fontWeight="900" fill={on ? '#fff' : c}>{t}</text></>)
-const WordCard = ({ t, c, on }: { t: string; c: string; on?: boolean }) => S(<><rect x="3" y="7" width="94" height="62" rx="14" fill="#00000014" /><rect x="3" y="3" width="94" height="62" rx="14" fill={on ? c : '#fff'} /><text x="50" y="33" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 6 ? 18 : t.length > 4 ? 23 : 28} fontWeight="900" fill={on ? '#fff' : '#6b5246'}>{t}</text><rect x="30" y="54" width="40" height="5" rx="2.5" fill={c} /></>, '0 0 100 70')
-const Hole = ({ wide }: { wide?: boolean }) => S(<rect x="4" y="4" width="92" height={wide ? 62 : 92} rx={wide ? 14 : 20} fill="#ffffffaa" stroke="#e9c9b0" strokeWidth="4" strokeDasharray="10 8" />, wide ? '0 0 100 70' : '0 0 100 100')
+// 나무 장난감 모양: 조각은 도톰하고(아래에 짙은 옆면, 위에 빛), 빈칸은 나무 판에 파인 자리다
+const Tile = ({ t, c, on }: { t: string; c: string; on?: boolean }) => S(<><rect x="4" y="12" width="92" height="86" rx="21" fill={on ? c : '#e7cfa9'} /><rect x="4" y="12" width="92" height="86" rx="21" fill={on ? '#5a2a1a38' : '#5a2a1a14'} /><rect x="4" y="2" width="92" height="86" rx="21" fill={on ? c : '#fffaf0'} /><rect x="11" y="7" width="78" height="30" rx="15" fill="#ffffff" opacity={on ? 0.24 : 0.7} /><text x="50" y="46" textAnchor="middle" dominantBaseline="central" fontSize="62" fontWeight="900" fill={on ? '#fff' : c}>{t}</text></>)
+const WordCard = ({ t, c, on }: { t: string; c: string; on?: boolean }) => S(<><rect x="3" y="10" width="94" height="59" rx="15" fill={on ? c : '#e7cfa9'} /><rect x="3" y="10" width="94" height="59" rx="15" fill={on ? '#5a2a1a38' : '#5a2a1a14'} /><rect x="3" y="2" width="94" height="59" rx="15" fill={on ? c : '#fffaf0'} /><rect x="9" y="6" width="82" height="20" rx="10" fill="#ffffff" opacity={on ? 0.22 : 0.7} /><text x="50" y="31" textAnchor="middle" dominantBaseline="central" fontSize={t.length > 6 ? 18 : t.length > 4 ? 23 : 28} fontWeight="900" fill={on ? '#fff' : '#6b5246'}>{t}</text><rect x="30" y="50" width="40" height="5" rx="2.5" fill={on ? '#ffffff88' : c} /></>, '0 0 100 70')
+const Hole = ({ wide }: { wide?: boolean }) => { const h = wide ? 62 : 92, r = wide ? 14 : 20; return S(<><rect x="4" y="4" width="92" height={h} rx={r} fill="#b98a58" /><rect x="4" y="8" width="92" height={h - 4} rx={r} fill="#d3a876" /><rect x="8" y="12" width="84" height={h - 12} rx={r - 4} fill="#c79a66" opacity=".55" /></>, wide ? '0 0 100 70' : '0 0 100 100') }
+/** 빈칸이 파여 있는 나무 판 (벽에 걸려 있다). 자리는 판(.slay2)의 % */
+const Board = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => <div className="eabcboard" aria-hidden style={{ left: x + '%', top: y + '%', width: w + '%', aspectRatio: `${w} / ${h * 0.75}` }} />
 
 export default function Abc({ back }: { back: () => void }) {
   const [view, setView] = useState<'menu' | 'trace' | 'spell' | 'line'>('menu')
@@ -133,6 +136,7 @@ function Spell() {
     <div className="slay2" key={w}>{BG}
       <div className="sdeco" style={{ left: '16%', top: '80%', width: '26%', zIndex: 2 }}>{TABLE}</div>
       <div className="sdeco" style={{ left: '62%', top: '84%', width: '66%', zIndex: 2 }}>{TABLE}</div>
+      <Board x={62} y={34} w={(ls.length - 1) * step + 17} h={21} />
       <Thing id="pic" x={16} y={sit(TOP(80, 26), 20)} w={20} z={8} label={t} onTap={() => { sfx.tap(); say1() }}><span className={done ? 'shop' : ''}>{PICS[w]}</span></Thing>
       {slots.map(([x, y], s) => <Thing key={s} id={'slot-' + s} x={x} y={y} w={11.5} z={5} label={`${s + 1}번째 칸`} cls={`sspot ${s === free && !done ? 'want' : ''}`} onTap={() => { sfx.tap(); say1() }}><Hole /></Thing>)}
       {ls.map((x, k) => { const s = put[k], [px, py] = s !== undefined ? slots[s] : homes[k]; return <Thing key={k} id={'t' + k} x={px} y={py} w={11} z={s !== undefined ? 30 : 40} glide label={`${x.toUpperCase()} 글자 조각`} drag={!done && s === undefined}
@@ -177,6 +181,7 @@ function Sentence() {
     <div className="slay2" key={S0.s}>{BG}
       <div className="sdeco" style={{ left: '15%', top: '80%', width: '24%', zIndex: 2 }}>{TABLE}</div>
       <div className="sdeco" style={{ left: '64%', top: '84%', width: '66%', zIndex: 2 }}>{TABLE}</div>
+      <Board x={64} y={34} w={(C.length - 1) * gap + cw + 6} h={(cw + 0.6) * 0.933 + 6} />
       <Thing id="pic" x={15} y={sit(TOP(80, 24), 18)} w={18} z={8} label={S0.s} onTap={() => { sfx.tap(); read() }}><span className={done ? 'shop' : ''}>{PICS[S0.w]}</span></Thing>
       {slots.map(([x, y], s) => <Thing key={s} id={'slot-' + s} x={x} y={y} w={cw + 0.6} z={5} label={`${s + 1}번째 칸`} cls={`wide sspot ${s === free && !done ? 'want' : ''}`} onTap={() => { sfx.tap(); read() }}><Hole wide /></Thing>)}
       {C.map((x, k) => { const s = put[k], [px, py] = s !== undefined ? slots[s] : homes[k]; return <Thing key={k} id={'c' + k} x={px} y={py} w={cw} z={s !== undefined ? 30 : 40} glide label={`${x} 낱말 카드`} drag={!done && s === undefined}

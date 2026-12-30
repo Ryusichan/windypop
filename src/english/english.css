@@ -188,6 +188,14 @@ img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대
 .abcdim { opacity: .35; filter: grayscale(.6); }
 .eabcnext { position: absolute; right: calc(18px + var(--sr, 0px)); bottom: calc(16px + var(--sb, 0px)); z-index: 90; }
 .eabcgo { width: clamp(130px, 32vmin, 250px); height: auto; aspect-ratio: 1; border-radius: 30%; padding: 6%; }
+/* 장난감 모양 (2026-12-30): 입구 카드는 도톰한 장난감 타일, 빈칸은 벽에 걸린 나무 판에 파인 자리 */
+.eabcmenu .eabcgo { background: linear-gradient(var(--c1), var(--c2)) !important; box-shadow: inset 0 3px 0 #ffffffb0, 0 9px 0 var(--c3), 0 20px 22px #5a3a2038; }
+.eabcmenu .eabcgo:nth-child(1) { --c1: #ffe3e9; --c2: #f9c3cf; --c3: #e295a6; }
+.eabcmenu .eabcgo:nth-child(2) { --c1: #fff3c9; --c2: #ffe39a; --c3: #e6bd5c; }
+.eabcmenu .eabcgo:nth-child(3) { --c1: #e2f1fc; --c2: #bbdcf2; --c3: #8db9d8; }
+.eabcmenu .eabcgo:active { transform: translateY(5px); box-shadow: inset 0 3px 0 #ffffffb0, 0 4px 0 var(--c3), 0 10px 14px #5a3a2030; }
+.eabcboard { position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; border-radius: 9% / 22%; background: linear-gradient(#f0cf9f, #e2b77f); box-shadow: inset 0 3px 0 #fff3d8cc, inset 0 -5px 0 #c8985f, 0 8px 0 #b98a58, 0 18px 20px #5a3a2040; }
+.sbox.abc .sthing.sspot { filter: none; }
 .eabcgo svg { display: block; width: 100%; height: 100%; }
 
 /* 듣고 찾아 피크닉 (Hunt.tsx): 처음 듣는 낱말은 크게 보여 준다, 풀숲 뒤에 살짝 숨은 것, 찾을 차례의 소리 단추 */
