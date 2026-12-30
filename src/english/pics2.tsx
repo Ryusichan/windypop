@@ -341,3 +341,43 @@ Object.assign(RICH, {
   long: S(<><defs>{lg('p2long', [[0, '#ffc2e0'], [1, '#f062a8']])}</defs><g fill="none" strokeLinecap="round"><path d="M8 54c10-18 18-18 28 0s18 18 28 0 18-18 28 0" stroke="#c9458a" strokeWidth="11" /><path d="M8 50c10-18 18-18 28 0s18 18 28 0 18-18 28 0" stroke="url(#p2long)" strokeWidth="11" /><path d="M10 46c8-13 15-14 22-4M66 46c8-13 15-14 22-4" stroke="#fff" strokeWidth="2.600" opacity=".7" /></g></>),
   short: S(<><defs>{lg('p2short', [[0, '#bfe3f8'], [1, '#4f9fe0']])}</defs><g fill="none" strokeLinecap="round"><path d="M36 54c5-10 9-10 14 0s9 10 14 0" stroke="#2f77b8" strokeWidth="11" /><path d="M36 50c5-10 9-10 14 0s9 10 14 0" stroke="url(#p2short)" strokeWidth="11" /><path d="M37 47c3-6 6-7 9-3" stroke="#fff" strokeWidth="2.600" opacity=".7" /></g></>),
 })
+
+/* ───────── 영어 놀이터 입구 카드의 그림 (도톰한 장난감 모양) ───────── */
+export const YARD: Record<'brush' | 'theater' | 'shop' | 'door' | 'author', ReactNode> = {
+  // 말하는 마법 붓: 붓과 물감 방울, 반짝이
+  brush: S(<>{floor(30)}<defs>{lg('p2ybh', [[0, '#f3d2a4'], [0.5, '#d9a469'], [1, '#a86f3c']], 1, 0)}{lg('p2ybm', [[0, '#eef2f6'], [1, '#aab6c2']], 1, 0)}{rg('p2ybt', [[0, '#ffc2cc'], [0.5, '#ff6f91'], [1, '#d9486c']])}{rg('p2yb1', BLUE)}{rg('p2yb2', [[0, '#fff6b0'], [0.5, '#ffd84d'], [1, '#f2a52c']])}{rg('p2yb3', GREEN)}</defs>
+    <g transform="rotate(38 50 50)"><rect x="43" y="6" width="14" height="42" rx="7" fill="url(#p2ybh)" /><rect x="46" y="10" width="3" height="30" rx="1.500" fill="#fff" opacity=".5" /><rect x="41" y="44" width="18" height="12" rx="3" fill="url(#p2ybm)" /><path d="M41 55h18c2 12-1 24-9 34-8-10-11-22-9-34z" fill="url(#p2ybt)" /><path d="M46 60c-1 8 0 14 3 20" fill="none" stroke="#fff" strokeWidth="2.400" strokeLinecap="round" opacity=".6" /></g>
+    <circle cx="74" cy="26" r="10" fill="url(#p2yb1)" /><circle cx="71" cy="22.500" r="2.400" fill="#fff" opacity=".8" /><circle cx="84" cy="50" r="7" fill="url(#p2yb2)" /><circle cx="82" cy="47.500" r="1.800" fill="#fff" opacity=".8" /><circle cx="68" cy="64" r="5.500" fill="url(#p2yb3)" />
+    <g fill="#ffd166"><path d={star5(6, 2.400, 16, 62)} /><path d={star5(4, 1.600, 30, 84)} /></g></>),
+  // 작은 극장: 막이 열린 무대와 별 조명
+  theater: S(<>{floor(40)}<defs>{lg('p2yt', [[0, '#fff3c9'], [1, '#ffd98a']])}{lg('p2ytc', [[0, '#ff9db5'], [0.5, '#f0607f'], [1, '#c63d5f']], 1, 0)}{lg('p2ytf', [[0, '#e9c08e'], [1, '#b98352']])}</defs>
+    <rect x="10" y="16" width="80" height="66" rx="6" fill="url(#p2yt)" /><ellipse cx="50" cy="66" rx="20" ry="5" fill="#fff" opacity=".7" />
+    <path d={star5(11, 5, 50, 50)} fill="#ffb347" stroke="#ffb347" strokeWidth="3" strokeLinejoin="round" /><path d={star5(11, 5, 50, 48)} fill="#ffe08a" stroke="#ffe08a" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M10 22c12 14 16 36 8 60H10z" fill="url(#p2ytc)" /><path d="M90 22c-12 14-16 36-8 60h8z" fill="url(#p2ytc)" /><path d="M14 30c5 12 6 28 2 46M86 30c-5 12-6 28-2 46" fill="none" stroke="#ffc2d1" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+    <circle cx="19" cy="56" r="3" fill="#ffd166" /><circle cx="81" cy="56" r="3" fill="#ffd166" />
+    <path d="M8 14h84v10q-7 8-14 0-7 8-14 0-7 8-14 0-7 8-14 0-7 8-14 0-7 8-14 0z" fill="#c63d5f" /><path d="M8 12h84v10q-7 8-14 0-7 8-14 0-7 8-14 0-7 8-14 0-7 8-14 0-7 8-14 0z" fill="#ff7d93" /><rect x="12" y="14" width="40" height="3" rx="1.500" fill="#fff" opacity=".5" />
+    <rect x="6" y="80" width="88" height="10" rx="4" fill="url(#p2ytf)" /><rect x="10" y="82" width="50" height="2.400" rx="1.200" fill="#fff" opacity=".5" /></>),
+  // 영어로 주문하기: 줄무늬 차양과 과일 진열대
+  shop: S(<>{floor(42)}<defs>{lg('p2ys', [[0, '#fffaf0'], [1, '#f3dfc3']])}{lg('p2ysa', [[0, '#ffb3c2'], [1, '#f0607f']])}{rg('p2ys1', [[0, '#ffc2cc'], [0.5, '#f25564'], [1, '#b92a40']])}{rg('p2ys2', ORANGE)}{rg('p2ys3', [[0, '#fff6b0'], [0.5, '#ffd84d'], [1, '#e2a91c']])}{lg('p2ysw', [[0, '#e9c08e'], [1, '#b98352']])}</defs>
+    <rect x="14" y="38" width="72" height="50" rx="5" fill="url(#p2ys)" />
+    <path d="M8 20h84l-4 20H12z" fill="url(#p2ysa)" /><path d="M24 20l-2 20h13l-1-20zM46 20l-.500 20h13l.500-20zM68 20l2 20h13l-3-20z" fill="#fff" opacity=".88" />
+    <path d="M12 40q5.400 7 10.800 0t10.800 0 10.800 0 10.800 0 10.800 0 10.800 0 10.800 0" fill="none" stroke="#e0567c" strokeWidth="2.800" strokeLinecap="round" />
+    <rect x="18" y="66" width="64" height="20" rx="4" fill="url(#p2ysw)" /><rect x="21" y="68" width="40" height="2.600" rx="1.300" fill="#fff" opacity=".5" />
+    <circle cx="33" cy="60" r="10" fill="url(#p2ys1)" /><path d="M33 51c0-3 1-5 3-6" fill="none" stroke="#7a5236" strokeWidth="2" strokeLinecap="round" /><circle cx="50" cy="61" r="9.500" fill="url(#p2ys2)" /><ellipse cx="67" cy="62" rx="10" ry="8" fill="url(#p2ys3)" />
+    <g fill="#fff" opacity=".8"><circle cx="29.500" cy="56" r="2" /><circle cx="46.500" cy="57" r="2" /><circle cx="63" cy="58.500" r="2" /></g></>),
+  // 이야기 속 영어 문: 살짝 열린 문틈으로 빛이 나온다
+  door: S(<>{floor(34)}<defs>{lg('p2yd', [[0, '#ffe3cf'], [1, '#f7b48c']])}{lg('p2ydf', [[0, '#ffffff'], [1, '#eadbcf']])}{rg('p2ydg', [[0, '#fff6b0', 0.95], [1, '#fff6b0', 0]], 50, 50, 50)}{rg('p2ydk', [[0, '#fff3a8'], [1, '#f2a52c']])}</defs>
+    <path d="M18 90V40c0-38 64-38 64 0v50z" fill="#d9c9bd" /><path d="M20 88V40c0-36 60-36 60 0v48z" fill="url(#p2ydf)" />
+    <path d="M30 88V42c0-25 40-25 40 0v46z" fill="#fff6b0" /><circle cx="50" cy="58" r="26" fill="url(#p2ydg)" />
+    <path d="M30 88V42c0-22 30-26 36-8v54z" fill="#e39a6c" transform="translate(1.500 0)" /><path d="M30 88V42c0-22 28-26 34-8v54z" fill="url(#p2yd)" />
+    <path d="M36 46c2-9 8-13 14-14" fill="none" stroke="#fff" strokeWidth="2.600" strokeLinecap="round" opacity=".7" /><rect x="36" y="58" width="20" height="22" rx="4" fill="#f2a57a" opacity=".5" />
+    <circle cx="58" cy="60" r="4" fill="url(#p2ydk)" /><circle cx="57" cy="59" r="1.200" fill="#fff" />
+    <g fill="#ffd166"><path d={star5(5, 2, 84, 30)} /><path d={star5(3.600, 1.400, 76, 14)} /></g></>),
+  // 그림책 작가: 펼친 책과 연필
+  author: S(<>{floor(40)}<defs>{lg('p2ya', [[0, '#ffffff'], [1, '#f1e4d8']])}{lg('p2yac', [[0, '#ffb3c7'], [1, '#e9608a']])}{lg('p2yap', [[0, '#bfe3f8'], [0.5, '#7fbde6'], [1, '#4f8fd0']], 1, 0)}</defs>
+    <path d="M8 30c14-7 28-7 42 3 14-10 28-10 42-3v54c-14-7-28-7-42 3-14-10-28-10-42-3z" fill="url(#p2yac)" />
+    <path d="M12 28c12-6 26-6 38 3v52c-12-9-26-9-38-3z" fill="url(#p2ya)" /><path d="M88 28c-12-6-26-6-38 3v52c12-9 26-9 38-3z" fill="url(#p2ya)" /><path d="M50 31v52" stroke="#e3d0c0" strokeWidth="2" />
+    <g fill="none" stroke="#e6d5c8" strokeWidth="2.400" strokeLinecap="round"><path d="M18 42c8-3 16-3 24 1M18 52c8-3 16-3 24 1M18 62c8-3 16-3 24 1" /></g>
+    <path d={star5(8, 3.600, 70, 60)} fill="#ffd166" stroke="#ffd166" strokeWidth="2" strokeLinejoin="round" /><circle cx="60" cy="42" r="4" fill="#ff9db5" /><circle cx="78" cy="44" r="3" fill="#8fd6a2" />
+    <g transform="rotate(42 70 30)"><rect x="64" y="2" width="12" height="34" rx="3" fill="url(#p2yap)" /><rect x="64" y="2" width="12" height="7" rx="3" fill="#ff9db5" /><rect x="64" y="9" width="12" height="3" fill="#e6edf3" /><path d="M64 36h12l-6 11z" fill="#f3d2a4" /><path d="M68 42.500h4l-2 4.500z" fill="#5a3a2a" /><rect x="66.500" y="13" width="2.400" height="20" rx="1.200" fill="#fff" opacity=".55" /></g></>),
+}

@@ -17,18 +17,16 @@ import Brush from './Brush'
 import Theater from './Theater'
 import Shop from './Shop'
 import Story from './Story'
-import Author, { AuthorIcon } from './Author'
+import Author from './Author'
+import { YARD } from './pics2'
 import './english.css'
 
 
 /** 작은 극장 단추: 막이 열린 무대 */
-const TheaterIcon = () => <svg viewBox="0 0 64 64"><path d="M8 12h48v40H8z" fill="#ffe7a8" /><path d="M8 10h48v8H8z" fill="#e0607e" /><path d="M8 18c6 10 8 22 4 34H8zM56 18c-6 10-8 22-4 34h4z" fill="#ff8fab" /><path d="M24 40a8 8 0 0 1 16 0" fill="#fff" /><circle cx="32" cy="30" r="6" fill="#fff" /></svg>
 /** 과일 가게 단추: 차양 아래 과일 */
-const ShopIcon = () => <svg viewBox="0 0 64 64"><path d="M10 26h44v28H10z" fill="#ffe7c4" /><path d="M6 12h52l-4 14H10z" fill="#ff8fab" /><path d="M19 12l-3 14M32 12v14M45 12l3 14" stroke="#fff" strokeWidth="5" /><circle cx="22" cy="42" r="7" fill="#f4576b" /><circle cx="38" cy="43" r="7" fill="#ffa94d" /><path d="M46 34c6 2 8 8 6 14-5-1-8-6-6-14z" fill="#ffd43b" /></svg>
 /** 영어 놀이터 단추: 풍선 셋 */
 const YardIcon = () => <svg viewBox="0 0 64 64"><path d="M20 36l12 22M44 34L32 58M32 30v28" stroke="#b08a6a" strokeWidth="2.5" /><ellipse cx="18" cy="24" rx="10" ry="12" fill="#ff8fab" /><ellipse cx="46" cy="22" rx="10" ry="12" fill="#8fcdf4" /><ellipse cx="32" cy="16" rx="10" ry="12" fill="#ffd166" /><circle cx="28" cy="11" r="3" fill="#fff" opacity=".7" /></svg>
 /** 마법 붓 놀이 단추: 물감이 묻은 붓 */
-const BrushIcon = () => <svg viewBox="0 0 64 64"><path d="M40 8l16 16-20 20-8-8z" fill="#c9a37a" /><path d="M36 12l16 16-4 4-16-16z" fill="#e7c9a6" /><path d="M28 36l-6 6c-6 0-10 4-10 12 8 0 12-4 12-10l6-6z" fill="#f4576b" /><circle cx="14" cy="22" r="6" fill="#4f8fe6" /><circle cx="24" cy="12" r="5" fill="#ffd43b" /></svg>
 /** 낱말 카드: 그림 + 큰 영어 글자 */
 const Card = ({ w, word = true }: { w: string; word?: boolean }) => <>{PICS[w]}{word && <b>{WORDS[w].text}</b>}</>
 
@@ -57,7 +55,7 @@ export default function English() {
   if (view === 'story') return <Story back={toYard} />
   if (view === 'author') return <Author back={toYard} />
   if (view === 'yard') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="eyard">
-    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', <BrushIcon />], ['theater', '작은 극장', <TheaterIcon />], ['shop', '영어로 주문하기', <ShopIcon />], ['story', '이야기 속 영어 문', <Door />], ['author', '그림책 작가', <AuthorIcon />]] as const).map(([v, label, icon]) =>
+    {([['hunt', '듣고 찾아 피크닉', <Basket />], ['brush', '말하는 마법 붓', YARD.brush], ['theater', '작은 극장', YARD.theater], ['shop', '영어로 주문하기', YARD.shop], ['story', '이야기 속 영어 문', YARD.door], ['author', '그림책 작가', YARD.author]] as const).map(([v, label, icon]) =>
       <button key={v} type="button" className="card eyardk" aria-label={label} onClick={() => { sfx.pop(); setView(v) }}>{icon}</button>)}
   </div></div>
   if (view === 'dex') return <div className="room full english"><RoomBar back={() => setView('map')} /><div className="edex">

@@ -14,7 +14,7 @@ await p.js("game.getState().edit(s=>{s.set={...s.set,english:false,mix:false,aut
 await p.js("window.caps=[];new MutationObserver(()=>{const t=document.querySelector('.caption')?.textContent;if(t&&caps[caps.length-1]!==t)caps.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})")
 await p.js("game.getState().go('english')"); await p.until(`!!document.querySelector('[aria-label="영어 놀이터"]')`, 20000); await p.sleep(600)
 await p.tap('[aria-label="영어 놀이터"]'); await p.until(`!!document.querySelector('[aria-label="영어로 주문하기"]')`, 5000); await p.sleep(500); await shot('yard')
-ok('놀이터에 놀이 다섯이 있고 56px 넘게 화면 안에', (await p.js("document.querySelectorAll('.eyardk').length")) === 5 && await inView('.eyardk'))
+ok('놀이터에 놀이 여섯이 있고 56px 넘게 화면 안에', (await p.js("document.querySelectorAll('.eyardk').length")) === 6 && await inView('.eyardk'))
 await p.tap('[aria-label="영어로 주문하기"]')
 ok('들어가면 안내한다', await said('/과일 가게야/'))
 await p.until('window.shop && !window.shop.busy', 12000)

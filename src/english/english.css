@@ -238,7 +238,11 @@ img.sbg { object-fit: cover; object-position: 72% 32%; } /* 넓은 화면(휴대
 /* 영어 놀이터: 다시 할 수 있는 놀이 그림 카드 */
 .eyard { display: flex; flex-wrap: wrap; gap: clamp(14px, 3vmin, 30px); justify-content: center; align-content: center; height: 100%; padding: calc(var(--b) + 16px + var(--st)) calc(18px + var(--sr)) calc(16px + var(--sb)) calc(18px + var(--sl)); }
 /* 안쪽 여백은 칸 크기에 맞춘다 (% 로 주면 화면 폭을 따라가 그림이 칸의 3분의 1로 작아졌다) */
-.eyard .eyardk { --k: clamp(120px, 24vmin, 220px); width: var(--k); aspect-ratio: 1; padding: calc(var(--k) * .14); border: 0; border-radius: 26px; background: #fffdf8; box-shadow: 0 6px 0 #f0dfd3, 0 12px 22px #a8604022; }
+.eyard { display: grid; grid-template-columns: repeat(3, auto); }
+.eyard .eyardk { --k: clamp(104px, min(21vw, 31vh), 228px); width: var(--k); aspect-ratio: 1.06; padding: calc(var(--k) * .1); border: 0; border-radius: 24%; background: linear-gradient(var(--c1), var(--c2)); box-shadow: inset 0 3px 0 #ffffffb0, 0 9px 0 var(--c3), 0 20px 22px #5a3a2030; transition: transform .12s; }
+.eyard .eyardk:active { transform: translateY(5px); box-shadow: inset 0 3px 0 #ffffffb0, 0 4px 0 var(--c3), 0 10px 14px #5a3a2028; }
+.eyard .eyardk:nth-child(1) { --c1: #fff3c9; --c2: #ffe39a; --c3: #e6bd5c; } .eyard .eyardk:nth-child(2) { --c1: #e2f1fc; --c2: #bbdcf2; --c3: #8db9d8; } .eyard .eyardk:nth-child(3) { --c1: #ffe3e9; --c2: #f9c3cf; --c3: #e295a6; }
+.eyard .eyardk:nth-child(4) { --c1: #e6f0d6; --c2: #c7dab0; --c3: #9db583; } .eyard .eyardk:nth-child(5) { --c1: #efe6fb; --c2: #d6c6f2; --c3: #ab94d6; } .eyard .eyardk:nth-child(6) { --c1: #ffeeda; --c2: #fbd3ac; --c3: #dda671; }
 .eyard .eyardk svg { width: 100%; height: 100%; }
 /* 내 말 카드 (낱말 카드 방 맨 앞): 문장의 그림들과 소리 표시 */
 .edex .card.esay { width: calc(var(--c) * 1.5); aspect-ratio: 3 / 2; flex-direction: row; display: flex; align-items: center; justify-content: center; gap: 4%; background: #fff5f8; }
