@@ -69,12 +69,14 @@
 .lab .lbrushes { position: absolute; left: 50%; bottom: calc(5% + var(--sb)); transform: translateX(-50%); display: flex; gap: 12px; padding: 10px 16px; border-radius: 40px; background: #fff8eccc; box-shadow: 0 0 0 3px #f3dcae; }
 .lab .lbrush { width: clamp(64px, 11vmin, 96px); height: clamp(64px, 11vmin, 96px); padding: 6px; background: #fff; }
 .lab .lstage { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; gap: clamp(10px, 2vw, 26px); }
-.lab .lspot { width: clamp(90px, 16vmin, 160px); height: clamp(90px, 16vmin, 160px); border-radius: 50%; padding: 10px; background: #fff6; box-shadow: inset 0 0 0 4px #fff; }
-.lab .lspot.on { background: #fffaf0cc; }
-.lab .lspot.act.spin img { animation: lspin .9s ease-in-out; }
-.lab .lspot.act.jump img, .lab .lspot.act.hop img { animation: lhop .4s ease-in-out 2; }
-.lab .lspot.act.wiggle img { animation: lwig .3s ease-in-out 3; }
-.lab .lspot.act { box-shadow: 0 0 0 6px #ffd166, 0 0 30px 10px #fff3b8; }
+/* 무대 자리는 .lstage 안의 것만: lab2.css 의 숲 소리 산책도 .lspot 을 쓰는데(자리를 %로 놓는 absolute), 그 규칙이 여기까지 덮어 동물 넷이 한자리에 겹쳤다 (12-27 ~ 12-30) */
+.lab .lstage .lspot { position: static; transform: none; aspect-ratio: auto; width: clamp(90px, 16vmin, 160px); height: clamp(90px, 16vmin, 160px); border-radius: 50%; padding: 10px; background: #fff6; box-shadow: inset 0 0 0 4px #fff; }
+.lab .lstage .lspot.hop { animation: none; }
+.lab .lstage .lspot.on { background: #fffaf0cc; }
+.lab .lstage .lspot.act.spin img { animation: lspin .9s ease-in-out; }
+.lab .lstage .lspot.act.jump img, .lab .lstage .lspot.act.hop img { animation: lhop .4s ease-in-out 2; }
+.lab .lstage .lspot.act.wiggle img { animation: lwig .3s ease-in-out 3; }
+.lab .lstage .lspot.act { box-shadow: 0 0 0 6px #ffd166, 0 0 30px 10px #fff3b8; }
 @keyframes lspin { to { transform: rotate(360deg); } }
 @keyframes lwig { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 /* 꽃 키우기 */

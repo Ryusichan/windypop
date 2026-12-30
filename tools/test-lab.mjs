@@ -8,6 +8,7 @@ const g = (k) => p.js(`window.${k}`)
 const center = (sel) => p.js(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`)
 const circle = async (sel, r = 60, ms = 2400) => { const c = await center(sel), pts = []; for (let k = 0; k <= 64; k++) { const t = k / 8 * Math.PI; pts.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]) } await p.path(pts, ms); await p.sleep(400) }
 await p.until('!!window.game && game.getState().ready'); await p.sleep(1500)
+await p.until(`!!document.querySelector('[aria-label="놀이 마을"]')`, 20000)  // PC 가 바쁘면 집 화면 단추가 1.5초 안에 안 뜬다
 await p.tap('[aria-label="놀이 마을"]'); await p.until('!!document.querySelector(".lmenu")', 20000); await p.sleep(800)
 ok((await p.js('game.getState().room')) === 'lab', '집 위쪽 단추로 놀이 마을에 들어간다')
 await p.shot(w + '_l0')
