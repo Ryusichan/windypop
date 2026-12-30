@@ -39,6 +39,9 @@
 .think .tcard:nth-child(4) { --c1: #e6f0d6; --c2: #c7dab0; --c3: #9db583; }
 .think .tcard:nth-child(5) { --c1: #fff4e2; --c2: #f6dcb6; --c3: #d8ad7c; }
 .think .tcard:nth-child(6) { --c1: #ece6fb; --c2: #cfc3f0; --c3: #a595d2; }
+.think .tcard:nth-child(7) { --c1: #ffe9dc; --c2: #fbcdb2; --c3: #e29d78; }
+/* 놀이가 일곱이면 네 칸 두 줄 (홀로 남는 카드가 아래 끝에 붙지 않게) */
+.think .tmenu.m7 { grid-template-columns: repeat(4, auto); }
 .think .tcard:active { transform: translateY(5px); box-shadow: inset 0 3px 0 #ffffffb0, 0 4px 0 var(--c3), 0 8px 10px #5a3a2030; }
 .think .tcard svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 0 #5a3a2026) drop-shadow(0 7px 5px #5a3a2022); }
 
@@ -169,3 +172,18 @@
   .think .tclueCard > svg { width: 110px; }
   .think .tclueCard .tsay { width: 56px; height: 56px; }
 }
+/* 키 순서 계단 (Size.tsx): 원목 판 위 탑 자리, 아래 쟁반 */
+.think .zboard { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(66vw, 56vh * 1.54); height: auto; aspect-ratio: 400 / 260; max-height: 58vh; overflow: visible; }
+.think .zbunny { transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+.think .zbunny image { filter: drop-shadow(0 4px 3px #5a3a2040); }
+.think .zslot .zt { animation: zin .35s cubic-bezier(.3, 1.5, .5, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.think .zslot.shake .zt, .think .zslot.shake rect { animation: bshake .5s; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes zin { from { transform: translateY(-24px) scale(1.06); } }
+.think .ztray { gap: clamp(10px, 2vw, 24px); }
+.think .ztray .card { width: clamp(64px, 11vmin, 104px); height: clamp(104px, 21vmin, 190px); padding: 8px 4px 6px; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .think .zboard { top: 40%; max-height: 52vh; }
+  .think .ztray .card { width: 56px; height: 104px; padding: 4px 2px; }
+  .think .ztray { padding: 8px 14px 10px; bottom: 3%; }
+}
+@media (prefers-reduced-motion: reduce) { .think .zbunny { transition: none; } .think .zslot .zt { animation: none; } }

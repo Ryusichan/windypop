@@ -1,7 +1,7 @@
-// 생각 놀이터의 나머지 다섯 놀이를 진짜 터치로 해 본다: node tools/test-think2.mjs <폴더> [폭 높이] [놀이: basket,shape,spot,post,clue]
+// 생각 놀이터의 나머지 다섯 놀이를 진짜 터치로 해 본다: node tools/test-think2.mjs <폴더> [폭 높이] [놀이: basket,shape,spot,post,clue,size]
 // 바구니 하나씩(하나씩·남는 것·모자란 것·색 나누기·쓰임 나누기) · 모양 바람 친구 · 무엇이 달라졌을까 · 우체부의 지도
 import { open } from './cdp.mjs'
-const [out, w = 1180, h = 820, only = 'basket,shape,spot,post,clue'] = process.argv.slice(2)
+const [out, w = 1180, h = 820, only = 'basket,shape,spot,post,clue,size'] = process.argv.slice(2)
 const want = only.split(',')
 const p = await open('http://localhost:5190/', { w: +w, h: +h, out })
 const ok = (c, m) => console.log(c ? '✓' : '✗', m)
@@ -139,7 +139,7 @@ if (want.includes('clue')) {
   // 앞 놀이가 열려 있으면 뒤로 가서 놀이 고르기 카드를 센다
   if (await p.js('!document.querySelector(".tmenu")')) { await p.tap('[aria-label="뒤로"]'); await p.until('!!document.querySelector(".tmenu")', 5000) }
   await p.shot(w + '_menu6')
-  ok(await p.js('document.querySelectorAll(".tmenu .tcard").length') === 6, '생각 놀이터: 카드 여섯')
+  ok(await p.js('document.querySelectorAll(".tmenu .tcard").length') === 7, '생각 놀이터: 카드 일곱 (네 칸 두 줄)')
   await enter('별이 사라진 방'); await p.sleep(400)
   const c = () => p.js('window.clue')
   await p.tap('[aria-label="상자"]'); await p.sleep(400)
@@ -159,5 +159,37 @@ if (want.includes('clue')) {
   await p.tap('[aria-label="다음"]'); await p.sleep(800)
   ok((await c()).done && (await c()).book.length === 5, '별님이 돌아오고 탐정 수첩에 다섯이 모였다')
   await p.shot(w + '_clue2')
+}
+if (want.includes('size')) {
+  await enter('키 순서 계단')
+  const z = () => p.js('window.size')
+  const slot = (i) => `.zslot[data-i="${i}"]`
+  await p.shot(w + '_z0')
+  await p.tap('.ztray [aria-label="세 칸 탑"]'); await p.sleep(400)
+  ok(JSON.stringify((await z()).put) === '[null,null,3]', '계단 1: 세 칸 탑을 누르면 그림자가 맞는 자리로 간다')
+  await drag('.ztray [aria-label="한 칸 탑"]', slot(1))
+  ok(JSON.stringify((await z()).put) === '[null,null,3]', '계단 1: 키가 다른 그림자 자리에는 안 들어간다 (쟁반에 그대로)')
+  await drag('.ztray [aria-label="한 칸 탑"]', slot(0))
+  ok((await z()).put[0] === 1, '계단 1: 끌어서 맞는 자리에 놓는다')
+  await p.tap('.ztray [aria-label="두 칸 탑"]')
+  await p.until('window.size.done', 8000)
+  ok((await z()).done && (await z()).hop === 2, '계단 1: 다 세우면 토끼가 꼭대기까지 올라간다')
+  await p.sleep(600); await p.shot(w + '_z1')
+  await p.tap('[aria-label="다음"]'); await p.sleep(900)
+  for (const n of ['한', '두', '세', '네']) { await p.tap(`.ztray [aria-label="${n} 칸 탑"]`); await p.sleep(300) }
+  await p.until('window.size.done', 8000)
+  ok((await z()).done, '계단 2: 넷도 다 세웠다')
+  await p.tap('[aria-label="다음"]'); await p.sleep(900)
+  ok(!(await z()).ghost && (await p.js('document.querySelectorAll(".zslot rect[stroke-dasharray]").length')) === 0, '계단 3: 그림자가 없다')
+  for (const n of ['네', '한', '세', '두']) { await p.tap(`.ztray [aria-label="${n} 칸 탑"]`); await p.sleep(300) }
+  await p.until('window.size.busy', 3000); await p.sleep(1200); await p.shot(w + '_z2')
+  await p.until('!window.size.busy', 6000)
+  ok(!(await z()).done && JSON.stringify((await z()).put) === '[4,1,3,2]', '계단 3: 내려가는 곳이 있으면 토끼가 멈추고 탑은 그대로')
+  for (let i = 0; i < 4; i++) { await p.tap(slot(i)); await p.sleep(250) }
+  ok((await z()).put.every((x) => x === null), '계단 3: 놓은 탑을 누르면 쟁반으로 돌아간다')
+  for (const n of ['한', '두', '세', '네']) { await p.tap(`.ztray [aria-label="${n} 칸 탑"]`); await p.sleep(300) }
+  await p.until('window.size.done', 8000)
+  ok((await z()).done, '계단 3: 작은 것부터 다시 세우니 꼭대기까지')
+  await p.sleep(600); await p.shot(w + '_z3')
 }
 await p.close()
