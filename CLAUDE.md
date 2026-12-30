@@ -88,6 +88,7 @@ node tools/audit-en.mjs [폴더 이름…]                # 영어를 함께 주
 node tools/audit.mjs <폴더> [폭 높이]               # 모든 방: 56px보다 작은 곳, 이름표(aria-label) 없는 곳, 글자만 있는 곳
 node tools/weight.mjs                              # 3D 방의 그리기 무게 (부르기 400, 삼각형 40만 아래가 목표)
 node tools/gallery.mjs <폴더> [hair dress sep acc icon]   # dev 전용 #gallery 화면 사진
+node tools/pics-sheet.mjs <폴더> <낱말,낱말…>     # 영어 낱말 그림을 한 장에 늘어놓고 찍는다 (직접 그린 그림 `english/pics2.tsx` 를 볼 때)
 ```
 방마다 `tools/test-<방>.mjs`가 있다 (art·blocks·follow·cook·fashion·makeup·garden·home·kid·pets·tricks·deco·name·rest·dash). 쓰는 법은 모두 `<사진 폴더> [폭 높이]`이고 파일 첫 줄에 적혀 있다. 폭·높이를 안 주면 파일마다 844×390이거나 1180×820이다. `test-pets`·`test-tricks`는 `PET` 환경 변수로 동물을 고른다. 사진 폴더는 저장소 밖(임시 폴더)으로 준다. `.`을 주면 사진이 저장소 맨 위에 쌓인다.
 새 시험은 `tools/cdp.mjs`의 `open()`을 쓴다: `p.tap(선택자|[x,y])`는 그 자리 맨 위 요소가 맞는지 보고 터치한다. `p.drag()`, `p.where(x,y,z)`(3D 자리 → 화면 자리), `p.js()`, `p.until()`, `p.shot()`. 개발 모드에서는 `window.game`(zustand 상태)으로 방을 옮기고 저장을 읽는다 (`game.getState().go('fashion')`, `game.getState().s`, `game.getState().edit(s=>{…})`). 3D 방은 시험이 기다릴 수 있게 `window.brain`(동물)·`window.kid`(마을 아이) 같은 값을 dev에서만 내놓는다.

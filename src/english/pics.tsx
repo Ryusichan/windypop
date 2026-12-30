@@ -2,6 +2,7 @@
 // 그림 정하는 차례: ① 공개 그림 묶음에 있으면 받아 쓴다 (tools/english-pics.mjs → emoji/*.svg) ② 없으면 여기에 직접 그린다 (100×100 SVG).
 // 새 낱말의 그림을 여기에 넣으면 그 낱말이 든 단계가 열린다 (data.ts 가 그림이 다 있는 단계만 보여 준다).
 import type { ReactNode } from 'react'
+import { RICH } from './pics2'
 
 const S = (kids: ReactNode) => <svg viewBox="0 0 100 100">{kids}</svg>
 const eye = (x: number, y: number, r = 3) => <circle cx={x} cy={y} r={r} fill="#5a3a2a" />
@@ -177,7 +178,8 @@ const GOT = import.meta.glob('./emoji/*.svg', { eager: true, query: '?url', impo
 /** 보호자가 준 낱말 그림 (word/낱말.webp, 출처는 docs/소스와라이선스.md). 있으면 이것을 가장 먼저 쓴다 */
 const GIVEN = import.meta.glob('./word/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const imgs = (g: Record<string, string>, cut: number, end: number) => Object.fromEntries(Object.entries(g).map(([f, u]) => [f.slice(cut, end), <img key={f} src={u} alt="" draggable={false} />]))
-export const PICS: Record<string, ReactNode> = { ...DRAWN, ...TEMP, ...imgs(GOT, 8, -4), ...imgs(GIVEN, 7, -5) }
+// RICH: 받은 그림이 없는 낱말을 도톰한 장난감 모양으로 다시 그린 것 (pics2.tsx). 납작한 그림 위에 덮이고, 받은 그림에는 진다
+export const PICS: Record<string, ReactNode> = { ...DRAWN, ...TEMP, ...RICH, ...imgs(GOT, 8, -4), ...imgs(GIVEN, 7, -5) }
 
 /** 화면 단추 그림 */
 export const Sound = () => S(<><path d="M18 40h14l20-16v52L32 60H18z" fill="#fff" /><path d="M62 38c6 6 6 18 0 24M72 28c12 12 12 32 0 44" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" /></>)
