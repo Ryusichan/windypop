@@ -1,0 +1,46 @@
+// 부엌 '소풍 도시락 세어 담기'를 진짜 터치로 해 본다: node tools/test-count.mjs <폴더> [폭 높이]
+// 톡 눌러 담기 · 끌어 담기 · 다 찬 칸은 안 받음 · 칸 안 음식을 눌러 빼기 · 다 담으면 뚜껑과 고양이 · 다음 판(칸 셋) · 마지막 판의 숫자 패
+import { open } from './cdp.mjs'
+const [out, w = 1180, h = 820] = process.argv.slice(2)
+const p = await open('http://localhost:5190/', { w: +w, h: +h, out })
+const ok = (c, m) => console.log(c ? '✓' : '✗', m)
+const L = () => p.js('window.lunch')
+const center = (sel) => p.js(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`)
+const drag = async (from, to) => { const a = await center(from), b = await center(to); await p.path([a, [a[0] - 30, a[1] - 30], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b], 500); await p.sleep(450) }
+await p.until('!!window.game && game.getState().ready'); await p.sleep(1500)
+// 한국어로 논다 (시험 틀은 영어 기기로 뜬다)
+await p.js('game.getState().edit((s) => { s.set = { ...s.set, english: false, mix: false, auto: false } })')
+// 집의 놀이 카드처럼 entry 로 바로 연다
+await p.js("game.setState({ room: 'cook', arg: undefined, entry: 'count' })"); await p.until('!!window.lunch', 20000); await p.sleep(900)
+ok(JSON.stringify((await L()).want) === '[1,2]' && (await p.js('document.querySelectorAll(".lcell .lspot").length')) === 3, '첫 판: 칸 둘, 빈 동그라미 하나·둘')
+ok((await p.js('document.querySelectorAll(".ltray .card").length')) === 2, '첫 판: 쟁반에 음식 둘')
+await p.shot(w + '_c0')
+await p.tap('.ltray [aria-label="딸기"]'); await p.sleep(500)
+ok(JSON.stringify((await L()).have) === '[1,0]', '톡: 딸기를 누르면 첫 칸에 들어간다')
+await drag('.ltray [aria-label="달걀"]', '.lcell:nth-child(1)')
+ok(JSON.stringify((await L()).have) === '[1,0]', '다 찬 칸: 달걀을 끌어 놓아도 안 들어간다')
+await drag('.ltray [aria-label="달걀"]', '.lcell:nth-child(2)')
+ok(JSON.stringify((await L()).have) === '[1,1]', '끌기: 달걀을 둘째 칸에 끌어 놓는다')
+await p.tap('.lcell:nth-child(2) .lfood'); await p.sleep(500)
+ok(JSON.stringify((await L()).have) === '[1,0]', '빼기: 칸 안 달걀을 누르면 쟁반으로 돌아간다')
+await p.shot(w + '_c1')
+await p.tap('.ltray [aria-label="달걀"]'); await p.sleep(400)
+await p.tap('.ltray [aria-label="달걀"]'); await p.sleep(400)
+ok((await L()).done, '다 담았다')
+await p.until('window.lunch.shut', 4000); await p.sleep(1600)
+ok(await p.js('!!document.querySelector(".lcat") && !document.querySelector(".ltray")'), '끝: 뚜껑이 덮이고 고양이가 온다, 쟁반은 사라진다')
+await p.shot(w + '_c2')
+await p.tap('[aria-label="다음 도시락"]'); await p.sleep(900)
+ok((await L()).lv === 1 && (await p.js('document.querySelectorAll(".lcell").length')) === 3, '다음 판: 칸 셋')
+await p.shot(w + '_c3')
+for (let i = 0; i < 6; i++) { await p.tap('.ltray [aria-label="토마토"]'); await p.sleep(350) }
+ok(JSON.stringify((await L()).have) === '[2,1,3]' && (await L()).done, '둘째 판: 톡톡 여섯 번이면 칸마다 차례로 찬다')
+await p.until('window.lunch.shut', 4000); await p.sleep(1200)
+await p.tap('[aria-label="다음 도시락"]'); await p.sleep(900)
+// 셋째 판을 건너뛰고 마지막 판을 본다
+for (let i = 0; i < 9; i++) { await p.tap('.ltray .card'); await p.sleep(300) }
+await p.until('window.lunch.shut', 4000); await p.sleep(1200)
+await p.tap('[aria-label="다음 도시락"]'); await p.sleep(900)
+ok((await L()).lv === 3 && (await p.js('document.querySelectorAll(".ldigit").length')) === 3, '마지막 판: 칸 위에 숫자 패')
+await p.shot(w + '_c4')
+await p.close()

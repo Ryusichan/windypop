@@ -1,0 +1,41 @@
+/* 소풍 도시락 세어 담기 (cook/Count.tsx): 피크닉 배경 위 가운데에 원목 도시락, 오른쪽에 음식 쟁반 (생각 놀이터의 원목 교구 모양을 따른다) */
+.lunchroom { overflow: hidden; background: #e4f3d8; --wood: linear-gradient(#ecc898, #d8ad7c); --wood-side: #b98a58; --c: min(calc(56vw / var(--n, 3)), 44vh); }
+.lunchroom .lbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; filter: saturate(.7) brightness(1.06); }
+.lunchroom .prog { position: absolute; left: calc(var(--b) / 2); top: calc(var(--b) + 12px); transform: translateX(-50%); flex-direction: column; height: auto; width: 34px; padding: 10px 0; margin: 0; background: #fff4e2d9; box-shadow: 0 3px 0 #e6cfa6; }
+.lunchroom .prog i { width: 12px; height: 12px; } .lunchroom .prog i.now { width: 18px; height: 18px; }
+/* 도시락: 원목 판 + 아래 두께. 칸은 판에 파인 홈 */
+.lunchroom .lbox { position: absolute; left: calc(44% - var(--sr) * .5); top: 52%; transform: translate(-50%, -50%); padding: calc(var(--c) * .12); border-radius: calc(var(--c) * .26); background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, inset 0 -3px 0 #c99b68, 0 calc(var(--c) * .07) 0 var(--wood-side), 0 calc(var(--c) * .16) calc(var(--c) * .18) #5a3a2040; }
+.lunchroom .lcells { display: flex; gap: calc(var(--c) * .1); }
+.lunchroom .lcell { position: relative; width: var(--c); height: calc(var(--c) * 1.05); border-radius: calc(var(--c) * .2); background: #c4955f; box-shadow: inset 0 6px 10px #7a522a66, inset 0 -2px 0 #f0d3a6; transition: box-shadow .3s, background .3s; }
+.lunchroom .lcell.full { background: #cfa26c; }
+.lunchroom .lcell.lit { box-shadow: inset 0 6px 10px #7a522a44, 0 0 0 5px #fff6d6, 0 0 0 10px #ffd36a, 0 0 28px 10px #ffe9a0; }
+.lunchroom .lcell.nope { animation: lnope .5s; }
+@keyframes lnope { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+/* 빈 동그라미: 담을 자리 (주사위 점처럼) */
+.lunchroom .lspot { position: absolute; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #b7854d; box-shadow: inset 0 3px 5px #6a4520aa, 0 2px 0 #e8c595; outline: 3px dashed #fff0d4; outline-offset: -7px; }
+.lunchroom .lfood { position: absolute; width: 40%; height: auto; aspect-ratio: 1; min-width: 56px; min-height: 56px; transform: translate(-50%, -50%); padding: 0; background: none; box-shadow: none; animation: ldrop .38s cubic-bezier(.3, 1.5, .5, 1) both; }
+.lunchroom .lfood img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 3px #5a3a2050); }
+@keyframes ldrop { from { transform: translate(-50%, -120%) scale(.7); opacity: 0; } }
+/* 숫자 (마지막 판): 칸 위 둥근 나무 패 */
+.lunchroom .ldigit { position: absolute; left: 50%; top: 0; transform: translate(-50%, -62%); width: calc(var(--c) * .34); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(#fffaf0, #fff0d8); box-shadow: 0 4px 0 #dcbf94, 0 8px 8px #5a3a2030; font: 800 calc(var(--c) * .22) / 1 system-ui, sans-serif; color: #c0603a; z-index: 2; }
+/* 뚜껑: 다 담으면 위에서 덮인다 */
+.lunchroom .llid { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffb3c6, #ff92ad); box-shadow: inset 0 4px 0 #ffd3de, 0 calc(var(--c) * .07) 0 #e2738f; transform: translateY(-140%) rotate(-6deg); opacity: 0; transition: transform .6s cubic-bezier(.3, 1.3, .5, 1), opacity .2s; pointer-events: none; z-index: 3; }
+.lunchroom .llid i { position: absolute; left: 50%; top: 0; bottom: 0; width: 12%; transform: translateX(-50%); background: #fff6d6; box-shadow: 0 0 0 3px #ffe08a; }
+.lunchroom .llid i::before { content: ''; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1.6; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(#ffe08a 30%, #fff6d6 32%); }
+.lunchroom .lbox.shut .llid { transform: none; opacity: 1; }
+.lunchroom .lbox.shut { animation: lhop .5s ease-in-out .7s 2; }
+@keyframes lhop { 50% { transform: translate(-50%, -56%); } }
+.lunchroom .lcat { position: absolute; right: calc(6% + var(--sr)); bottom: 6%; height: min(42vh, 360px); pointer-events: none; animation: lcat .6s cubic-bezier(.3, 1.3, .5, 1) .8s both; filter: drop-shadow(0 10px 12px #4a6a3a33); }
+@keyframes lcat { from { transform: translateX(60%); opacity: 0; } }
+/* 음식 쟁반: 오른쪽에 세로로 (한 번에 셋까지) */
+.lunchroom .ltray { position: absolute; right: calc(3% + var(--sr)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; grid-template-columns: none; gap: clamp(10px, 2vmin, 20px); padding: clamp(10px, 1.8vmin, 18px); border-radius: 36px; background: var(--wood); box-shadow: inset 0 3px 0 #f8dfb8, 0 7px 0 var(--wood-side), 0 16px 20px #5a3a2038; }
+.lunchroom .ltray .card { width: clamp(70px, 14vmin, 120px); height: clamp(70px, 14vmin, 120px); padding: 8px; border-radius: 26%; background: linear-gradient(#fffaf0, #fff1dc); box-shadow: inset 0 2px 0 #fff, 0 6px 0 #e3c79b, 0 10px 10px #5a3a2030; }
+.lunchroom .ltray .card img { width: 100%; height: 100%; object-fit: contain; }
+.lunchroom .lnext { position: absolute; right: calc(4% + var(--sr)); bottom: calc(5% + var(--sb)); }
+@media (orientation: landscape) and (max-height: 480px) {
+  .lunchroom { --c: min(calc(50vw / var(--n, 3)), 50vh); }
+  .lunchroom .lbox { top: 54%; }
+  .lunchroom .ltray .card { width: 64px; height: 64px; padding: 4px; }
+  .lunchroom .ltray { gap: 8px; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .lunchroom .lfood, .lunchroom .lbox.shut, .lunchroom .lcat, .lunchroom .lcell.nope { animation: none; } }
