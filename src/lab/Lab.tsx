@@ -14,6 +14,7 @@ import { Grow, Parcel, Look } from './Nature'
 import { Rain, Stream, Day, RainIcon, StreamIcon, DayIcon } from './Nature2'
 import { Float, FloatIcon } from './Float'
 import { Magnet, MagnetIcon } from './Magnet'
+import { Scale, ScaleIcon } from './Scale'
 import { Feel, Turn, Calm } from './Heart'
 import { Clinic, Letter, Book, ClinicIcon, LetterIcon, BookIcon } from './Heart2'
 import { Door, DoorIcon } from './Door'
@@ -47,6 +48,7 @@ const AREAS: { id: string; name: string; ko: string; en: string; icon: ReactNode
     { id: 'day', name: '하루를 여는 작은 마을', ko: '마을 친구의 하루를 꾸며 보자!', en: 'A day in the village!', icon: <DayIcon />, play: Day },
     { id: 'float', name: '뜰까 가라앉을까', ko: '물통에 넣으면 뜰까, 가라앉을까?', en: 'Will it float or sink?', icon: <FloatIcon />, play: Float },
     { id: 'magnet', name: '자석 놀이', ko: '자석을 끌어서 대 보자. 무엇이 붙을까?', en: 'What sticks to the magnet?', icon: <MagnetIcon />, play: Magnet },
+    { id: 'scale', name: '저울 놀이', ko: '저울에 올려 보자. 어느 쪽이 내려갈까?', en: 'Which side goes down?', icon: <ScaleIcon />, play: Scale },
   ] },
   { id: 'heart', name: '마음 학교', ko: '마음 이야기 학교! 친구 마음을 들어 보자.', en: 'The heart school!', icon: ICON.heart, games: [
     { id: 'feel', name: '친구의 마음', ko: '친구는 어떤 마음일까?', en: 'How does my friend feel?', icon: ICON.faces, play: Feel },

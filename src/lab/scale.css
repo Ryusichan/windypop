@@ -1,0 +1,10 @@
+/* 자연 탐험: 저울 놀이 (Scale.tsx) */
+.lab .lscaleboard { position: absolute; left: calc(46% - var(--sr) * .5); top: 50%; transform: translate(-50%, -50%); width: min(68vw, 68vh * 1.54); touch-action: none; border-radius: 26px; box-shadow: 0 10px 24px #3a5a7a33; }
+.lab .lscaleboard [role="button"] { cursor: pointer; }
+/* 팔과 접시가 같이 천천히 기운다 (한 번 살짝 넘쳤다 돌아온다) */
+.lab .sbeam, .lab .span { transition: transform .7s cubic-bezier(.3, 1.5, .5, 1); }
+.lab .sput { animation: sput .35s cubic-bezier(.3, 1.5, .5, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sput { from { transform: translateY(-30px) scale(.8); } }
+.lab .seven { animation: seven .9s ease-out both; transform-box: fill-box; transform-origin: 50% 50%; pointer-events: none; }
+@keyframes seven { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lab .sbeam, .lab .span { transition: none; } .lab .sput, .lab .seven { animation: none; } }

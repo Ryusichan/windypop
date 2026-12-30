@@ -84,6 +84,7 @@ node tools/test-english-story.mjs <사진 폴더> [폭 높이]   # 영어 놀이
 node tools/test-pet-house.mjs <사진 폴더> [폭 높이]       # 동물 방 '내가 지어 준 집' 단추로 그 집에 들어가기, 문 없는 집은 친구가 집 앞에서 기다림
 node tools/test-float.mjs <사진 폴더> [폭 높이]        # 놀이 마을 자연 탐험 '뜰까 가라앉을까': 톡·끌어 넣기, 뜬 것은 위·가라앉은 것은 바닥, 생각 고르기(안 골라도 됨), 꾹 누르기·꺼내기
 node tools/test-magnet.mjs <사진 폴더> [폭 높이]       # 놀이 마을 자연 탐험 '자석 놀이': 자석 끌기·물건 톡, 쇠만 붙어 따라다님, 붙은 것 톡 하면 떨어짐
+node tools/test-scale.mjs <사진 폴더> [폭 높이]        # 놀이 마을 자연 탐험 '저울 놀이': 올리기(톡·끌기), 무거운 쪽이 내려감, 같으면 나란함, 접시 넷까지, 톡 하면 내려놓기
 node tools/test-tips.mjs <사진 폴더> [폭 높이]   # 보호자 방 "함께 놀이" 30가지 (문 뒤에만, 셋씩, 한 바퀴)
 node tools/test-lang.mjs <사진 폴더> [폭 높이]            # 안내하는 말이 기기 언어를 따르는지 (영어 기기·한국어 기기, 보호자 방에서 고른 말은 그대로, 판 21 저장 옮기기)
 node tools/test-save.mjs                           # npm run build 뒤에. 첫 판 저장이 열리는지, 오프라인으로 열리는지 (dev 서버 없이 5197에서 스스로 연다)
