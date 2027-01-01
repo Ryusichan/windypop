@@ -184,7 +184,7 @@ def pack(lines, out):
                 if os.path.exists(f'{VOICE}/{cid}.mp3'): os.remove(f'{VOICE}/{cid}.mp3')
             continue
         page.append((cid, text, state.get(text, ('', '?'))[1]))
-        subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af', f'{cut},areverse,{cut},areverse,loudnorm=I=-18.5:TP=-1.5:LRA=11,apad=pad_dur=0.08', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k', f'{VOICE}/{cid}.mp3'], check=True)
+        subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af', f'{cut},areverse,{cut},areverse,atempo={1.04 if len(text.split()) == 1 else 1.08},loudnorm=I=-18.5:TP=-1.5:LRA=11,apad=pad_dur=0.08', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k', f'{VOICE}/{cid}.mp3'], check=True)
         idx[key(text)] = cid; made += 1
     io.open(VOICE + '/index.json', 'w', encoding='utf-8').write(json.dumps(idx, ensure_ascii=False))
     # 들어 보는 쪽지: 저장소를 받은 PC 에서 두 번 눌러 연다 (올리는 파일이 아니다)
